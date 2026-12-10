@@ -28,25 +28,9 @@ class PushControlSurfaceRoutingTest
 
 
     @Test
-    void targetApplicabilityRequiresAllAuthoritativeCapabilities ()
+    void drumControllerNeedsANoteCapableSelectedTrackWithADrumMachine ()
     {
-        assertFalse (PushControlSurface.isDrumTargetCapable (false, false, false));
-        assertFalse (PushControlSurface.isDrumTargetCapable (true, false, true));
-        assertFalse (PushControlSurface.isDrumTargetCapable (true, true, false));
-        assertTrue (PushControlSurface.isDrumTargetCapable (true, true, true));
-    }
-
-
-    @Test
-    void modelMustRepresentTheSameTrackAsTheDirectNoteTarget ()
-    {
-        assertFalse (PushControlSurface.isDrumModelAligned (false, "track-a", "track-a"));
-        assertFalse (PushControlSurface.isDrumModelAligned (true, "", ""));
-        assertFalse (PushControlSurface.isDrumModelAligned (true, null, null));
-        assertFalse (PushControlSurface.isDrumModelAligned (true, "track-a", "track-b"));
-        assertTrue (PushControlSurface.isDrumModelAligned (true, "track-a", "track-a"));
-
-        assertFalse (PushControlSurface.isDrumControllerApplicable (false, false, false));
+        assertFalse (PushControlSurface.isDrumControllerApplicable (false, true, true));
         assertFalse (PushControlSurface.isDrumControllerApplicable (true, false, true));
         assertFalse (PushControlSurface.isDrumControllerApplicable (true, true, false));
         assertTrue (PushControlSurface.isDrumControllerApplicable (true, true, true));

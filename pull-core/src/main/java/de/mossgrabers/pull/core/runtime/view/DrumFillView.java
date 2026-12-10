@@ -179,10 +179,7 @@ public final class DrumFillView implements ControllerView
     private static boolean ownsFillPads (final ControllerSnapshot snapshot)
     {
         final var selected = snapshot.bridge ().selectedTrack ();
-        final var drum = snapshot.bridge ().drum ();
-        return snapshot.bridge ().layout ().drumLayoutActive () && snapshot.bridge ().layout ().drumControllerEngaged () &&
-            selected.exists () && selected.canHoldNotes () && selected.generation () > 0 && !selected.channelId ().isEmpty () &&
-            drum.available () && drum.modelAligned () && drum.targetGeneration () == selected.generation () && drum.targetChannelId ().equals (selected.channelId ());
+        return DrumTarget.machinesObserved (snapshot) && selected.generation () > 0 && !selected.channelId ().isEmpty ();
     }
 
 

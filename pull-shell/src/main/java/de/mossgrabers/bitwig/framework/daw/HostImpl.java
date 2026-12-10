@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 
 import com.bitwig.extension.api.graphics.BitmapFormat;
 import com.bitwig.extension.controller.api.ControllerHost;
+import com.bitwig.extension.controller.api.CursorTrack;
 import com.bitwig.extension.controller.api.HardwareDevice;
 import com.bitwig.extension.controller.api.UsbDevice;
 
@@ -53,6 +54,7 @@ public class HostImpl implements IHost
     private final List<IUsbDevice> usbDevices = new ArrayList<> ();
     private Runnable projectStructureMutationGuard = () -> { };
     private boolean projectStructureMutationGuardInstalled;
+    private CursorTrack selectionTargetTrack;
 
 
     /**
@@ -238,6 +240,21 @@ public class HostImpl implements IHost
     public ControllerHost getControllerHost ()
     {
         return this.host;
+    }
+
+
+    /**
+     * The one private track proxy that follows Bitwig's selection and is never pinned. Note
+     * routing and drum-machine lookup share it, so they cannot name different tracks. The first
+     * call creates it and must happen during extension initialization.
+     *
+     * @return The private selection-following track
+     */
+    public CursorTrack selectionTargetTrack ()
+    {
+        if (this.selectionTargetTrack == null)
+            this.selectionTargetTrack = this.host.createCursorTrack ("PULL_PADS_SELECTED_TRACK", "Pull Pads Selected Track", 0, 0, true);
+        return this.selectionTargetTrack;
     }
 
 

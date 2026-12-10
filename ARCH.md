@@ -1,58 +1,30 @@
 # Pull architecture
 
-Working source: Core API 61, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 62, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
-API 59 adds bounded tree discovery and composite Drum pad observations. Core combines populated
-notes across up to eight machines and aligns their windows before enabling the native note map.
-The current reference-window optimization preserves the same coverage while reducing native
-equality registrations from 2,848 to 608. Bitwig 6.1.4 profiling identified its main-thread global
-equality scan as the dominant remaining track-selection cost. Thin pinned parent references and
-movable one-entry windows replace the handle-by-all-chains comparisons. Shell acquisition owns
-reference acknowledgement and retained descendant identity; core behavior is unchanged.
-The matched `9179ffe2` shell/core passed the eight-machine fixture and `alien2_revival` smoke
-in Bitwig 6.1.4. Paired measurements show reduced main-thread work, with residual overhead
-still measurable and accepted for the initial merge. Cache work and remaining coverage
-diagnostics are tracked [separately](docs/findings/drum-discovery-cost-and-coverage.md). See
-[TESTING](TESTING.md#composite-drum-discovery-api-59) and the
-[tree contract](docs/drum-device-tree.md) for build identities, bounds and coverage limits.
+Drum Machines are read from fixed bank positions on the private selection-following track: its
+instrument, or the instruments of its first eight layers. Core combines populated notes across up
+to eight machines and aligns their windows before enabling the native note map. The model
+withholds drum devices while its pinnable cursor is on another track. See the
+[contract](docs/drum-machines.md) for bounds and coverage limits.
 
 The shared [retained cursor pool](docs/track-cursor-pool/README.md) supplies named track mix/sends,
 Crossfade, fill scanner/actuators, Device/Chains remotes, layer/drum-pad mix and exact note attributes.
 Groove uses named project parameters. All these encoder actions, resets, gestures and parameter
-feedback now belong to core; the generic ACTIVE bank and legacy parameter providers are deleted.
-API 58 requires a matched shell installation and restart. Its 1,170-test package gate and matched
-Bitwig/Push smoke passed on September 19, 2026; the [acceptance record](docs/track-cursor-pool/README.md#api-58-parameter-cutover-acceptance)
-identifies the installed shell/core and scoped checks. Prior API 56/57 evidence covers mix/fill lifecycle cases.
+feedback belong to core.
 
-API 56 makes selected-track clip scanning an explicit core subscription. The active Drum fill
-view chooses the aligned selected target and cycles its scene pages; other views request no scan.
-The shell observes the requested eight-slot window and keeps the cursor pinned without reselecting
-an already aligned track. Clip discovery remains live as pages are revisited.
-See [TESTING](TESTING.md#selected-track-scan-cutover) for live evidence and its build scope.
+Selected-track clip scanning is an explicit core subscription. The active Drum fill view chooses
+the aligned selected target and cycles its scene pages; other views request no scan. The shell
+observes the requested eight-slot window and keeps the cursor pinned without reselecting an
+already aligned track.
 
-API 55 removes the legacy User handler and its raw page state. User selects the same Project
-Macros view as Shift+Session while retaining the current grid. The button action and light are
-core-owned; Shift+User remains inert. The matching shell was installed and restarted with the
-legacy display cleanup; the [User view smoke record](docs/migrations/user-view-live-smoke.md)
-records the exact combined build and matching captured macro output.
-
-API 54 adds bounded raw page observations and moves remaining ordinary page drawing into core
-components. Its matching shell was installed and restarted; the [display cutover validation](docs/migrations/ui-library-completion.md#validation)
-records exact build identities, passed page checks and remaining live coverage. The
-[Session smoke record](docs/migrations/session-core-live-smoke.md) and [Control Return](docs/control-return.md)
-retain their separate scoped evidence. See the [handoff TODO](docs/migrations/ui-and-editing-handoff.md)
-for the deferred Layer and Clip Color migration.
-
-Host acknowledgements, retained note-copy targets and held-edit cancellation extend execution,
-observation and lifecycle safety beneath unchanged legacy gestures. Core API 56 and Bitwig API 25
-are unchanged; the added proxies, observations and stable executors require a matched shell
-installation and restart. The [combined smoke](TESTING.md#combined-acknowledgement-smoke--2026-09-12)
-at `0ed3c033` passed paging, routed footswitch rewind, cross-clip edit cancellation and ordinary
-note copying. Group/Master and copy navigation/deletion checks retain their earlier build scope in
-[TESTING](TESTING.md#host-operation-acknowledgements), alongside intentionally retained waits.
-Legacy navigation and note-editing policy still require migration into core.
+User selects the same Project Macros view as Shift+Session while retaining the current grid;
+Shift+User is inert. Host acknowledgements, retained note-copy targets and held-edit cancellation
+sit beneath unchanged legacy gestures: legacy navigation and note-editing policy still require
+migration into core. [TESTING](TESTING.md#host-operation-acknowledgements) lists their completion
+boundaries and the waits that were kept on purpose.
 
 ## Assembly
 
@@ -172,7 +144,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Retained Device pages | Two pinned child devices, each with a named independent eight-remote page. Opaque child generations, later device equality, unfiltered page/slot addresses and coherent property observations, invalidation revisions; retiring cleanup keeps its own resource. |
 | Retained note editor | One pooled track with a pinned 128-step × 128-key clip window; at most 128 selected cells. Project/clip/grid/selection revisions, independent readback, per-note Snapback values. API 25 has no grid ACK or stable note ID; observed deletion permanently retires the captured generation. |
 | Selected-track clips | Shared pooled scanner and launch resources. Core requests target generation/UUID and absolute scene page; no other-track catalog. Accepted pages accumulate clips in scene order for the current target only; selection/existence and scene-count changes invalidate catalog generation/IDs. Two coherent host samples precede page readiness; held actuators retain exact cleanup independent of scanning. |
-| Drum | Up to eight machines per track, sixteen pads each; eight retained containers, eight layers/container, sixteen devices/chain. Selected FX slots only. Separate model/private-selection trees; legacy Drum64 retains its 64-pad windows. [Contract](docs/drum-device-tree.md). |
+| Drum | Nine fixed positions on the selected track: its instrument and the instruments of its first eight layers; up to eight machines, sixteen pads each. No cursors or equality values. One instance on the private selection-following track; legacy Drum64 retains its 64-pad windows. [Contract](docs/drum-machines.md). |
 | Deferred navigation | One pending selection per sibling bank, one parent-track proxy per nonempty bank; project/parent/cursor/count and row-position fences. One group-entry owner per native cursor, one submitted selection and one latest continuation. |
 | Note copying | Four private pinned track/clip windows per editor shape, at most 128 pending cells each. Frozen project/track/scene/grid targets, per-note observed completion, generation-fenced callbacks and a bounded batch deadline. |
 | Native maps | Complete 128-entry key/velocity tables; enabled notes restricted to claimed physical Push pads 36–99. |

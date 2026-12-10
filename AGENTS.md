@@ -186,8 +186,9 @@
   decides which normally routed tracks receive both the value and its neutralization.
 - Generation checks at prepare time are not enough for effects aimed through mutable proxies.
   Recheck live selected-track identity before applying selected-track effects. For drum-pad
-  effects, also fence the device ID, bank base MIDI note, pad channel ID, and alignment between the
-  private selected target and rendering model cursor; fail closed if any identity changed.
+  effects, also fence the device address, bank base MIDI note and pad channel ID; fail closed if
+  any identity changed. The model publishes drum devices only while its pinnable cursor is on the
+  private selected track, so a cursor pinned elsewhere has no drum device to render or mutate.
 - An `IParameter` wrapper is not a semantic target identity. Cursor remote-control wrappers survive
   selected-owner and page changes. Fence mutable parameter actuators by their live domain, owner,
   page, and slot/role at prepare and apply time; exclude an unclassified Bitwig parameter proxy

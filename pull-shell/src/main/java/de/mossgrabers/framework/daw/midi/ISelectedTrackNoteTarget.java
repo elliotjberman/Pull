@@ -65,14 +65,6 @@ public interface ISelectedTrackNoteTarget
 
 
     /**
-     * Test whether the selected target contains a compatible drum device.
-     *
-     * @return True if a drum device exists on the target
-     */
-    boolean hasDrumDevice ();
-
-
-    /**
      * Get the current velocity for a playing MIDI note on the authoritative selected target.
      *
      * @param note MIDI note number in the range 0..127

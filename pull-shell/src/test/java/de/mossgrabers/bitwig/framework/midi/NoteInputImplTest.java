@@ -21,17 +21,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import com.bitwig.extension.controller.api.AbsoluteHardwareValueMatcher;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.CursorTrack;
-import com.bitwig.extension.controller.api.Device;
-import com.bitwig.extension.controller.api.DeviceBank;
-import com.bitwig.extension.controller.api.DeviceLayer;
-import com.bitwig.extension.controller.api.DeviceLayerBank;
-import com.bitwig.extension.controller.api.DeviceSlot;
 import com.bitwig.extension.controller.api.HardwareAction;
 import com.bitwig.extension.controller.api.HardwareActionMatcher;
 import com.bitwig.extension.controller.api.HardwareButton;
 import com.bitwig.extension.controller.api.MidiIn;
 import com.bitwig.extension.controller.api.NoteInput;
-import com.bitwig.extension.controller.api.PinnableCursorDevice;
 import com.bitwig.extension.controller.api.SettableBooleanValue;
 
 import de.mossgrabers.bitwig.framework.daw.HostImpl;
@@ -164,47 +158,10 @@ class NoteInputImplTest
         final AtomicInteger noteSourceAttachments = new AtomicInteger ();
         final AtomicInteger noteSourceRemovals = new AtomicInteger ();
         final List<Boolean> includedInAllInputs = new ArrayList<> ();
-        final Device drumMachine = relaxedProxy (Device.class);
-        final DeviceBank drumDevices = proxy (DeviceBank.class, (proxy, method, arguments) -> {
-            if ("getItemAt".equals (method.getName ()))
-                return drumMachine;
-            return relaxedValue (method.getReturnType ());
-        });
-        final DeviceLayer firstLayer = proxy (DeviceLayer.class, (proxy, method, arguments) -> {
-            if ("createDeviceBank".equals (method.getName ()))
-                return drumDevices;
-            return relaxedValue (method.getReturnType ());
-        });
-        final DeviceLayerBank layers = proxy (DeviceLayerBank.class, (proxy, method, arguments) -> {
-            if ("getItemAt".equals (method.getName ()))
-                return firstLayer;
-            return relaxedValue (method.getReturnType ());
-        });
-        final DeviceSlot cursorSlot = proxy (DeviceSlot.class, (proxy, method, arguments) -> {
-            if ("createDeviceBank".equals (method.getName ()))
-                return drumDevices;
-            return relaxedValue (method.getReturnType ());
-        });
-        final PinnableCursorDevice primaryInstrument = proxy (PinnableCursorDevice.class, (proxy, method, arguments) -> {
-            if ("createLayerBank".equals (method.getName ()))
-                return layers;
-            if ("getCursorSlot".equals (method.getName ()))
-                return cursorSlot;
-            return relaxedValue (method.getReturnType ());
-        });
         final CursorTrack selectedTrack = proxy (CursorTrack.class, (proxy, method, arguments) -> {
-            if ("createDeviceBank".equals (method.getName ()))
-            {
-                stateTarget.set ((CursorTrack) proxy);
-                return drumDevices;
-            }
-            if ("createCursorDevice".equals (method.getName ()))
-            {
-                stateTarget.set ((CursorTrack) proxy);
-                return primaryInstrument;
-            }
             if ("addNoteSource".equals (method.getName ()))
             {
+                stateTarget.set ((CursorTrack) proxy);
                 noteSourceAttachments.incrementAndGet ();
                 return null;
             }
@@ -257,20 +214,25 @@ class NoteInputImplTest
 
 
     @Test
-    void selectedTrackTargetUsesAPrivateSelectionFollowingCursor ()
+    void selectedTrackTargetIsOnePrivateSelectionFollowingCursor ()
     {
         final CursorTrack selectedTrack = proxy (CursorTrack.class, (proxy, method, arguments) -> defaultValue (method.getReturnType ()));
         final AtomicReference<Object []> cursorArguments = new AtomicReference<> ();
+        final AtomicInteger cursorsCreated = new AtomicInteger ();
         final ControllerHost host = proxy (ControllerHost.class, (proxy, method, arguments) -> {
             if ("createCursorTrack".equals (method.getName ()) && arguments.length == 5)
             {
+                cursorsCreated.incrementAndGet ();
                 cursorArguments.set (arguments);
                 return selectedTrack;
             }
             return defaultValue (method.getReturnType ());
         });
 
-        assertSame (selectedTrack, MidiInputImpl.createSelectedTrackTargetCursor (host));
+        final var frameworkHost = new de.mossgrabers.bitwig.framework.daw.HostImpl (host);
+        assertSame (selectedTrack, frameworkHost.selectionTargetTrack ());
+        assertSame (selectedTrack, frameworkHost.selectionTargetTrack ());
+        assertEquals (1, cursorsCreated.get (), "note routing and drum lookup must share one proxy");
         assertArrayEquals (new Object []
         {
             "PULL_PADS_SELECTED_TRACK",

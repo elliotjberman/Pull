@@ -137,8 +137,7 @@ public final class DrumControlPadView implements ControllerView
     private static boolean eligible (final ControllerSnapshot snapshot)
     {
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
-        return snapshot.bridge ().layout ().drumLayoutActive () && snapshot.bridge ().layout ().drumControllerEngaged () &&
-            selected.exists () && selected.canHoldNotes () && TrackMappingRegistry.isUuid (selected.channelId ()) &&
+        return DrumTarget.engaged (snapshot) && TrackMappingRegistry.isUuid (selected.channelId ()) &&
             snapshot.bridge ().controllerMappingFeedback ().storage ().available ();
     }
 

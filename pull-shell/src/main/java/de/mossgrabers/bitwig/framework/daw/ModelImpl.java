@@ -63,9 +63,9 @@ public class ModelImpl extends AbstractModel
 {
     /** The UUID of the Drum Device. */
     public static final UUID               INSTRUMENT_DRUM_MACHINE = UUID.fromString ("8ea97e45-0255-40fd-bc7e-94419741e9d1");
-    private static final String            DRUM_DEVICE_CURSOR_ID   = "DRUM_DEVICE";
 
-    private final DrumDeviceTree drumTree;
+    private final DrumMachines drumMachines;
+    private final CursorTrack              selectionTarget;
     private final ControllerHost           controllerHost;
     private final CursorTrack              bwCursorTrack;
     private final Track                    rootTrackGroup;
@@ -165,14 +165,19 @@ public class ModelImpl extends AbstractModel
         final PinnableCursorDevice mainCursorDevice = this.bwCursorTrack.createCursorDevice ("CURSOR_DEVICE", "Cursor device", numSends, CursorDeviceFollowMode.FOLLOW_SELECTION);
         this.cursorDevice = new CursorDeviceImpl (this.host, this.valueChanger, mainCursorDevice, modelSetup);
 
-        this.drumTree = new DrumDeviceTree (this.bwCursorTrack, DRUM_DEVICE_CURSOR_ID);
-        for (final DrumDeviceTree.Slot slot : this.drumTree.slotsForDrums ())
-            this.drumDevices.add (this.treeDrumDevice (slot, numParamPages, numParams, numDeviceLayers, numDrumPadLayers));
+        // Drum Machines are read from the private selection-following track, the same proxy the
+        // Push note route targets. The pinnable cursor track above only gates them, below.
+        this.selectionTarget = ((HostImpl) this.host).selectionTargetTrack ();
+        this.selectionTarget.exists ().markInterested ();
+        this.selectionTarget.channelId ().markInterested ();
+        this.drumMachines = new DrumMachines (controllerHost, this.selectionTarget);
+        for (final DrumMachines.Position position : this.drumMachines.positions ())
+            this.drumDevices.add (this.positionedDrumDevice (position, numParamPages, numParams, numDeviceLayers, numDrumPadLayers));
         this.drumDevice = this.drumDevices.get (0);
 
         for (final int pageSize : modelSetup.wantsAdditionalDrumDevices ())
-            this.additionalDrumDevices.put (Integer.valueOf (pageSize), this.drumTree.slotsForDrums ().stream ()
-                .map (slot -> this.treeDrumDevice (slot, 0, 0, 0, pageSize)).toList ());
+            this.additionalDrumDevices.put (Integer.valueOf (pageSize), this.drumMachines.positions ().stream ()
+                .map (position -> this.positionedDrumDevice (position, 0, 0, 0, pageSize)).toList ());
 
         final int numResults = this.modelSetup.getNumResults ();
         if (numResults > 0)
@@ -188,37 +193,52 @@ public class ModelImpl extends AbstractModel
     }
 
 
-    private IDrumDevice treeDrumDevice (final DrumDeviceTree.Slot slot, final int pages, final int params, final int layers, final int pads)
+    private IDrumDevice positionedDrumDevice (final DrumMachines.Position position, final int pages, final int params, final int layers, final int pads)
     {
-        // Retained child cursors have no send bank; never inherit the track's send capacity.
-        return new DrumDeviceImpl (this.host, this.valueChanger, slot.device (), "tree", 0, pages, params, layers, pads)
+        // A bank-item device has no send bank; never inherit the track's send capacity.
+        return new DrumDeviceImpl (this.host, this.valueChanger, position.device (), "position", 0, pages, params, layers, pads)
         {
-            @Override public boolean doesExist () { return slot.available () && super.doesExist (); }
-            @Override public String getID () { return slot.identity (); }
+            @Override public boolean doesExist () { return ModelImpl.this.drumMachinesFollowCursor () && position.present () && super.doesExist (); }
+            @Override public String getID () { return ModelImpl.this.drumMachinesFollowCursor () ? position.identity () : ""; }
         };
+    }
+
+    /**
+     * The model's drum devices belong to the selected track. They exist only while the pinnable
+     * cursor track is that same track, so a pinned cursor is never shown another track's pads.
+     */
+    private boolean drumMachinesFollowCursor ()
+    {
+        if (!this.selectionTarget.exists ().get () || !this.cursorTrack.doesExist ()) return false;
+        final String selected = this.selectionTarget.channelId ().get ();
+        return selected != null && !selected.isBlank () && selected.equals (this.cursorTrack.getChannelID ());
+    }
+
+    private List<Integer> drumMachineIndices ()
+    {
+        if (!this.drumMachinesFollowCursor ()) return List.of ();
+        final List<DrumMachines.Position> positions = this.drumMachines.positions ();
+        return this.drumMachines.machines ().stream ().map (positions::indexOf).toList ();
     }
 
     @Override
     public List<IDrumDevice> getDrumDevices ()
     {
-        final List<DrumDeviceTree.Slot> selected = this.drumTree.machines ();
-        final List<DrumDeviceTree.Slot> slots = this.drumTree.slotsForDrums ();
-        return selected.stream ().map (slot -> this.drumDevices.get (slots.indexOf (slot))).toList ();
+        return this.drumMachineIndices ().stream ().map (this.drumDevices::get).toList ();
     }
 
-    @Override public boolean isDrumDeviceSearchLimited () { return this.drumTree.limited (); }
+    @Override public boolean isDrumDeviceSearchLimited () { return this.drumMachinesFollowCursor () && this.drumMachines.limited (); }
 
     @Override public IDrumDevice getDrumDevice ()
     {
-        final List<IDrumDevice> found = this.getDrumDevices ();
-        return found.isEmpty () ? this.drumDevice : found.get (0);
+        final List<Integer> found = this.drumMachineIndices ();
+        return this.drumDevices.get (found.isEmpty () ? 0 : found.get (0).intValue ());
     }
 
     @Override public IDrumDevice getDrumDevice (final int pageSize)
     {
-        final List<DrumDeviceTree.Slot> found = this.drumTree.machines ();
-        final int index = found.isEmpty () ? 0 : this.drumTree.slotsForDrums ().indexOf (found.get (0));
-        return this.additionalDrumDevices.get (Integer.valueOf (pageSize)).get (index);
+        final List<Integer> found = this.drumMachineIndices ();
+        return this.additionalDrumDevices.get (Integer.valueOf (pageSize)).get (found.isEmpty () ? 0 : found.get (0).intValue ());
     }
 
 

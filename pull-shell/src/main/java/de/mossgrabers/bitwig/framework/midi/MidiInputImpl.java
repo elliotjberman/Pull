@@ -43,8 +43,6 @@ import de.mossgrabers.framework.daw.midi.MidiSysExCallback;
 public class MidiInputImpl implements IMidiInput
 {
     private final de.mossgrabers.bitwig.framework.daw.HostImpl frameworkHost;
-    private static final String SELECTED_TRACK_CURSOR_ID = "PULL_PADS_SELECTED_TRACK";
-
     private final ControllerHost host;
     private final MidiIn         port;
     private NoteInputImpl        defaultNoteInput;
@@ -127,15 +125,9 @@ public class MidiInputImpl implements IMidiInput
         if (this.defaultNoteInput == null)
             throw new IllegalStateException ("MIDI input has no default note input");
 
-        this.selectedTrackTarget = createSelectedTrackTargetCursor (this.host);
+        this.selectedTrackTarget = this.frameworkHost.selectionTargetTrack ();
         this.defaultNoteInput.excludeFromAllInputs ();
         return new SelectedTrackTargetState (this.frameworkHost, this.selectedTrackTarget, this.defaultNoteInput);
-    }
-
-
-    static CursorTrack createSelectedTrackTargetCursor (final ControllerHost host)
-    {
-        return host.createCursorTrack (SELECTED_TRACK_CURSOR_ID, "Pull Pads Selected Track", 0, 0, true);
     }
 
 

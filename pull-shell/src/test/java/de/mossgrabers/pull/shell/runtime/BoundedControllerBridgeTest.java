@@ -1620,7 +1620,7 @@ class BoundedControllerBridgeTest
                 }
                 default -> relaxedValue (method.getReturnType ());
             });
-            this.surface = createSurface (this.selected, cursorTrack, this.valueChanger, this.noteRepeat, manualRepeatActive, this.hardwareInquiry);
+            this.surface = createSurface (this.selected, () -> drumDevice.doesExist () && drumDevice.hasDrumPads (), this.valueChanger, this.noteRepeat, manualRepeatActive, this.hardwareInquiry);
             final SessionBankShape fullSession = new SessionBankShape (8, 8);
             this.surface.setSessionBankRegistry (new SessionBankRegistry (model, Set.of (fullSession, new SessionBankShape (8, 4)), fullSession));
             this.configuration = (ManualRepeatConfiguration) this.surface.getConfiguration ();
@@ -1998,13 +1998,6 @@ class BoundedControllerBridgeTest
 
 
         @Override
-        public boolean hasDrumDevice ()
-        {
-            return true;
-        }
-
-
-        @Override
         public void setArmed (final boolean newArmed)
         {
             this.armedWriteCount++;
@@ -2117,7 +2110,7 @@ class BoundedControllerBridgeTest
 
 
     @SuppressWarnings("unchecked")
-    private static PushControlSurface createSurface (final ISelectedTrackNoteTarget selectedTarget, final ITrack drumModelTrack, final IValueChanger valueChanger, final MutableNoteRepeat noteRepeat, final boolean manualRepeatActive, final HardwareInquiry hardwareInquiry)
+    private static PushControlSurface createSurface (final ISelectedTrackNoteTarget selectedTarget, final java.util.function.BooleanSupplier drumMachineReady, final IValueChanger valueChanger, final MutableNoteRepeat noteRepeat, final boolean manualRepeatActive, final HardwareInquiry hardwareInquiry)
     {
         final IHwButton button = relaxedProxy (IHwButton.class);
         final IHwLight light = relaxedProxy (IHwLight.class);
@@ -2140,7 +2133,7 @@ class BoundedControllerBridgeTest
         });
         final IMidiOutput output = relaxedProxy (IMidiOutput.class);
         final PushConfiguration configuration = new ManualRepeatConfiguration (host, valueChanger, manualRepeatActive, noteRepeat);
-        final PushControlSurface surface = new PushControlSurface (host, new PushColorManager (), configuration, output, input, selectedTarget, drumModelTrack, () -> true, null)
+        final PushControlSurface surface = new PushControlSurface (host, new PushColorManager (), configuration, output, input, selectedTarget, drumMachineReady, null)
         {
             @Override public int getMajorVersion () { return hardwareInquiry.sample (super.getMajorVersion ()); }
             @Override public int getMinorVersion () { return hardwareInquiry.sample (super.getMinorVersion ()); }
