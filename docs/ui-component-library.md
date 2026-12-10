@@ -4,8 +4,7 @@ The reloadable core owns ordinary Push page rendering through a reusable UI libr
 consume immutable presentation data; the offline catalog renders those same components and pages.
 The optional Clip piano roll remains unchanged and deferred. Rendering migration does not transfer
 the remaining legacy actions, parameter providers or hardware-light behavior.
-The physical Color picker also remains unchanged; its drawing and selection must migrate together
-under the [handoff TODO](migrations/ui-and-editing-handoff.md).
+The physical Color picker also remains unchanged; its drawing and selection must migrate together.
 
 ## Responsibilities
 
@@ -133,15 +132,13 @@ complete view presentations and debugger integration remain future work in this 
 
 Keep representative fixtures with their production consumers. Test observable requests, later
 host read-back and feedback through the existing routed tests; avoid snapshot hashes that merely
-freeze a renderer's command list. Follow [TESTING](../TESTING.md) for live evidence. The initial
-library extraction was core-only; Info, Setup and Ribbon added parent-loaded hardware/settings
-contracts, and API 54 adds the bounded raw page observations. Final integrated package and live
-validation are recorded in the [display cutover audit](migrations/ui-library-completion.md#validation).
+freeze a renderer's command list. Follow [TESTING](../TESTING.md) for live checks. The
+[display cutover audit](migrations/ui-library-completion.md) lists the page observation bounds.
 See [ARCH](../ARCH.md) for the current ownership and activation contract.
 
 ## Next migration boundary
 
-The [UI/editing handoff](migrations/ui-and-editing-handoff.md) tracks remaining actions/providers/lights
+The [roadmap](reloadable-core-migration-roadmap.md) tracks remaining actions/providers/lights
 and the explicit piano-roll deferral. Info, Setup and Ribbon settings already own their complete
 core control slices. Info's subscribed hardware tuple is described in
 [ControllerHardwareSnapshot](../pull-core-api/src/main/java/de/mossgrabers/pull/core/api/ControllerHardwareSnapshot.java);

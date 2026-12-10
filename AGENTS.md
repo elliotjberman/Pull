@@ -17,7 +17,15 @@
 - Read `TESTING.md` before validating controller behavior or changing debug ingress.
 - Retain tests for observable controller behavior and real host/hardware/reload contracts. Do not
   keep implementation-mirroring or migration-only scaffolding when a behavior test covers the
-  same outcome. Keep documentation focused on current contracts, limits and concise evidence.
+  same outcome.
+- Put the evidence that a change was tested in its pull request description, not in the
+  repository. Build and core identities, hashes, dates, test counts, observed-result tables and
+  timing runs describe one build and are stale at the next. Until the pull request exists, keep
+  them with the raw captures under the untracked `target/`.
+- `TESTING.md` and `docs/` hold only what stays true across builds: contracts, limits, harness
+  how-tos and reusable smoke procedures. Do not add per-change evidence sections, smoke records,
+  handoff notes or version-by-version history. When a change makes existing text untrue, correct
+  or delete that text in the same pull request. Git history is the archive.
 - A build or submitted command is not proof that a feature worked. Drive the real routed path and
   verify later authoritative host state and controller output. If the harness cannot drive or
   observe the feature, add the smallest reusable, bounded, opt-in debug capability needed to close

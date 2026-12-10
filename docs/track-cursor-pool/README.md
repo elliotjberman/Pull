@@ -1,12 +1,9 @@
 # Retained track cursor pool
 
-Working implementation: Core API 58 / Bitwig API 25. A matched shell installation and restart are
-required. The 1,170-test package gate and matched API 58 parameter smoke pass. Earlier scoped
-API 56/57 evidence below does not validate the new resources.
 The pool is integrated with named selected-track and visible-bank Volume/Pan
 parameters/sends/Crossfade, the Drum fill scanner and launch actuators, Device/Chains remotes,
-layer/drum-pad mix and exact note parameters. [ARCH](../../ARCH.md) records working ownership; the scoped live evidence below
-records the tested pool checkpoint and Device expansion separately.
+layer/drum-pad mix and exact note parameters. [ARCH](../../ARCH.md) records current API versions
+and ownership. Changing a resource below needs a matched shell installation and Bitwig restart.
 
 ## Resources and ownership
 
@@ -116,8 +113,8 @@ row/menu operations stay frozen until their own complete semantic slice migrates
 API 25 exposes no stable note ID or grid-geometry acknowledgement. Grid commands precede acquisition;
 two later independent source/retained note samples must agree. Observed deletion, even followed by
 Undo, retires the old note generation. Unobserved delete/recreate at the same cell is outside that
-guarantee. Native gain readback uses twice the setter scale, as characterized by the note-copy live
-test in TESTING.md. No working edit cache is rendered as host state.
+guarantee. Native gain readback uses twice the setter scale. No working edit cache is rendered
+as host state.
 
 ## Verification and next acceptance
 
@@ -128,112 +125,12 @@ They cover stale acquisition values, no-churn replay, two independent holds, pen
 fill release acknowledgement, and idle sampling. Existing routed core and bridge tests verify
 parameter feedback still follows later host state.
 
-Run the complete gate before installation:
-
-```bash
-mvn -o -Dmaven.compiler.showDeprecation=true package
-```
-
-The API 56 pool checkpoint `5bd61bfc62d994550c557616ebdd47f4c07bdfd1` passed the full
-1,097-test package gate and a matched Bitwig smoke on September 10, 2026. Installed extension SHA-256:
-`56f22a72f06e27738893bc79c1e0ab82551245db48261855182200deb3c6bed4`; active core:
-`20260911T033852Z-79722d02e929eeb73158e09f3c40e61c` (SHA-256
-`6b7ce36713ab01fb654ede511508fe374e81fbabfff19f733d4aad9b477920be`).
-
-- Routed knob1 adjustment: same track/target read-back changed from 553 to 642 after 16.9 ms;
-  Push then displayed −6.1 dB instead of −10.0 dB. Touch retirement followed END.
-- Paging: bank offset 8 was observed with the old exact touch still retained; subsequent selection
-  read-back retired that touch. The old physical END caused no replacement touch or parameter write.
-- Fill: exact target 33 remained playing after routed END/release submission. A later snapshot on the
-  same selected generation showed no launch-session target or active owner; transmitted pad13 changed
-  from `F27E00` to `A76B22`. Separate bounded traces prove eventual retirement, not its exact instant.
-- The private catalog observed 4, 15 and 16 targets as scratch projects changed, including effect and
-  master targets. This does not establish collapsed-group or 64/65 live coverage.
-
-Evidence is retained locally under `.live-cursor-pool/evidence`: volume trace
-`1789097998-95987-17618`, paging `pool-dde20d8282fd`, and fill release/later traces
-`pool-9b3de4ffe6d8` / `pool-c0f2e872c1b7`. Large drum snapshots exceeded the text cap; only intact
-records are used for the claims above.
-
-The API 57 integration passed all 1,118 package tests on September 12, 2026, with no
-failures, errors, skips or deprecation warnings. The staged native tests cover partial/empty pages,
-independent child navigation, later property delivery and outgoing cleanup. The real hardware-button
-regression confirms an empty-slot Delete chord consumes the legacy deletion release. Debug client,
-eight surface-server and isolated live-lock tests also pass.
-
-The matched API 57 smoke used source checkpoint `857d02b4`, installed extension SHA-256
-`a67e077d5886e31b9205d6d67e8e50e8991dad8c52f2fb92a6ad3ca1940c4761`, and active core
-`20260912T165011Z-44796e20aba3777d2e857b0eaa37e725` (SHA-256
-`83d7d5d8463852c209e016e6f41d3c23158ea12ae46eff9eb44aae32dff6851c`).
-
-- A partial Arps page exposed only Gain in slot 7. Routed knob8 changed the same target from
-  512 / 0.0 dB to 592 / +3.8 dB on a later recorded host sample, 59.3 ms after input. Transmitted
-  Push frames showed the corresponding 0.0 and 3.8 values; the observed touch lease retired after END.
-- Shift changed Gain to 688, then restored the captured 592 after release and later host read-back.
-  Delete plus mapped touch reset it to 512; Delete plus an empty slot consumed the chord without
-  changing the device or acquiring a parameter.
-- Compressor+ Color→GR navigation retired the outgoing touch, temporarily removed ready parameters,
-  and acquired a fresh owner. A later GR turn changed Threshold from −40.9 to −37.1 dB. Returning
-  to Primary preserved the observed value under another fresh owner.
-- A nested Drum Machine remote acquired and changed Output from 813 / 0.0 dB to 893 / +2.4 dB.
-  Its transmitted Push frame showed 2.4. Deletion during a hold retired its touch; captured stale
-  turns were inert both during reacquisition and after the replacement Bend parameter was ready.
-  Undo acquired a fresh Drum Machine owner without reviving the old touch.
-- Fill target 20 remained the exact launch-session target after routed release submission. A later
-  snapshot 2.471 seconds after END had no session target or active owner; transmitted pad13 changed
-  from `F27E00` to `A76B22`. This proves eventual retirement and output, not the exact barrier instant
-  or an independent audio measurement of the restored base.
-
-The local evidence directory contains exact package/reload/status records, original traces,
-`device-smoke-analysis.md`, `api57-fill-smoke-analysis.md`, and transmitted PNGs. Main Device traces
-are `pool-753867174075` (turn), `pool-300f7865a750` (Shift), `pool-922d82b5f0e0` (reset),
-`pool-979518a5a2ab` (empty Delete), `pool-7dbaf5a257b0` (page change), and
-`poolz-1789232367877883000` (replacement-ready stale tail). Fill traces are
-`poolz-1789232473294992000`, `poolz-1789232473715956000`, and `poolz-1789232476334722000`.
-Only intact rows support claims when serialization was capped. A pin attempt observed the existing
-navigation release the source pin on track selection; it does not prove preserved cross-track pins.
-
 Remaining live characterization includes preserved cross-track pins, arbitrary nested topology,
 duplicate/replaced devices and remote remapping; broader pool cases include collapsed groups,
 64/65 targets, track rename/reorder/delete/undo, pending project/core replacement, and initialization
 and subscribed sampling costs. Deterministic tests cover the bounded lifecycle cases, but do not
 prove those runtime proxy contracts. Follow [TESTING](../../TESTING.md), checkpoint before restart
 and hold the live lease throughout each exact-build smoke.
-
-## API 58 parameter cutover acceptance
-
-On September 19, 2026, the complete deprecation-enabled package gate passed **1,170 tests**
-(583 core, 11 publisher, 576 shell), with no failures, errors, skips or deprecation warnings.
-Under the singleton live lease, Bitwig 6.1.1 / API 25 ran checkpoint `7858e7c6` plus the
-Chains touch-capture correction. Installed shell SHA-256:
-`66c098689bcc5b44c76a7e55560666e58b365cba17812bbb87149c8f57ebd304`.
-Final active core: `20260919T165422Z-a714cb4a1038375a37e12ee33fcded60` (SHA-256
-`ea971e41dd2ae2f4f9d0f8284f64364e16d0c1152bf246d8707ad8f8c8e0de44`).
-The isolated **Pool Device Smoke** project exercised permanent routed input, later observed host
-values and captured Push output:
-
-- Track send: 0→160; Shift 160→256→160; Delete reset to 0.
-- Device Gain: 512→552, with Shift returning 648→552. Nested Chains Pitch: 542→581
-  during a normal touch-and-turn. The live-discovered touch-capture bug has a routed regression.
-- Selected layer Volume and send, layer-row Volume/Pan, and nested drum-pad Pan changed through
-  retained children. Layer Volume restored 1018→905; drum-pad Pan restored 579→532.
-- Note, Expressions, Repeat and Recurrence pages edited/reset their native attributes. Two notes
-  retained separate velocity baselines (0.960899 and 0.590821) and gain baselines (0.5 and 0.0)
-  after Shift restoration. Gain's final readback confirms the API scaling rule above.
-- Switching Expressions→Note during a held knob suppressed its stale turn; a fresh gesture then
-  changed velocity spread from 0 to 0.039101. Clip/grid replacement and delete/Undo races are covered
-  offline; the attempted live cross-clip hold exceeded the debugger's five-second lease and is not
-  acceptance evidence.
-- Crossfade changed AB→A, restored AB→A on Shift release, and reset to AB.
-  All five Groove roles changed; Shuffle amount restored 177→81 and reset to 0.
-
-Local traces, transmitted frames, package log and activation record are in
-`.live-cursor-pool/evidence/api58/`. Representative trace suffixes: send `1789836707188092000`,
-layer `1789836799765534000`, Chains `1789836896197801000`, multi-note gain
-`1789837111656302000`, held-page cancellation `1789837265119498000`, Crossfade
-`1789837145312777000`, Groove `1789837155421092000` (all prefixed `trace-zzzzpool-`).
-These checks establish the listed behavior, not arbitrary topology, hidden remapping or performance
-under maximum pool occupancy. Earlier API 56/57 fill evidence remains scoped to those builds.
 
 ## API reference and future child retention
 
