@@ -71,6 +71,13 @@ public interface ControllerView
     }
 
 
+    /** The child of the selected group that the pads should address; at most one view asks. */
+    default de.mossgrabers.pull.core.api.DesiredPadsTarget desiredPadsTarget ()
+    {
+        return de.mossgrabers.pull.core.api.DesiredPadsTarget.inactive ();
+    }
+
+
 
     /** Request controller-cycle observations while this view has retained work to reconcile. */
     default CoreExecutionRequirements executionRequirements ()

@@ -185,11 +185,8 @@ public final class DrumOctaveView implements ControllerView
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot note = snapshot.bridge ().noteView ();
         final DrumContextSnapshot drum = snapshot.bridge ().drum ();
-        return snapshot.bridge ().layout ().drumLayoutActive () && snapshot.bridge ().layout ().drumControllerEngaged () &&
-            selected.exists () && selected.canHoldNotes () && note.drumControllerApplicable () &&
-            selected.generation () == note.targetGeneration () && selected.channelId ().equals (note.targetChannelId ()) && selected.position () == note.trackPosition () &&
-            drum.available () && drum.modelAligned () && drum.generation () > 0 &&
-            drum.targetGeneration () == selected.generation () && drum.targetChannelId ().equals (selected.channelId ());
+        return DrumTarget.machinesObserved (snapshot) && drum.generation () > 0 && note.drumControllerApplicable () &&
+            selected.generation () == note.targetGeneration () && selected.channelId ().equals (note.targetChannelId ()) && selected.position () == note.trackPosition ();
     }
 
 

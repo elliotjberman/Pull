@@ -51,137 +51,44 @@ mvn -o -pl pull-shell -am test
 For changes touching Bitwig API objects, follow `AGENTS.md` and run the complete package build with
 deprecation reporting before the live smoke test.
 
-## Composite Drum discovery (API 59)
+## Drum machines
 
-Offline regressions separate native cursor requests, applied host state and observer delivery.
-They cover nested/parallel machines, same-name replacement, selection changes, selected-slot
-aliases, layer removal with surviving identities, the eight-machine cap, finite structural
-windows, populated-note union, one pressure stream, and independently acknowledged octave
-windows. Bridge tests reject replaced/removed devices at application and keep submitted scrolls
-separate from later pad-window read-back. Acquisition has a two-second monotonic retry deadline;
-timeout permits retry but never acknowledges identity. A native comparison budget protects the
-host resource cost in the nested/parallel behavior test. Idle and cancelled private cursors
-are also checked against later external editor selections; this regression failed with the
-previous lifecycle and passes with parking enabled. Reference-window regressions delay native
-window and equality observations independently, retain descendant identities through pending
-ancestor validation, and reject stale identity joins after layer reorder.
+`DrumMachinesTest` runs the lookup against a strict native-proxy fake: any host call the lookup
+is not expected to make, and any deprecated one, throws. Use it for changes to the
+[positions](docs/drum-machines.md); an ordinary mock would accept a new cursor, pin or equality
+value without complaint. `GroupChildTargetTest` does the same for the selected group's child rows
+and the child proxy, and keeps a submitted move apart from where its host shows the proxy: a test
+advances the host itself.
 
-The stable merge candidate passed `mvn -o -Dmaven.compiler.showDeprecation=true package`:
-**1,201 tests**, zero failures, errors, skips or deprecation warnings. It includes current master,
-the unchanged `9179ffe2` discovery implementation, clearer coverage-warning text, and an explicit
-empty-FX-slot capability regression. The cache is excluded. This final integration is validated
-offline; it was not installed or restarted for the split.
+For a live smoke, the Bitwig project `Pull Drum Tree Tests` (Bitwig Projects/2026) has an
+`Eight parallel` track: seven DryDrum copies and one SpreadDrum in the layers of one Instrument
+Layer. Note 36 is populated in the seven Dry kits and note 38 only in Spread. Drive pads and the
+octave buttons through the routed debug surface, then read later host snapshots and transmitted
+pad lights:
 
-The preceding matched `9179ffe2` build passed 1,200 tests and was installed and verified under
-the shared live lease in Bitwig 6.1.4 / controller API 25 on October 19, 2026:
+- machine count, base note and the limited-coverage flag;
+- lit pads equal to the union of populated notes, with gaps dark;
+- a press observed as velocity on every populated pad for that note, then zero after release;
+- every machine's window base following an octave move.
 
-- Source checkpoint: `9179ffe24e42fa2d3a569ac61123721ee0b3b7c1`.
-- Shell SHA-256: `f3963be2706fb7d8d9293c0a97187bee547baac667fe5caca7567097b38a030b`.
-- API fingerprint: `73fb5f87e9578817828b65922655f22031f561e9`.
-- Active core: `20261019T215239Z-cc2b9441191b8107127baef1660b288a`;
-  SHA-256: `64d8f0c436e2e523a000a17e2adb99c0416a2b845f2031017640d900545facc5`.
+Velocity read-back needs the track record-armed. With automatic drum roll on, held-note
+snapshots alternate on and off. For the pinned-cursor gate, pin the model's cursor track to
+another track, select the drum track and expect dark, inert drum rows until it is unpinned.
 
-`Pull Drum Tree Tests` is saved under Bitwig Projects/2026. Its `Eight parallel` track contains
-seven DryDrum copies and one SpreadDrum under an Instrument Layer, saved disarmed at **−∞ dB**.
-Later native host snapshots and transmitted output established:
+For the FX Layer root, use a track whose first device is an FX Layer with a kit in one of its
+layers and no instrument in front of it; expect the same four read-backs as for an Instrument
+Layer.
 
-| Latest installed build | Observed result |
-| --- | --- |
-| Eight parallel machines | Eight distinct machines, aligned windows and no coverage warning. |
-| Shared note 36 | One routed pad press reaches all seven populated Dry machines at velocity 96; release clears all seven. |
-| Unique note 38 | The populated Spread pad observes velocity 96 and later zero. |
-| Octave up/down | All eight bases move 36 → 52 → 36. |
-| alien2 Drums | Dry notes 36/50; Spread notes 38/39/40/42/44/46/48/49/51. Transmitted lights match the union and leave gaps dark. |
-| alien2 notes and octaves | Populated pads for notes 36/38 observe velocity 96 and later zero; both windows move 36 → 52 → 36. |
-| alien2 track selection | All twelve requested Tetra/Minilogue/Drums selections are visible in each paired timing run. |
+For a group, select a group whose first kit track is not its first child. Expect the selected
+track in later snapshots to stay the group while the pads track and the drum target become that
+child; a press observed as velocity on the child's pads, with the child record-armed; and the
+octave buttons moving the child's windows. Then select an ordinary track and the group again:
+drum state must leave with the first selection and return with the second. A group with no kit
+among its first eight children keeps dark, inert drum rows.
 
-All synthetic input was released. The fixture was restored disarmed at −∞ dB and closed;
-alien2 was left on Drums at its original −0.5 dB, monitoring on and disarmed. Existing automatic
-drum roll remains enabled, so held-note traces alternate note-on/off samples. Velocity checks
-must distinguish populated pads from empty pads that also report the incoming note. Instruments
-and audio routing were not edited during this verification. Pull was restored enabled with the
-exact active core above, debug workers retired and framebuffer capture off.
-
-### Track-selection performance
-
-The initial `89bfbde5` shell reproduced multi-second whole-UI stalls. Main-thread stacks caught
-`BitwigStudioHost.targetChanged` scanning the global native equality list during proxy rebinding.
-Containing-chain equality plus local-device equality reduces 37,376 comparisons to 2,848 without
-reducing discovery coverage. The `082a8064` fix removed that reproduced stall: first captured
-selection frames were 783/808 ms, versus 802 ms disabled; the old enabled build still showed the
-previous selection at 2,371 ms. These captures include tool overhead and do not resolve smaller
-latency. The user subsequently reported residual lag.
-
-Idle/cancelled cursors are parked and layer/pad presence banks contain only their consumed entry.
-On Bitwig 6.1.4, profiling the preceding `b00a934d` build attributed 76–78% of extra main-thread
-samples to the global equality scan. The reference-window build `9179ffe2` reduces permanent
-registrations from **2,848 to 608**, without reducing tree coverage. In alien2, each run contained
-three rounds of Drums → Tetra → Minilogue → Tetra → Drums, with diagnostics off:
-
-| Build / paired run | Enabled CPU | Disabled CPU | Difference |
-| --- | ---: | ---: | ---: |
-| Prior `b00a934d`, Bitwig 6.1.4 | 4,082 ms | 2,741 ms | 1,341 ms |
-| Reference windows A, Bitwig 6.1.4 | 3,399 ms | 2,603 ms | 795 ms |
-| Reference windows B, Bitwig 6.1.4 | 3,244 ms | 2,707 ms | 537 ms |
-
-All windows were 30 seconds; every input/observation pair fell inside its recorded window.
-Screenshots verify all twelve selections per run. These are JVM main-thread CPU totals including
-idle work between clicks, **not click-to-paint latency**. Before/after builds use separate JVM
-processes; the new enabled-minus-disabled overhead averages 666 ms versus the prior 1,341 ms,
-but this is not a precise user-visible percentage speedup. Residual selection overhead is accepted
-for the initial merge; further optimization and coverage diagnostics remain
-[separate work](docs/findings/drum-discovery-cost-and-coverage.md).
-
-A new 30-second CPU profile at 1 ms sampling recorded 272 main-thread samples in
-`BitwigStudioHost.targetChanged`, versus 1,411/1,455 in the preceding enabled profiles.
-The enclosing `ControlSurfaceObjectProxy.setTarget` path had 403 samples versus 1,765/1,747.
-Sampling perturbs execution; these counts establish reduced work in the targeted host path,
-not exact unprofiled durations. The new paired profile had 3,411 main samples enabled versus
-2,762 disabled; equality scanning accounts for 272 of the 649 extra samples (42%), with its
-enclosing proxy-rebind path accounting for 403 (62%). The remaining 608 registrations include a matrix of
-possible source parents and selected FX chains; they are not 608 devices found in alien2.
-
-The current run contained no plug-in hang warnings or controller exception loop. It did contain
-isolated slow bridge ticks at activation, plug-in preset/metadata warnings, and EOF exceptions
-while project audio engines were being stopped. The original plug-in hang burst has not been
-causally tied to the comparison matrix.
-
-Latest evidence lives in `target/drum-tree-live/reference-windows-2026-10-19/`: package log,
-`activation.log`, `reference-eight-*.tsv`, `reference-alien2-*.tsv`, paired surface JSON,
-`{enabled,disabled}-{a,b}-{start,end}.txt`, timestamped timing JSON and selection screenshots,
-CPU profiles and the restored-session log. Earlier Bitwig 6.1.4 measurements and profiles remain
-in `target/drum-tree-live/latency-6.1.4-2026-10-19/`; Bitwig 6.1.3 lifecycle measurements remain
-in `target/drum-tree-live/latency-2026-10-19/`. Use complete trace records: full snapshots can
-hit the existing 2 MB trace limit; a truncated final record is not evidence.
-
-Selected-layer aliasing, first-layer removal with surviving identities, and Undo were verified
-on the previous installed checkpoint `082a8064`, with shell SHA-256
-`0a188d99d8babdad310977a5776452f6b648a3fe59cc7a7ce1fc6d0c78d30982` and core
-`20261019T160807Z-220d9de89d3cc4b9891dcb305636ac1f`. Evidence remains in
-`target/drum-tree-live/regression-2026-10-19/`. Ninth-machine overflow, held-pad octave deferral,
-an additional enclosing Instrument Layer and Cut/Paste reordering retain earlier `89bfbde5` live
-coverage and offline regressions; they were not repeated on the latest shell.
-
-These checks establish discovery, routed note read-back and output within the
-[tree contract](docs/drum-device-tree.md), not audio-level summing or performance for every project
-size. Forced observer delays, deeper structural overflow and pressure deduplication remain
-offline coverage. Unselected FX slots are outside API 25's selected-slot window.
-
-## Retained parameter cutover (API 58)
-
-The old layer providers, NoteParameter/timer and ACTIVE compatibility path are removed. Permanent
-regressions run real core page compositions with independently advanced host samples: named sends
-and layers, Crossfade callback order/clamping, Groove modifiers/reset, note page roles and spacers,
-individual multi-note Snapback baselines, delayed readback, and held-tail rejection on owner/page
-changes. Shell tests separate note clip acquisition and property delivery from writes/readback;
-selection/grid changes and delete/Undo cannot revive captured targets. Candidate bank preparation
-must preserve committed target identities.
-
-The matched API 58 shell/core passed the routed sends, Device/Chains/layers, Note and
-Groove/Crossfade smoke on September 19, 2026. Later host readback and captured Push output verify
-normal edits, resets, distinct multi-note gain/velocity restoration and held-page cancellation.
-The [acceptance record](docs/track-cursor-pool/README.md#api-58-parameter-cutover-acceptance) records
-exact build identities, the 1,170-test package gate, trace references and the limits of live coverage.
+To compare track-selection cost between two builds, take whole-process CPU time of the Bitwig
+JVM over an idle window and over an equal window of evenly spaced routed track selections, and
+repeat the pair a few times. The difference shows work per selection, not click-to-paint latency.
 
 ## Retained note-copy regression
 
@@ -209,33 +116,7 @@ verify the destination and unrelated clip independently. Repeat without the hold
 captured clip deleted during the hold. `stop` or the diagnostic deadline also releases the hold.
 The hold is off by default, expires within 60 seconds and does not consume the normal copy deadline.
 
-Live validation on 2026-09-10, Bitwig 6.1.1 / controller API 25: production commit `bc7d67c4`,
-installed extension SHA-256 `866242a77d2d95b8eb027a1ecab987e8c86cc9b9b69443aa7fb1d91008c8f8db`,
-active core `20260910T213932Z-9f3a7600d905eea8cbc4b0207b012f13`. The full deprecation-enabled
-package gate passed 1,086 tests, including 12 asynchronous copy regressions. In the standalone
-“Note Copy Smoke” project, routed Duplicate-plus-pad copied seven expression attributes with
-matching later raw host read-back; the ordinary copy completed in 190 ms. Held copies completed
-on their captured clip after switching Launcher clips and after selecting another track. The
-same-position note in the other clip retained its original attributes, confirmed by later copy
-read-back and the Push display. Deleting the captured clip produced an Empty observation and
-cancelled before expression submission; Undo restored the basic note without a late expression
-write. Local traces, inspected Push frames and the scratch project are archived under
-`.codex-worktrees/acknowledgement-evidence-2026-09-12/note-copy-target/target/`.
-This live evidence applies only to note copying.
-
-On 2026-09-12 the standalone note-copy package gate passed 1,086 tests; stacked on the
-navigation/transport changes it passed 1,105 tests. Both full deprecation-enabled builds included
-the queued-geometry regression and had no failures, errors, skips or deprecation warnings.
-The production note-copy implementation is unchanged from the prior live validation above;
-the combined-build smoke below also verifies an ordinary copy; the prior navigation/deletion
-stress evidence remains separately scoped.
-
 ## Host operation acknowledgements
-
-Capability audit: **B — bounded shell expansion**, Core API 56 and Bitwig API 25 unchanged.
-Existing commands retain their meanings; shell changes execute and validate those commands using
-interested native values. A matching extension install/restart is required. The active migration
-findings remain unresolved; this work does not migrate legacy navigation into core.
 
 | Operation | Completion boundary |
 | --- | --- |
@@ -261,58 +142,9 @@ throttles and animation remain timers. API 58 removes the held-note expression t
 Offline regressions separate command submission, host advancement and subscribed observations.
 They cover delayed/intermediate bank pages, rapid replacement/reversal, group supersession,
 structural guards, shutdown, delayed rewind and Master acknowledgements beyond old deadlines.
-On 2026-09-12 the full deprecation-enabled package gate passed 1,091 tests with no failures,
-errors, skips or deprecation warnings. Rewind regressions also cover replacement phase reset
+Rewind regressions also cover replacement phase reset
 and one deadline spanning both stop and position acknowledgement. Paging regressions cover excess
 Next presses, reversal after saturation and a window starting between global page boundaries.
-
-Earlier scoped live validation on 2026-09-10 used Bitwig 6.1.1 / API 25, checkpoint `4566eb79`,
-installed shell SHA-256 `6fb3b264471b3a43913146fd2a1dfdb8adab58d91e26dc97893d7e8ced2186b4`,
-and active core `20260910T221931Z-1a529f49fa74a0b56f652612d435d628`
-(SHA-256 `6f3c236566973525b72de1d5206dc71e63686447e8392908ffd60753e870e57e`).
-In **Host Ack Smoke**, routed Shift+arrow paging selected positions 0 and 8 with matching track
-UUIDs and Push output, including a nine-track partial last page and opposite page presses. Group
-entry selected its first child; paging also selected position 8 inside a nine-child group. Master
-engine off/on resolved from read-back. Remote Play/Stop observed playback before returning to the
-original project and releasing the command lane. Traces, frames and provenance are archived under
-`.codex-worktrees/acknowledgement-evidence-2026-09-12/host-acknowledgements/target/host-ack-evidence/`.
-This predates the shared-helper
-refactor. The combined-build smoke below covers the corrected paging and routed footswitch
-rewind; group/Master scenarios were not repeated. Forced host delays are verified offline only.
-
-## Earlier held-note edit target safety
-
-The September 12 tests below characterized the previous 100 ms held-note editor and its
-project/track/scene/grid fences. API 58 deletes that implementation and its timer; the retained
-per-cell tests and acceptance record above describe the replacement. The earlier live evidence
-remains useful history, but is not evidence for the current implementation.
-
-## Combined acknowledgement smoke — 2026-09-12
-
-Bitwig 6.1.1 / API 25, clean checkpoint `0ed3c03304d5ae0ef72ab49ec9c3550504d77392`,
-installed shell SHA-256 `63cdfb0eb28400d13ee2c1df9e5f1e85efc62f61d7e4f5911cc5bfe9d3392098`,
-active core `20260912T181358Z-2c04a349f50298478d67be795c401ba3`
-(SHA-256 `e6825b8008a3de50c9faab77b3d6368fdc97dbefc6652870a3a3af9f3fb12721`).
-The isolated **Host Ack Smoke** project verified:
-
-- Routed paging with nine and twelve tracks: excess Next retained position 8 and Previous returned
-  position 0, with matching UUIDs and Push output.
-- Footswitch double-click rewind: later stopped state at a nonzero position preceded later zero
-  position. Coalesced telemetry does not establish exact latency.
-- A held velocity edit changed S1 from 55.4% to 35.9%. Native editor navigation to S2 cancelled
-  further held motion; S2 stayed at its independently observed 61.9% during the hold and after
-  release/reselection. S1 retained 35.9%. A fresh gesture on S2 then reached 69.7%.
-- Ordinary Duplicate-plus-pad copied C1 to an empty D1 cell, with all seven requested expression
-  values confirmed by later native read-back in 185 ms and the independently selected D1 display.
-
-Local traces, inspected Push frames, input scripts and provenance are archived under
-`.codex-worktrees/acknowledgement-evidence-2026-09-12/held-note-edit-targets/target/final-smoke-evidence/`.
-Paging endpoint statuses supplement its truncated trace;
-legacy held input is evidenced by the script/log, while traces and displays establish host results.
-Native note callbacks can precede scene-index callbacks during retargeting, so those printed scene
-labels are paired with actual editor selection and active Note-page values. Group/Master and held/
-deleted-copy stress cases retain their earlier scoped evidence. The prior installed shell/core and
-Footswitch 2 setting were restored after testing.
 
 ## Offline UI catalog
 
@@ -326,12 +158,6 @@ Use the shared Components color picker or hex field to compare states in arbitra
 Reset restores the default. Complete view fixtures keep their supplied colors.
 Use existing routed behavior tests for submitted effects, later observed state and feedback; a
 catalog fixture is visual evidence, not host/hardware or gesture validation.
-
-Info's initial source validation passed 855 tests and parsed 28 catalog SVGs. The subsequent
-[API 49 smoke](docs/migrations/session-core-live-smoke.md) verified observed hardware identity,
-its transmitted display and Info/Setup navigation in the integrated build. Deferred row/tab actions,
-stale-target cancellation and unavailable fixtures retain offline coverage. A retained hardware tuple
-cannot prove that Push is still connected; disconnects without a new identity response remain unobservable.
 
 ## Live Push display loop
 
@@ -821,43 +647,3 @@ mode and dropped entries. `selection-trace.tsv` distinguishes selection submissi
 requests and later host read-back. It retains roughly 1 MB through a bounded 4096-entry queue;
 file I/O runs on the worker. It does not observe viewport position: capture timestamped UI
 observations during RUN / PAUSE / RUN while scrolling the selected track offscreen.
-
-## Selected-track scan cutover
-
-Capability audit: **B — bounded API/shell expansion**, Core API 56, Bitwig API 25 unchanged.
-The existing eight-slot scanner and eight launch actuators suffice. Core owns applicability,
-target choice and paging; shell owns observation, validation and acquired-launch cleanup.
-See [ARCH](ARCH.md) for the capacity and subscription contract. API 56 requires a matched
-shell installation/restart; subsequent scan scheduling changes can hot reload.
-
-Coverage includes delayed host page advancement, two coherent samples before readiness,
-new/renamed/deleted clips, no inactive scanner reads or aligned-track reselection, stale-target
-rejection, exact held cleanup, and request propagation through core composition.
-`mvn -o -Dmaven.compiler.showDeprecation=true package` passed all 1,072 tests with no failures,
-errors, skips or deprecation warnings in changed code. Debug-client, live-lock and all eight
-surface-server tests also passed.
-
-Live acceptance on 2026-09-10 used source `f18c3c059c49bc487dfe82fc4020b519fd63cb59`:
-
-- Shell SHA-256: `c34c62d9b9dcae87e52b866e1cd83e10232e9eec7a240cd03af5da27bc6a93e2`.
-- Shell fingerprint: `682ad10336957a9313e22d70acb19d3804f342c1`.
-- Active core: `20260910T192442Z-a443551d5d436255560cb5303a376de6`.
-- Core SHA-256: `51765e8da93f0d68bb544284ebfa7996e44a809ff615e339644754836ea0b787`.
-
-In `202arp3`, the earlier diagnostic build (`68cc6005`) reproduced snap-back during RUN,
-allowed offscreen scrolling during PAUSE, and snapped back again on resuming RUN without
-mouse input. With the cutover build, the selected Drum Machine track remained offscreen
-for 22 seconds during active scanning and playback: 997 observations, 333 page requests
-across offsets 0/8/16, and zero cursor reselections.
-
-Creating and renaming a temporary clip without changing tracks grew the catalog from 9 to 10
-and armed fills from 4 to 5; deleting it restored 9/4. Routed `push.pad.14` BEGIN/END produced
-later active-fill host state and held/released pad output; a separate later snapshot confirmed
-no retained launch targets or active owner. Switching to Session removed the scan request:
-505 host samples contained no page or cursor requests. The temporary clip was removed,
-the project saved, and diagnostics expired to OFF with zero dropped entries.
-
-The held trace reached its size limit, so complete release state comes from the separate
-stopped trace. Physical touch and audible restoration were not tested. The final seven-line
-removal of redundant pending-page state passed the full offline package; that revised shell
-binary has not been reinstalled or live-tested.

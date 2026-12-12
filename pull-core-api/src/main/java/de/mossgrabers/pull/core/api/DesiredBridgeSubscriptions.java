@@ -14,8 +14,9 @@ import java.util.Set;
  *
  * @param domains Requested state domains
  * @param clipScan Target-fenced request for the one selected-track clip window
+ * @param padsTarget The child of the selected group that the pads should address, if any
  */
-public record DesiredBridgeSubscriptions (Set<BridgeSubscription> domains, DesiredClipScan clipScan)
+public record DesiredBridgeSubscriptions (Set<BridgeSubscription> domains, DesiredClipScan clipScan, DesiredPadsTarget padsTarget)
 {
     private static final DesiredBridgeSubscriptions EMPTY = new DesiredBridgeSubscriptions (Set.of ());
 
@@ -26,6 +27,7 @@ public record DesiredBridgeSubscriptions (Set<BridgeSubscription> domains, Desir
     public DesiredBridgeSubscriptions
     {
         clipScan = Objects.requireNonNull (clipScan, "clipScan");
+        padsTarget = Objects.requireNonNull (padsTarget, "padsTarget");
         domains = Set.copyOf (Objects.requireNonNull (domains, "domains"));
         if (clipScan.active () && !domains.contains (BridgeSubscription.SELECTED_TRACK_CLIPS))
             throw new IllegalArgumentException ("Clip scan subscription requires exactly one active window request");
@@ -36,6 +38,25 @@ public record DesiredBridgeSubscriptions (Set<BridgeSubscription> domains, Desir
     public DesiredBridgeSubscriptions (final Set<BridgeSubscription> domains)
     {
         this (domains, DesiredClipScan.inactive ());
+    }
+
+
+    /** Subscriptions whose pads address the selected track. */
+    public DesiredBridgeSubscriptions (final Set<BridgeSubscription> domains, final DesiredClipScan clipScan)
+    {
+        this (domains, clipScan, DesiredPadsTarget.inactive ());
+    }
+
+
+    /**
+     * Get these requests over another domain set.
+     *
+     * @param replacement The domains to request instead
+     * @return The same clip-window and pads requests with those domains
+     */
+    public DesiredBridgeSubscriptions withDomains (final Set<BridgeSubscription> replacement)
+    {
+        return new DesiredBridgeSubscriptions (replacement, this.clipScan, this.padsTarget);
     }
 
 

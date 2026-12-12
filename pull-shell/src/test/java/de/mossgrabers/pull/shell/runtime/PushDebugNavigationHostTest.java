@@ -268,6 +268,35 @@ class PushDebugNavigationHostTest
 
 
     @Test
+    void theRoutePredicateIsCheckedAgainstThePadsTrackOfASelectedGroup () throws IOException
+    {
+        final FakeNavigationSurface surface = new FakeNavigationSurface ("PLAY", "TRACK", false);
+        final PushDebugNavigationHost host = this.host (surface);
+        this.request ("group-route", "group-child", "ROW1_1/view=DRUM_PAD,track-id=group,route=ON");
+        host.tick ();
+
+        // The group is selected and takes no notes; the route still names the group itself.
+        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("group", 4, false), "group", 4);
+        for (int tick = 0; tick < 4; tick++)
+            host.tick ();
+        assertFalse (Files.exists (this.statusPath ()), "a group is not a note target");
+
+        // The child is the pads track, but the route was submitted for another generation of it.
+        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("drums", 90, true), "drums", 89);
+        for (int tick = 0; tick < 4; tick++)
+            host.tick ();
+        assertFalse (Files.exists (this.statusPath ()));
+
+        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("drums", 90, true), "drums", 90);
+        for (int tick = 0; tick < 4 && !Files.exists (this.statusPath ()); tick++)
+            host.tick ();
+
+        assertEquals ("READY", this.status ().get (1));
+        assertEquals ("group", this.status ().get (9), "selection stays on the group");
+    }
+
+
+    @Test
     void localTrackPositionCannotBeUsedAsGlobalProof () throws IOException
     {
         final FakeNavigationSurface surface = new FakeNavigationSurface ("SESSION", "TRACK", false);
@@ -918,6 +947,15 @@ class PushDebugNavigationHostTest
                 viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID,
                 selectedTrackGeneration, true, noteRepeatActive, noteLatchActive, selectedTrackArmed,
                 selectedTrackMonitorMode, notePerformance, false, false, false);
+        }
+
+
+        /** A selected group in the Drum layout, with the pads track and the route's target given apart. */
+        private void observeGroup (final String groupID, final long groupGeneration, final PushDebugNavigationHost.NoteTarget padsTrack, final String routeTrackID, final long routeGeneration)
+        {
+            this.observed = new PushDebugNavigationHost.ObservedNavigation (
+                "DRUM_PAD", "TRACK", false, 0, groupID, groupGeneration, false, false, false, false,
+                SelectedTrackMonitorMode.OFF, notePerformance ("DRUM_PAD", routeTrackID, routeGeneration), false, false, false, padsTrack);
         }
 
 

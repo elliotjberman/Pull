@@ -46,8 +46,7 @@ This removes the core-side physical navigation table. It does not yet satisfy th
 - Master owns its complete short page replacement and long Frame gesture in core. The stable
   binding is inert. `PageNavigation` owns exact page/history/temporary ownership; Browser
   edge rules and returns no longer depend on mode effects or native mode acknowledgement. The
-  current ownership is in [ARCH](../../ARCH.md); exact-build coverage is in the
-  [current smoke record](../migrations/interaction-lifecycle-live-smoke.md).
+  current ownership is in [ARCH](../../ARCH.md).
 - Play is a core-exclusive edge with an inert stable command. Core retains the engine-owning
   project identity and emits one exact origin/target project-transport payload. Stable validates
   the live origin and owns the complete bounded tab visit, authoritative transport readback, and

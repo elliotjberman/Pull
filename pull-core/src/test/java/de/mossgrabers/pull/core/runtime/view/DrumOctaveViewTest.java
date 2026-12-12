@@ -268,7 +268,7 @@ class DrumOctaveViewTest
 
 
     @ParameterizedTest
-    @ValueSource (strings = {"no-track", "no-notes", "no-drum", "model", "note-target", "note-generation", "note-position", "drum-target", "drum-generation", "layout", "engagement"})
+    @ValueSource (strings = {"no-track", "no-notes", "no-drum", "note-target", "note-generation", "note-position", "drum-target", "drum-generation", "layout", "engagement"})
     void unavailableOrDisagreeingTargetsAreSilentDarkAndInert (final String mismatch)
     {
         final Fixture fixture = new Fixture ("DRUM_PAD");
@@ -461,8 +461,8 @@ class DrumOctaveViewTest
             final ControllerLayoutSnapshot layoutState = new ControllerLayoutSnapshot (1, this.layout, "TRACK", this.layoutActive && !"layout".equals (this.mismatch), !"engagement".equals (this.mismatch), this.requestedBase, this.pressure, this.applied);
             final NoteViewSnapshot note = new NoteViewSnapshot ("note-generation".equals (this.mismatch) ? 2 : 1, "note-target".equals (this.mismatch) ? "other-track" : this.targetId, "note-position".equals (this.mismatch) ? 1 : 0, ControllerNoteView.DRUM_PAD, this.drumAvailable && !"no-drum".equals (this.mismatch), this.searchLimited);
             final DrumPadSnapshot firstPad = new DrumPadSnapshot (0, this.observedBase, "pad-a", true, "Kick", ON, true, true, false, false, false, 0.5, 0.5, 0);
-            final DrumContextSnapshot drum = this.drumAvailable ? new DrumContextSnapshot (this.drumGeneration, "drum-generation".equals (this.mismatch) ? 2 : 1, "drum-target".equals (this.mismatch) ? "other-track" : this.targetId, this.deviceId, true, !"model".equals (this.mismatch), this.observedBase, List.of (firstPad), java.util.stream.Stream.concat (java.util.stream.Stream.of (new de.mossgrabers.pull.core.api.DrumMachineSnapshot (this.deviceId, this.observedBase, List.of (firstPad))), this.additionalMachines.stream ()).toList (), this.searchLimited)
-                : new DrumContextSnapshot (this.drumGeneration, 1, this.targetId, "", false, true, 0, List.of (), List.of (), this.searchLimited);
+            final DrumContextSnapshot drum = this.drumAvailable ? new DrumContextSnapshot (this.drumGeneration, "drum-generation".equals (this.mismatch) ? 2 : 1, "drum-target".equals (this.mismatch) ? "other-track" : this.targetId, this.deviceId, true, this.observedBase, List.of (firstPad), java.util.stream.Stream.concat (java.util.stream.Stream.of (new de.mossgrabers.pull.core.api.DrumMachineSnapshot (this.deviceId, this.observedBase, List.of (firstPad))), this.additionalMachines.stream ()).toList (), this.searchLimited)
+                : new DrumContextSnapshot (this.drumGeneration, 1, this.targetId, "", false, 0, List.of (), List.of (), this.searchLimited);
             final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), selected, de.mossgrabers.pull.core.api.SessionBankSnapshot.empty (), layoutState, note, NoteRepeatSnapshot.empty (), drum, ParameterBridgeSnapshot.empty (), de.mossgrabers.pull.core.api.ControllerMappingFeedbackSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty (), de.mossgrabers.pull.core.api.AutomationSnapshot.empty (), de.mossgrabers.pull.core.api.EncoderConfigurationSnapshot.empty (), de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot.empty (), de.mossgrabers.pull.core.api.TransportSettingsSnapshot.empty (), this.settingsAvailable ? new de.mossgrabers.pull.core.api.ControllerSettingsSnapshot (true, false, "VOLUME", 0, de.mossgrabers.pull.core.api.CursorSendBankSnapshot.empty (), this.accent, this.accentVelocity) : de.mossgrabers.pull.core.api.ControllerSettingsSnapshot.empty ());
             return new ControllerSnapshot (this.sequence, this.sequence, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), java.util.Optional.empty (), this.pressed, Set.of ());
         }

@@ -17,7 +17,15 @@
 - Read `TESTING.md` before validating controller behavior or changing debug ingress.
 - Retain tests for observable controller behavior and real host/hardware/reload contracts. Do not
   keep implementation-mirroring or migration-only scaffolding when a behavior test covers the
-  same outcome. Keep documentation focused on current contracts, limits and concise evidence.
+  same outcome.
+- Put the evidence that a change was tested in its pull request description, not in the
+  repository. Build and core identities, hashes, dates, test counts, observed-result tables and
+  timing runs describe one build and are stale at the next. Until the pull request exists, keep
+  them with the raw captures under the untracked `target/`.
+- `TESTING.md` and `docs/` hold only what stays true across builds: contracts, limits, harness
+  how-tos and reusable smoke procedures. Do not add per-change evidence sections, smoke records,
+  handoff notes or version-by-version history. When a change makes existing text untrue, correct
+  or delete that text in the same pull request. Git history is the archive.
 - A build or submitted command is not proof that a feature worked. Drive the real routed path and
   verify later authoritative host state and controller output. If the harness cannot drive or
   observe the feature, add the smallest reusable, bounded, opt-in debug capability needed to close
@@ -168,11 +176,12 @@
   from the installed canopy.
 - Keep selected-track Note routing behind one stable lifecycle owner. The permanent Push
   `NoteInput` is excluded from `All Inputs`; while an aligned note-capable viewer is active, attach
-  it to the private selection-following cursor with `Track.addNoteSource()`. The core returns one
+  it with `Track.addNoteSource()` to the pads track: the private selection-following cursor, or
+  the private group-child proxy while a child of the selected group is engaged, never both. The core returns one
   complete target-fenced layout-and-route value. Enter by attaching before activating the layout;
   exit by relinquishing the layout, waiting for physical input to become idle, neutralizing
-  parent-owned MIDI state, and then detaching. Selection disagreement and core failure detach and
-  fail closed. Replaying an unchanged core result must not churn the route. Bitwig tracks explicitly
+  parent-owned MIDI state, and then detaching. Selection disagreement, a change of pads track and
+  core failure detach and fail closed. Replaying an unchanged core result must not churn the route. Bitwig tracks explicitly
   configured for the named `Pads` input remain outside this selected-only controller guarantee.
 - Controller-driven track/scene/window mutations must pass the shared host structural-mutation
   guard at the actual Bitwig proxy submission. Keep core and frozen callers on those guarded model
@@ -185,9 +194,14 @@
   this target-neutral effect as selected-track MIDI or promise target-specific cleanup; Bitwig
   decides which normally routed tracks receive both the value and its neutralization.
 - Generation checks at prepare time are not enough for effects aimed through mutable proxies.
-  Recheck live selected-track identity before applying selected-track effects. For drum-pad
-  effects, also fence the device ID, bank base MIDI note, pad channel ID, and alignment between the
-  private selected target and rendering model cursor; fail closed if any identity changed.
+  Recheck live selected-track identity before applying selected-track effects. Drum-pad effects
+  aim at the pads track, which is the selected track or the engaged child of a selected group:
+  fence its identity, the device address, bank base MIDI note and pad channel ID; fail closed if
+  any identity changed. The model publishes drum devices only while its pinnable cursor is on the
+  private selected track, so a cursor pinned elsewhere has no drum device to render or mutate.
+- A requested group child is not the pads track. Treat it as engaged only from host read-back:
+  the child proxy pinned on that child, the child still inside the group, and the group still
+  selected. Until then, and whenever any of those stops holding, the pads track is the selection.
 - An `IParameter` wrapper is not a semantic target identity. Cursor remote-control wrappers survive
   selected-owner and page changes. Fence mutable parameter actuators by their live domain, owner,
   page, and slot/role at prepare and apply time; exclude an unclassified Bitwig parameter proxy

@@ -4,11 +4,11 @@
 package de.mossgrabers.bitwig.framework.midi;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
 import com.bitwig.extension.controller.api.BooleanValue;
-import com.bitwig.extension.controller.api.CursorTrack;
 import com.bitwig.extension.controller.api.IntegerValue;
 import com.bitwig.extension.controller.api.PlayingNote;
 import com.bitwig.extension.controller.api.PlayingNoteArrayValue;
@@ -18,25 +18,27 @@ import com.bitwig.extension.controller.api.SettableEnumValue;
 import com.bitwig.extension.controller.api.SettableRangedValue;
 import com.bitwig.extension.controller.api.SoloValue;
 import com.bitwig.extension.controller.api.StringValue;
+import com.bitwig.extension.controller.api.Track;
 
-import de.mossgrabers.bitwig.framework.daw.DrumDeviceTree;
+import de.mossgrabers.bitwig.framework.daw.GroupChildTarget;
+import de.mossgrabers.framework.daw.midi.GroupChild;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
 import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
 
 
 /**
- * Authoritative capability state for the privately owned selected-track observer.
+ * Authoritative capability state for one privately owned track proxy.
  *
- * <p>The private cursor owns a bounded drum-device tree and the stable actuator for a direct
- * Push Pads note route. Pull never exposes or pins its track or device cursor.</p>
+ * <p>The proxy is the stable actuator for a direct Push Pads note route. One instance reads the
+ * private selection-following cursor, which Pull never pins. That instance may be given the
+ * selected group's children, and then answers {@link #padsTarget()} with a {@link PadsTarget}
+ * over itself and a second instance on the group-child proxy.</p>
  */
 final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
 {
-    static final String DRUM_DEVICE_CURSOR_ID   = "PULL_PADS_DRUM_DEVICE";
-
     private final de.mossgrabers.bitwig.framework.daw.HostImpl frameworkHost;
-    private final CursorTrack target;
+    private final Track target;
     private final StringValue targetID;
     private final BooleanValue targetExists;
     private final StringValue targetName;
@@ -59,7 +61,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     private final SettableRangedValue targetPan;
     private final PlayingNoteArrayValue targetPlayingNotes;
     private final NoteInputImpl noteInput;
-    private final DrumDeviceTree drumTree;
     private final int [] playingVelocities = new int [128];
 
     private boolean identityInitialized;
@@ -67,19 +68,21 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     private boolean identityExists;
     private long generation;
     private boolean noteInputRouteSubmitted;
+    private GroupChildTarget groupChild;
+    private PadsTarget padsTarget;
 
 
     /**
      * Constructor.
      *
      * @param host The Bitwig controller host
-     * @param target The private selection-following target
+     * @param target The private track proxy
      * @param noteInput The permanent controller note input
      */
-    SelectedTrackTargetState (final de.mossgrabers.bitwig.framework.daw.HostImpl frameworkHost, final CursorTrack target, final NoteInputImpl noteInput)
+    SelectedTrackTargetState (final de.mossgrabers.bitwig.framework.daw.HostImpl frameworkHost, final Track target, final NoteInputImpl noteInput)
     {
         this.frameworkHost = Objects.requireNonNull (frameworkHost, "frameworkHost");
-        final CursorTrack checkedTarget = Objects.requireNonNull (target, "target");
+        final Track checkedTarget = Objects.requireNonNull (target, "target");
 
         this.target = checkedTarget;
         this.noteInput = Objects.requireNonNull (noteInput, "noteInput");
@@ -104,8 +107,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
         this.targetVolume = checkedTarget.volume ().value ();
         this.targetPan = checkedTarget.pan ().value ();
         this.targetPlayingNotes = checkedTarget.playingNotes ();
-
-        this.drumTree = new DrumDeviceTree (checkedTarget, DRUM_DEVICE_CURSOR_ID);
 
         this.targetID.markInterested ();
         this.targetExists.markInterested ();
@@ -134,6 +135,55 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
             this.refreshIdentity (trackID, isResolved (trackID, exists));
         });
         this.targetPlayingNotes.addValueObserver (this::handlePlayingNotes);
+    }
+
+
+    /**
+     * Give this selected-track state the selected group's children and the state of the private
+     * group-child proxy, so that the pads may address a child.
+     *
+     * @param groupChild The child rows and the proxy mover
+     * @param child The state reading the group-child proxy
+     */
+    void installGroupChild (final GroupChildTarget groupChild, final SelectedTrackTargetState child)
+    {
+        this.groupChild = Objects.requireNonNull (groupChild, "groupChild");
+        this.padsTarget = new PadsTarget (this, child, groupChild::engaged);
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public ISelectedTrackNoteTarget padsTarget ()
+    {
+        return this.padsTarget == null ? this : this.padsTarget;
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public List<GroupChild> groupChildren ()
+    {
+        if (this.groupChild == null)
+            return List.of ();
+        return this.groupChild.children ().stream ().map (child -> new GroupChild (child.id (), child.canHoldNotes (), child.hasDrumMachine ())).toList ();
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean groupChildrenLimited ()
+    {
+        return this.groupChild != null && this.groupChild.limited ();
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void aimPadsAtGroupChild (final String groupChannelId, final String childChannelId)
+    {
+        if (this.groupChild != null)
+            this.groupChild.request (Objects.requireNonNull (groupChannelId, "groupChannelId"), Objects.requireNonNull (childChannelId, "childChannelId"));
     }
 
 
@@ -197,14 +247,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     public boolean canHoldNotes ()
     {
         return this.targetCanHoldNotes.get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean hasDrumDevice ()
-    {
-        return !this.drumTree.machines ().isEmpty ();
     }
 
 

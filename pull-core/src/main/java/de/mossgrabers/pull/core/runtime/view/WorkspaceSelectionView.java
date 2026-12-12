@@ -178,7 +178,7 @@ public final class WorkspaceSelectionView implements ControllerView
             final var selected = snapshot.bridge ().selectedTrack ();
             final String target = note.targetGeneration () + ":" + note.targetChannelId ();
             if (!note.drumSearchLimited ()) this.warnedDrumSearchTarget = "";
-            else if (selected.exists () && selected.canHoldNotes () && selected.generation () == note.targetGeneration () &&
+            else if (selected.exists () && PadsTrack.of (snapshot).canHoldNotes () && selected.generation () == note.targetGeneration () &&
                 selected.channelId ().equals (note.targetChannelId ()) && !target.equals (this.warnedDrumSearchTarget))
             {
                 this.warnedDrumSearchTarget = target;

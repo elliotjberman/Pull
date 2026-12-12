@@ -14,7 +14,6 @@ import de.mossgrabers.framework.controller.display.IDisplay;
 import de.mossgrabers.framework.controller.valuechanger.TwosComplementValueChanger;
 import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.IModel;
-import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.midi.IMidiInput;
@@ -185,7 +184,7 @@ class SessionLegacyNavigationTest
         {
             super (emptyProxy (IHost.class), new PushColorManager (),
                 new PushConfiguration (emptyProxy (IHost.class), new TwosComplementValueChanger (128, 1), List.of ()),
-                emptyProxy (IMidiOutput.class), emptyProxy (IMidiInput.class), emptyProxy (ISelectedTrackNoteTarget.class), emptyProxy (ITrack.class), () -> false, null);
+                emptyProxy (IMidiOutput.class), emptyProxy (IMidiInput.class), emptyProxy (ISelectedTrackNoteTarget.class), () -> false, null);
         }
 
         @Override

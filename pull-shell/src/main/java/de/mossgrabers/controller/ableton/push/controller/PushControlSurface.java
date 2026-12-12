@@ -18,7 +18,6 @@ import de.mossgrabers.framework.controller.ButtonID;
 import de.mossgrabers.framework.controller.color.ColorManager;
 import de.mossgrabers.framework.controller.hardware.BindType;
 import de.mossgrabers.framework.daw.IHost;
-import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.midi.DeviceInquiry;
 import de.mossgrabers.framework.daw.midi.IMidiInput;
 import de.mossgrabers.framework.daw.midi.IMidiOutput;
@@ -356,8 +355,7 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
     private PushDebugSurfaceHost               debugSurfaceHost;
     private SessionBankRegistry                 sessionBankRegistry;
     private final ISelectedTrackNoteTarget    selectedTrackNoteTarget;
-    private final ITrack                      drumModelTrack;
-    private final BooleanSupplier             drumModelDeviceReady;
+    private final BooleanSupplier             drumMachineReady;
     private BooleanSupplier                   drumPadLayoutActive       = () -> false;
     private BooleanSupplier                   drumControllerEngaged     = () -> false;
     private final TouchStripOutputHost        touchStripOutput;
@@ -385,18 +383,15 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
      * @param output The MIDI output
      * @param input The MIDI input
      * @param selectedTrackNoteTarget State for the private selected-track note target
-     * @param drumModelTrack Track represented by the framework drum-device model
-     * @param drumModelDeviceReady True when the framework drum-device model rendered by the
-     *            layout is ready
+     * @param drumMachineReady True when the model has a Drum Machine for the selected track
      * @param reloadableRuntime The stable reloadable-core runtime
      */
-    public PushControlSurface (final IHost host, final ColorManager colorManager, final PushConfiguration configuration, final IMidiOutput output, final IMidiInput input, final ISelectedTrackNoteTarget selectedTrackNoteTarget, final ITrack drumModelTrack, final BooleanSupplier drumModelDeviceReady, final ReloadableControllerRuntime reloadableRuntime)
+    public PushControlSurface (final IHost host, final ColorManager colorManager, final PushConfiguration configuration, final IMidiOutput output, final IMidiInput input, final ISelectedTrackNoteTarget selectedTrackNoteTarget, final BooleanSupplier drumMachineReady, final ReloadableControllerRuntime reloadableRuntime)
     {
         super (host, configuration, colorManager, output, input, new PushPadGrid (colorManager, output), 200.0, 156.0);
 
         this.selectedTrackNoteTarget = Objects.requireNonNull (selectedTrackNoteTarget, "selectedTrackNoteTarget");
-        this.drumModelTrack = Objects.requireNonNull (drumModelTrack, "drumModelTrack");
-        this.drumModelDeviceReady = Objects.requireNonNull (drumModelDeviceReady, "drumModelDeviceReady");
+        this.drumMachineReady = Objects.requireNonNull (drumMachineReady, "drumMachineReady");
         this.reloadableRuntime = reloadableRuntime;
         this.touchStripOutput = new TouchStripOutputHost (this::transmitTouchStrip);
         this.noteTranslation = new NoteInputTranslationArbiter (super::setKeyTranslationTable, super::setVelocityTranslationTable);
@@ -714,21 +709,6 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
 
 
     /**
-     * Test whether the authoritative selected-track observer identifies a compatible Drum Machine
-     * target. This does not prove that the legacy model cursor represents the same track.
-     *
-     * @return True if the selected track should use the Drum controller layout
-     */
-    public boolean isDrumControllerTarget ()
-    {
-        return isDrumTargetCapable (
-            this.selectedTrackNoteTarget.doesExist (),
-            this.selectedTrackNoteTarget.canHoldNotes (),
-            this.selectedTrackNoteTarget.hasDrumDevice ());
-    }
-
-
-    /**
      * Capture the authoritative private selection-following target.
      *
      * @return The coherent selected-target snapshot
@@ -740,25 +720,29 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
 
 
     /**
-     * Test whether the private selected-track observer supports the Pull drum controller and the
-     * framework drum model represents that same track. The identity check prevents a pinned model
-     * cursor from rendering or mutating a different track than the selected-track observer.
+     * Capture the track the pads address: the selected track, or the engaged child of a selected
+     * group.
      *
-     * @return True if the selected track is a note-capable native Drum Machine track
+     * @return The coherent pads-target snapshot
      */
-    public boolean isDrumControllerApplicable ()
+    public SelectedTrackNoteTargetSnapshot getAuthoritativePadsTrackSnapshot ()
     {
-        final boolean modelDeviceReady = this.drumModelDeviceReady.getAsBoolean ();
-        return isDrumControllerApplicable (this.isDrumControllerTarget (), this.isDrumModelAligned (), modelDeviceReady);
+        return this.selectedTrackNoteTarget.padsTarget ().snapshot ();
     }
 
 
-    private boolean isDrumModelAligned ()
+    /**
+     * Test whether the pads track can take notes and the model has a Drum Machine for it. The
+     * pads track is the selected track, or the engaged child of a selected group. The model reads
+     * machines from that same track and withholds them while its cursor track is pinned
+     * elsewhere, so no separate identity comparison is needed here.
+     *
+     * @return True if the pads track is a note-capable Drum Machine track
+     */
+    public boolean isDrumControllerApplicable ()
     {
-        return isDrumModelAligned (
-            this.drumModelTrack.doesExist (),
-            this.selectedTrackNoteTarget.getChannelID (),
-            this.drumModelTrack.getChannelID ());
+        final ISelectedTrackNoteTarget pads = this.selectedTrackNoteTarget.padsTarget ();
+        return isDrumControllerApplicable (pads.doesExist (), pads.canHoldNotes (), this.drumMachineReady.getAsBoolean ());
     }
 
 
@@ -822,21 +806,9 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
     }
 
 
-    static boolean isDrumTargetCapable (final boolean targetExists, final boolean targetCanHoldNotes, final boolean targetHasDrumDevice)
+    static boolean isDrumControllerApplicable (final boolean targetExists, final boolean targetCanHoldNotes, final boolean drumMachineReady)
     {
-        return targetExists && targetCanHoldNotes && targetHasDrumDevice;
-    }
-
-
-    static boolean isDrumModelAligned (final boolean modelTrackExists, final String selectedTargetID, final String modelTrackID)
-    {
-        return modelTrackExists && selectedTargetID != null && !selectedTargetID.isEmpty () && selectedTargetID.equals (modelTrackID);
-    }
-
-
-    static boolean isDrumControllerApplicable (final boolean targetCapable, final boolean modelAligned, final boolean modelDeviceReady)
-    {
-        return targetCapable && modelAligned && modelDeviceReady;
+        return targetExists && targetCanHoldNotes && drumMachineReady;
     }
 
 

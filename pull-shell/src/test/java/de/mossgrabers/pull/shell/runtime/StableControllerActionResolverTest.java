@@ -18,7 +18,6 @@ import de.mossgrabers.framework.controller.valuechanger.TwosComplementValueChang
 import de.mossgrabers.framework.controller.display.IGraphicDisplay;
 import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.IModel;
-import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.midi.IMidiInput;
 import de.mossgrabers.framework.daw.midi.IMidiOutput;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
@@ -189,7 +188,6 @@ class StableControllerActionResolverTest
             relaxedProxy (IMidiOutput.class),
             relaxedProxy (IMidiInput.class),
             relaxedProxy (ISelectedTrackNoteTarget.class),
-            relaxedProxy (ITrack.class),
             () -> false,
             null);
         surface.addGraphicsDisplay (relaxedProxy (IGraphicDisplay.class));
