@@ -103,7 +103,8 @@ public final class NoteViewControllerView implements ControllerView
         final ControllerNoteView requested = snapshot.pressedControls ().contains (SHIFT_BUTTON) ? shiftedLayout (active) : nextLayout (active);
         final NoteViewSnapshot target = snapshot.bridge ().noteView ();
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
-        if (!requested.isPresent () || !sameTarget (selected, target))
+        // A group's child has no note layout to choose; its pads stay on the Drum layout.
+        if (!requested.isPresent () || !sameTarget (selected, target) || PadsTrack.onGroupChild (snapshot))
             return ResolvedControllerAction.of (binding.intent (), List::of);
         final CoreEffect effect = new SetNoteViewPreferenceEffect (target.targetGeneration (), target.targetChannelId (), target.trackPosition (), requested);
         return ResolvedControllerAction.of (binding.intent (), () -> {

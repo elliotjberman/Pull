@@ -56,7 +56,9 @@ deprecation reporting before the live smoke test.
 `DrumMachinesTest` runs the lookup against a strict native-proxy fake: any host call the lookup
 is not expected to make, and any deprecated one, throws. Use it for changes to the
 [positions](docs/drum-machines.md); an ordinary mock would accept a new cursor, pin or equality
-value without complaint.
+value without complaint. `GroupChildTargetTest` does the same for the selected group's child rows
+and the child proxy, and keeps a submitted move apart from where its host shows the proxy: a test
+advances the host itself.
 
 For a live smoke, the Bitwig project `Pull Drum Tree Tests` (Bitwig Projects/2026) has an
 `Eight parallel` track: seven DryDrum copies and one SpreadDrum in the layers of one Instrument
@@ -72,6 +74,17 @@ pad lights:
 Velocity read-back needs the track record-armed. With automatic drum roll on, held-note
 snapshots alternate on and off. For the pinned-cursor gate, pin the model's cursor track to
 another track, select the drum track and expect dark, inert drum rows until it is unpinned.
+
+For the FX Layer root, use a track whose first device is an FX Layer with a kit in one of its
+layers and no instrument in front of it; expect the same four read-backs as for an Instrument
+Layer.
+
+For a group, select a group whose first kit track is not its first child. Expect the selected
+track in later snapshots to stay the group while the pads track and the drum target become that
+child; a press observed as velocity on the child's pads, with the child record-armed; and the
+octave buttons moving the child's windows. Then select an ordinary track and the group again:
+drum state must leave with the first selection and return with the second. A group with no kit
+among its first eight children keeps dark, inert drum rows.
 
 To compare track-selection cost between two builds, take whole-process CPU time of the Bitwig
 JVM over an idle window and over an equal window of evenly spaced routed track selections, and

@@ -1,14 +1,16 @@
 # Pull architecture
 
-Working source: Core API 62, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 63, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
-Drum Machines are read from fixed bank positions on the private selection-following track: its
-instrument, or the instruments of its first eight layers. Core combines populated notes across up
-to eight machines and aligns their windows before enabling the native note map. The model
-withholds drum devices while its pinnable cursor is on another track. See the
-[contract](docs/drum-machines.md) for bounds and coverage limits.
+Drum Machines are read from fixed bank positions on the pads track: its root instrument or FX
+Layer, or the instruments of that root's first eight layers. The pads track is the private
+selection-following track, or, while a group is selected, the child core aims the pads at: its
+first child with a Drum Machine. Core combines populated notes across up to eight machines and
+aligns their windows before enabling the native note map. The model withholds drum devices while
+its pinnable cursor is not on the selected track. See the [contract](docs/drum-machines.md) for
+bounds and coverage limits.
 
 The shared [retained cursor pool](docs/track-cursor-pool/README.md) supplies named track mix/sends,
 Crossfade, fill scanner/actuators, Device/Chains remotes, layer/drum-pad mix and exact note attributes.
@@ -144,7 +146,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Retained Device pages | Two pinned child devices, each with a named independent eight-remote page. Opaque child generations, later device equality, unfiltered page/slot addresses and coherent property observations, invalidation revisions; retiring cleanup keeps its own resource. |
 | Retained note editor | One pooled track with a pinned 128-step × 128-key clip window; at most 128 selected cells. Project/clip/grid/selection revisions, independent readback, per-note Snapback values. API 25 has no grid ACK or stable note ID; observed deletion permanently retires the captured generation. |
 | Selected-track clips | Shared pooled scanner and launch resources. Core requests target generation/UUID and absolute scene page; no other-track catalog. Accepted pages accumulate clips in scene order for the current target only; selection/existence and scene-count changes invalidate catalog generation/IDs. Two coherent host samples precede page readiness; held actuators retain exact cleanup independent of scanning. |
-| Drum | Nine fixed positions on the selected track: its instrument and the instruments of its first eight layers; up to eight machines, sixteen pads each. No cursors or equality values. One instance on the private selection-following track; legacy Drum64 retains its 64-pad windows. [Contract](docs/drum-machines.md). |
+| Drum | Nine fixed positions on a track: its root instrument or FX Layer and the instruments of the root's first eight layers; up to eight machines, sixteen pads each. No cursor devices or equality values. Full instances on the private selection-following track and on one group-child proxy that follows nothing; presence-only instances on the selected track's first eight children. Legacy Drum64 retains its 64-pad windows on the selected track. [Contract](docs/drum-machines.md). |
 | Deferred navigation | One pending selection per sibling bank, one parent-track proxy per nonempty bank; project/parent/cursor/count and row-position fences. One group-entry owner per native cursor, one submitted selection and one latest continuation. |
 | Note copying | Four private pinned track/clip windows per editor shape, at most 128 pending cells each. Frozen project/track/scene/grid targets, per-note observed completion, generation-fenced callbacks and a bounded batch deadline. |
 | Native maps | Complete 128-entry key/velocity tables; enabled notes restricted to claimed physical Push pads 36–99. |

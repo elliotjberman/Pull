@@ -14,15 +14,16 @@ import com.bitwig.extension.controller.api.Track;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The Drum Machines in one track's instrument tree, read from fixed bank positions.
  *
- * <p>A chain's instrument is its first instrument-type device. A track's machine is that
- * instrument when it has drum pads. When it is a layer container instead, the machines are the
- * instruments of its first eight layers that have drum pads. A Drum Machine is a leaf: instruments
- * inside its pads are not machines. Nothing else is searched: no audio or note effects, no FX
- * slots, no second instrument in a chain and no container inside a layer.</p>
+ * <p>A track's root is its first device that is an instrument or an FX Layer. The track's machine
+ * is that root when it has drum pads. When it is a layer container instead, the machines are the
+ * first instruments of its first eight layers that have drum pads. A Drum Machine is a leaf:
+ * instruments inside its pads are not machines. Nothing else is searched: no other effects, no FX
+ * slots, no device after the root and no container inside a layer.</p>
  *
  * <p>Every position is a permanent bank item. Bitwig keeps each one on the device at that place,
  * so there is nothing to acquire or acknowledge, and the same class works on any track proxy,
@@ -33,6 +34,9 @@ public final class DrumMachines
 {
     /** Layers searched beneath a root layer container. */
     public static final int LAYERS = 8;
+
+    /** Bitwig's FX Layer, the one effect container a track may keep its kits in. */
+    public static final UUID FX_LAYER = UUID.fromString ("a0913b7f-096b-4ac9-bddd-33c775314b42");
 
     private final Track track;
     private final Position root;
@@ -47,14 +51,28 @@ public final class DrumMachines
      */
     public DrumMachines (final ControllerHost host, final Track track)
     {
+        this (host, track, true);
+    }
+
+    /**
+     * Install the fixed positions. Must run during extension initialization.
+     *
+     * @param host The controller host
+     * @param track The track whose instrument tree is read
+     * @param reportsDeeperMachines False to leave out the banks that only detect a machine one
+     *        container further down, for an instance that is asked only whether machines exist
+     */
+    public DrumMachines (final ControllerHost host, final Track track, final boolean reportsDeeperMachines)
+    {
         this.track = track;
         final DeviceMatcher instrument = host.createInstrumentMatcher ();
+        final DeviceMatcher rootDevice = host.createOrDeviceMatcher (instrument, host.createBitwigDeviceMatcher (FX_LAYER));
         final DeviceMatcher drumMachine = host.createBitwigDeviceMatcher (ModelImpl.INSTRUMENT_DRUM_MACHINE);
 
         track.exists ().markInterested ();
         track.channelId ().markInterested ();
 
-        this.root = new Position (first (track, instrument), null, List.of ());
+        this.root = new Position (first (track, rootDevice), null, List.of ());
         this.positions.add (this.root);
         this.layers = this.root.device.createLayerBank (LAYERS);
         this.layers.itemCount ().markInterested ();
@@ -64,14 +82,17 @@ public final class DrumMachines
             layer.exists ().markInterested ();
             layer.channelId ().markInterested ();
             final Device device = first (layer, instrument);
-            // Detection only: a machine one level further down is reported, never controlled.
-            final DeviceLayerBank inner = device.createLayerBank (LAYERS);
             final List<BooleanValue> deeper = new ArrayList<> ();
-            for (int j = 0; j < LAYERS; j++)
+            if (reportsDeeperMachines)
             {
-                final BooleanValue exists = first (inner.getItemAt (j), drumMachine).exists ();
-                exists.markInterested ();
-                deeper.add (exists);
+                // Detection only: a machine one level further down is reported, never controlled.
+                final DeviceLayerBank inner = device.createLayerBank (LAYERS);
+                for (int j = 0; j < LAYERS; j++)
+                {
+                    final BooleanValue exists = first (inner.getItemAt (j), drumMachine).exists ();
+                    exists.markInterested ();
+                    deeper.add (exists);
+                }
             }
             this.positions.add (new Position (device, layer, deeper));
         }
@@ -119,7 +140,7 @@ public final class DrumMachines
             this.root.device.hasLayers ().get ();
     }
 
-    /** One fixed place a Drum Machine can be: the track's instrument, or a layer's instrument. */
+    /** One fixed place a Drum Machine can be: the track's root, or a layer's first instrument. */
     public final class Position
     {
         private final Device device;

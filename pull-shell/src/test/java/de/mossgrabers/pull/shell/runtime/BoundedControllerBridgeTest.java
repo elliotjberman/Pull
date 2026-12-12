@@ -1076,6 +1076,56 @@ class BoundedControllerBridgeTest
 
 
     @Test
+    void drumStateAndDrumEffectsFollowTheGroupChildOnlyWhileItIsEngaged ()
+    {
+        final BridgeFixture fixture = new BridgeFixture ();
+        fixture.selected.group = true;
+        fixture.selected.children = List.of (new de.mossgrabers.framework.daw.midi.GroupChild ("child-a", true, true));
+        final DesiredBridgeSubscriptions wanted = new DesiredBridgeSubscriptions (Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.NOTE_VIEW, BridgeSubscription.DRUM_PADS),
+            de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (1, "track-a", "child-a"));
+
+        fixture.bridge.refresh (1, wanted, DesiredParameterBanks.empty ());
+        assertEquals (List.of ("track-a/child-a"), fixture.selected.padsRequests);
+        assertEquals (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot (1, "track-a", List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true)), false),
+            fixture.bridge.snapshot ().noteView ().groupChildren ());
+        assertEquals ("track-a", fixture.bridge.snapshot ().noteView ().padsTrack ().channelId (), "a requested child is not the pads track until the host shows it");
+        assertEquals ("track-a", fixture.bridge.snapshot ().drum ().targetChannelId ());
+
+        fixture.selected.pads.engage ("child-a", 5);
+        fixture.bridge.refresh (2, wanted, DesiredParameterBanks.empty ());
+        final DrumContextSnapshot drum = fixture.bridge.snapshot ().drum ();
+        assertEquals ("child-a", drum.targetChannelId ());
+        assertEquals (5, drum.targetGeneration ());
+        assertEquals ("child-a", fixture.bridge.snapshot ().noteView ().padsTrack ().channelId ());
+        assertEquals (5, fixture.bridge.snapshot ().noteView ().padsTrack ().generation ());
+        assertEquals ("track-a", fixture.bridge.snapshot ().selectedTrack ().channelId (), "selection stays on the group");
+
+        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SelectDrumPadEffect (drum.generation (), drum.targetChannelId (), 0));
+        fixture.selected.pads.disengage ();
+        fixture.bridge.apply (prepared);
+        assertEquals (0, fixture.drum.selectionCount, "an effect prepared for the child is dropped once the child is not engaged");
+        fixture.selected.pads.engage ("child-a", 5);
+        fixture.bridge.apply (prepared);
+        assertEquals (1, fixture.drum.selectionCount);
+    }
+
+
+    @Test
+    void aPadsRequestMadeUnderAnotherSelectionIsNotForwarded ()
+    {
+        final BridgeFixture fixture = new BridgeFixture ();
+        fixture.selected.group = true;
+        final Set<BridgeSubscription> domains = Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.NOTE_VIEW);
+
+        fixture.bridge.refresh (1, new DesiredBridgeSubscriptions (domains, de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (9, "track-a", "child-a")), DesiredParameterBanks.empty ());
+        fixture.bridge.refresh (2, new DesiredBridgeSubscriptions (domains, de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (1, "other-group", "child-a")), DesiredParameterBanks.empty ());
+        fixture.bridge.refresh (3, new DesiredBridgeSubscriptions (domains), DesiredParameterBanks.empty ());
+
+        assertEquals (List.of ("/"), fixture.selected.padsRequests, "each refresh asked for the selected track itself");
+    }
+
+
+    @Test
     void rechecksDrumDeviceBankAndPadIdentityAtApplyTime ()
     {
         final BridgeFixture fixture = new BridgeFixture ();
@@ -1954,6 +2004,84 @@ class BoundedControllerBridgeTest
         private boolean armed;
         private boolean noteInputRouteActive;
         private int snapshotCount;
+        private boolean group;
+        private List<de.mossgrabers.framework.daw.midi.GroupChild> children = List.of ();
+        /** Distinct consecutive pads requests, as "group/child". */
+        private final List<String> padsRequests = new ArrayList<> ();
+        private final Pads pads = new Pads ();
+
+
+        @Override
+        public ISelectedTrackNoteTarget padsTarget ()
+        {
+            return this.pads;
+        }
+
+
+        @Override
+        public List<de.mossgrabers.framework.daw.midi.GroupChild> groupChildren ()
+        {
+            return this.children;
+        }
+
+
+        @Override
+        public void aimPadsAtGroupChild (final String groupChannelId, final String childChannelId)
+        {
+            final String request = groupChannelId + "/" + childChannelId;
+            if (this.padsRequests.isEmpty () || !this.padsRequests.get (this.padsRequests.size () - 1).equals (request))
+                this.padsRequests.add (request);
+        }
+
+
+        /** The pads target: this selected target until a test engages a child, as the host would. */
+        private final class Pads extends SelectedTrackNoteTargetAdapter
+        {
+            private String childId;
+
+
+            private void engage (final String id, final long childGeneration)
+            {
+                this.childId = id;
+                this.switchTo (childGeneration, id);
+            }
+
+
+            private void disengage ()
+            {
+                this.childId = null;
+            }
+
+
+            @Override
+            public long getGeneration ()
+            {
+                return this.childId == null ? MutableSelectedTarget.this.getGeneration () : super.getGeneration ();
+            }
+
+
+            @Override
+            public String getChannelID ()
+            {
+                return this.childId == null ? MutableSelectedTarget.this.getChannelID () : super.getChannelID ();
+            }
+
+
+            @Override
+            public void submitNoteInputRoute (final boolean active)
+            {
+                MutableSelectedTarget.this.submitNoteInputRoute (active);
+            }
+
+
+            @Override
+            public SelectedTrackNoteTargetSnapshot snapshot ()
+            {
+                if (this.childId == null)
+                    return MutableSelectedTarget.this.snapshot ();
+                return new SelectedTrackNoteTargetSnapshot (this.generation, this.channelID, true, "Kit", 0.0, 0.0, 0.0, "Instrument", 3, true, false, false, false, true, false, SelectedTrackMonitorMode.AUTO, false, false, false, false, true, 0.75, 0.5);
+            }
+        }
         private int armedWriteCount;
         private int stopCount;
         private int immediateStopCount;
@@ -1980,9 +2108,9 @@ class BoundedControllerBridgeTest
                 this.observedColor.blue () / 255.0,
                 "Instrument",
                 2,
-                true,
+                !this.group,
                 false,
-                false,
+                this.group,
                 false,
                 true,
                 this.armed,

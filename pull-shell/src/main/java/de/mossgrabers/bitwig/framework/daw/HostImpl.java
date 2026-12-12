@@ -55,6 +55,7 @@ public class HostImpl implements IHost
     private Runnable projectStructureMutationGuard = () -> { };
     private boolean projectStructureMutationGuardInstalled;
     private CursorTrack selectionTargetTrack;
+    private GroupChildTarget groupChildTarget;
 
 
     /**
@@ -255,6 +256,21 @@ public class HostImpl implements IHost
         if (this.selectionTargetTrack == null)
             this.selectionTargetTrack = this.host.createCursorTrack ("PULL_PADS_SELECTED_TRACK", "Pull Pads Selected Track", 0, 0, true);
         return this.selectionTargetTrack;
+    }
+
+
+    /**
+     * The selected group's child rows and the one proxy that can be put on a child. Note routing
+     * and drum-machine lookup share it, like the selection track. The first call creates it and
+     * must happen during extension initialization.
+     *
+     * @return The group child target
+     */
+    public GroupChildTarget groupChildTarget ()
+    {
+        if (this.groupChildTarget == null)
+            this.groupChildTarget = new GroupChildTarget (this.host, this.selectionTargetTrack ());
+        return this.groupChildTarget;
     }
 
 

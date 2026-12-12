@@ -720,15 +720,29 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
 
 
     /**
-     * Test whether the selected track can take notes and the model has a Drum Machine for it. The
-     * model reads machines from the selected track and withholds them while its cursor track is
-     * pinned elsewhere, so no separate identity comparison is needed here.
+     * Capture the track the pads address: the selected track, or the engaged child of a selected
+     * group.
      *
-     * @return True if the selected track is a note-capable Drum Machine track
+     * @return The coherent pads-target snapshot
+     */
+    public SelectedTrackNoteTargetSnapshot getAuthoritativePadsTrackSnapshot ()
+    {
+        return this.selectedTrackNoteTarget.padsTarget ().snapshot ();
+    }
+
+
+    /**
+     * Test whether the pads track can take notes and the model has a Drum Machine for it. The
+     * pads track is the selected track, or the engaged child of a selected group. The model reads
+     * machines from that same track and withholds them while its cursor track is pinned
+     * elsewhere, so no separate identity comparison is needed here.
+     *
+     * @return True if the pads track is a note-capable Drum Machine track
      */
     public boolean isDrumControllerApplicable ()
     {
-        return isDrumControllerApplicable (this.selectedTrackNoteTarget.doesExist (), this.selectedTrackNoteTarget.canHoldNotes (), this.drumMachineReady.getAsBoolean ());
+        final ISelectedTrackNoteTarget pads = this.selectedTrackNoteTarget.padsTarget ();
+        return isDrumControllerApplicable (pads.doesExist (), pads.canHoldNotes (), this.drumMachineReady.getAsBoolean ());
     }
 
 

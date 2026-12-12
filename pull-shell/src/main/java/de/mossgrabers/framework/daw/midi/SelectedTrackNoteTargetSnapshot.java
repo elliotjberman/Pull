@@ -62,6 +62,18 @@ public record SelectedTrackNoteTargetSnapshot (long generation, String trackID, 
     }
 
 
+    /**
+     * Get this state under another identity generation.
+     *
+     * @param generation The generation to carry
+     * @return The same state with that generation
+     */
+    public SelectedTrackNoteTargetSnapshot withGeneration (final long generation)
+    {
+        return new SelectedTrackNoteTargetSnapshot (generation, this.trackID, this.exists, this.name, this.colorRed, this.colorGreen, this.colorBlue, this.trackType, this.position, this.canHoldNotes, this.canHoldAudio, this.group, this.groupExpanded, this.activated, this.armed, this.monitorMode, this.muted, this.soloed, this.mutedBySolo, this.clipPlaying, this.stopped, this.volume, this.pan, this.monitoring);
+    }
+
+
     private static void requireNormalized (final double value, final String name)
     {
         if (!Double.isFinite (value) || value < 0.0 || value > 1.0)

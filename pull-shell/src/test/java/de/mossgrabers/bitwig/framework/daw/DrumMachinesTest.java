@@ -115,6 +115,58 @@ class DrumMachinesTest
 
 
     @Test
+    void machinesInTheLayersOfAnFxLayerAreFoundWhenNoInstrumentComesBeforeIt ()
+    {
+        final Fake fake = new Fake ();
+        fake.chain.add (noteEffect ());
+        fake.chain.add (fxLayer (layer ("kit", drumMachine ()), layer ("wet", audioEffect ())));
+        fake.chain.add (audioEffect ());
+
+        assertEquals (List.of ("track-a/drum/kit"), fake.identities ());
+        assertFalse (fake.machines.limited ());
+    }
+
+
+    @Test
+    void anFxLayerBehindTheTracksInstrumentIsNotRead ()
+    {
+        final Fake fake = new Fake ();
+        fake.chain.add (synth ());
+        fake.chain.add (fxLayer (layer ("kit", drumMachine ())));
+
+        assertEquals (List.of (), fake.identities ());
+    }
+
+
+    @Test
+    void anFxLayerInsideALayerIsNotRead ()
+    {
+        final Fake fake = new Fake ();
+        fake.chain.add (layerContainer (layer ("outer", fxLayer (layer ("kit", drumMachine ())))));
+
+        assertEquals (List.of (), fake.identities ());
+        assertFalse (fake.machines.limited (), "only a layer's instrument is checked for a deeper machine");
+    }
+
+
+    @Test
+    void aPresenceOnlyInstanceFindsTheSameMachinesWithoutTheDetectionBanks ()
+    {
+        final Fake full = new Fake ();
+        final Fake light = new Fake (false);
+        final Dev inner = layerContainer (layer ("inner-kit", drumMachine ()));
+        for (final Fake fake : List.of (full, light))
+            fake.chain.add (layerContainer (layer ("kit", drumMachine ()), layer ("nested", inner)));
+
+        assertEquals (full.identities (), light.identities ());
+        assertTrue (full.machines.limited ());
+        assertFalse (light.machines.limited (), "it has no banks to see the deeper machine with");
+        // Per layer the full instance adds one layer bank, its eight layers, and a bank and a device for each.
+        assertEquals (DrumMachines.LAYERS * (1 + DrumMachines.LAYERS * 3), full.proxiesCreated - light.proxiesCreated);
+    }
+
+
+    @Test
     void reportsALimitWhenTheContainerHasMoreLayersThanAreRead ()
     {
         final Fake fake = new Fake ();
@@ -184,7 +236,7 @@ class DrumMachinesTest
 
     private enum Kind
     {
-        SYNTH, DRUM_MACHINE, LAYER_CONTAINER, NOTE_EFFECT, AUDIO_EFFECT
+        SYNTH, DRUM_MACHINE, LAYER_CONTAINER, FX_LAYER, NOTE_EFFECT, AUDIO_EFFECT
     }
 
 
@@ -212,6 +264,8 @@ class DrumMachinesTest
     /** Bitwig lists a Drum Machine's pads as its layers, so a fake machine takes layers too. */
     private static Dev drumMachine (final Layer... pads) { return new Dev (Kind.DRUM_MACHINE, pads); }
     private static Dev layerContainer (final Layer... layers) { return new Dev (Kind.LAYER_CONTAINER, layers); }
+    /** An audio effect with layers; Bitwig does not class it as an instrument. */
+    private static Dev fxLayer (final Layer... layers) { return new Dev (Kind.FX_LAYER, layers); }
     private static Layer layer (final String id, final Dev... chain) { return new Layer (id, new ArrayList<> (Arrays.asList (chain))); }
 
 
@@ -224,17 +278,30 @@ class DrumMachinesTest
         private int proxiesCreated;
         private final DeviceMatcher instrumentMatcher = nativeProxy (DeviceMatcher.class, Fake::unexpected);
         private final DeviceMatcher drumMachineMatcher = nativeProxy (DeviceMatcher.class, Fake::unexpected);
+        private final DeviceMatcher fxLayerMatcher = nativeProxy (DeviceMatcher.class, Fake::unexpected);
+        private final DeviceMatcher rootMatcher = nativeProxy (DeviceMatcher.class, Fake::unexpected);
         private final DrumMachines machines;
 
 
         private Fake ()
         {
+            this (true);
+        }
+
+
+        private Fake (final boolean reportsDeeperMachines)
+        {
             final ControllerHost host = nativeProxy (ControllerHost.class, (name, args) -> switch (name)
             {
                 case "createInstrumentMatcher" -> this.instrumentMatcher;
                 case "createBitwigDeviceMatcher" -> {
+                    if (DrumMachines.FX_LAYER.equals (args[0])) yield this.fxLayerMatcher;
                     assertEquals (ModelImpl.INSTRUMENT_DRUM_MACHINE, args[0]);
                     yield this.drumMachineMatcher;
+                }
+                case "createOrDeviceMatcher" -> {
+                    assertEquals (List.of (this.instrumentMatcher, this.fxLayerMatcher), Arrays.asList ((DeviceMatcher []) args[0]));
+                    yield this.rootMatcher;
                 }
                 default -> unexpected (name, args);
             });
@@ -245,7 +312,7 @@ class DrumMachinesTest
                 case "createDeviceBank" -> this.deviceBank (args, () -> this.trackExists ? this.chain : List.of ());
                 default -> unexpected (name, args);
             });
-            this.machines = new DrumMachines (host, track);
+            this.machines = reportsDeeperMachines ? new DrumMachines (host, track) : new DrumMachines (host, track, false);
         }
 
 
@@ -270,6 +337,7 @@ class DrumMachinesTest
             final AtomicReference<DeviceMatcher> matcher = new AtomicReference<> ();
             final Supplier<Dev> first = () -> devices.get ().stream ().filter (device -> {
                 if (matcher.get () == this.instrumentMatcher) return device.instrument ();
+                if (matcher.get () == this.rootMatcher) return device.instrument () || device.kind == Kind.FX_LAYER;
                 if (matcher.get () == this.drumMachineMatcher) return device.kind == Kind.DRUM_MACHINE;
                 return true;
             }).findFirst ().orElse (null);
@@ -296,7 +364,7 @@ class DrumMachinesTest
             {
                 case "exists" -> this.bool ( () -> at.get () != null);
                 case "hasDrumPads" -> this.bool ( () -> at.get () != null && at.get ().kind == Kind.DRUM_MACHINE);
-                case "hasLayers" -> this.bool ( () -> at.get () != null && (at.get ().kind == Kind.DRUM_MACHINE || at.get ().kind == Kind.LAYER_CONTAINER));
+                case "hasLayers" -> this.bool ( () -> at.get () != null && (at.get ().kind == Kind.DRUM_MACHINE || at.get ().kind == Kind.LAYER_CONTAINER || at.get ().kind == Kind.FX_LAYER));
                 case "createLayerBank" -> this.layerBank (args, () -> at.get () == null ? List.of () : at.get ().layers);
                 default -> unexpected (name, args);
             });

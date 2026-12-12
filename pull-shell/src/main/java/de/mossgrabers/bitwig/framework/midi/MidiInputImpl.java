@@ -127,7 +127,12 @@ public class MidiInputImpl implements IMidiInput
 
         this.selectedTrackTarget = this.frameworkHost.selectionTargetTrack ();
         this.defaultNoteInput.excludeFromAllInputs ();
-        return new SelectedTrackTargetState (this.frameworkHost, this.selectedTrackTarget, this.defaultNoteInput);
+        final SelectedTrackTargetState selection = new SelectedTrackTargetState (this.frameworkHost, this.selectedTrackTarget, this.defaultNoteInput);
+        // The same input can instead be routed to one child of a selected group. Both proxies
+        // come from the framework host, where drum lookup reads them too.
+        final de.mossgrabers.bitwig.framework.daw.GroupChildTarget groupChild = this.frameworkHost.groupChildTarget ();
+        selection.installGroupChild (groupChild, new SelectedTrackTargetState (this.frameworkHost, groupChild.target (), this.defaultNoteInput));
+        return selection;
     }
 
 
