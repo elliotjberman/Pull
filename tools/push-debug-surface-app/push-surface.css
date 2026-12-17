@@ -32,155 +32,147 @@
 
 :root {
     color-scheme: dark;
-    --page: #101011;
-    --ink: #e5e5e3;
-    --muted: #92928f;
-    --line: #303031;
-    --accent: #bfc6bf;
+    --page: #101113;
+    --surface: #303134;
+    --key: #101113;
+    --ink: #eeeeef;
+    --muted: #a0a2a5;
+    --accent: #55e4c7;
     --display-font: "Push Lato", Lato, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-family: var(--display-font);
+    font: 500 13px/1.3 var(--display-font);
+    font-variant-numeric: tabular-nums;
 }
 
 * {
     box-sizing: border-box;
 }
 
-html,
-body {
-    min-height: 100%;
-}
-
 body {
     margin: 0;
-    background: var(--page);
+    min-height: 100svh;
     color: var(--ink);
+    background: var(--page);
+}
+
+/* Reserve space above and below the 200 × 161.2 surface for the toolbar and pressure controls. */
+.toolbar, main {
+    width: min(96%, 1480px, max(660px, calc((100svh - 128px) * 200 / 161.2)));
+    margin: 0 auto;
 }
 
 .toolbar {
-    min-height: 60px;
-    padding: 12px clamp(16px, 3vw, 38px);
-    border-bottom: 1px solid #242425;
-    background: #151516;
+    min-height: 64px;
     display: grid;
-    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 24px;
+    gap: 18px;
 }
 
-.identity {
+h1, .toolbar-actions, button, .status, .inspector {
     display: flex;
     align-items: center;
-    gap: 11px;
+    white-space: nowrap;
+}
+
+h1 {
+    gap: 10px;
+    margin: 0;
+    font: 600 19px/1 var(--display-font);
+    letter-spacing: -0.025em;
 }
 
 .mark {
     width: 22px;
-    height: 22px;
-    background:
-        linear-gradient(90deg, transparent 6px, #151516 6px 8px, transparent 8px 14px, #151516 14px 16px, transparent 16px),
-        linear-gradient(transparent 6px, #151516 6px 8px, transparent 8px 14px, #151516 14px 16px, transparent 16px),
-        #c9c9c5;
-}
-
-h1 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: 0.02em;
-}
-
-.identity-label {
-    margin-left: 2px;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 400;
 }
 
 .status {
+    gap: 9px;
+    color: #bfc0c4;
+    font-size: 12px;
     min-width: 0;
-    padding: 8px 12px;
-    color: #9c9c98;
-    font: 400 11px/1.2 var(--display-font);
-    text-align: center;
-    white-space: nowrap;
+}
+
+#event-status {
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.status-dot {
-    display: inline-block;
+.status::before {
+    content: "";
+    flex: none;
     width: 6px;
     height: 6px;
-    margin-right: 7px;
-    border-radius: 1px;
+    border-radius: 50%;
+    background: var(--muted);
+}
+
+[data-mode="live"] .status::before {
     background: var(--accent);
+}
+
+[data-mode="waiting"] .status::before {
+    background: #ffc574;
+}
+
+[data-mode="demo"] .status::before {
+    background: #8dbaff;
 }
 
 .toolbar-actions {
     justify-self: end;
-    display: flex;
     gap: 8px;
 }
 
 button {
-    min-height: 32px;
+    gap: 8px;
+    height: 32px;
     padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    background: #202021;
-    color: #c5c5c1;
-    font: 500 11px/1 var(--display-font);
+    border: 1px solid #393a3d;
+    border-radius: 4px;
+    background: #212225;
+    color: #d6d7d9;
+    font: 600 12px var(--display-font);
     cursor: pointer;
 }
 
+button svg {
+    width: 13px;
+}
+
+[data-mode="demo"] #demo-button {
+    border-color: #45645f;
+    background: #1b302d;
+    color: var(--accent);
+}
+
 button:hover {
-    border-color: #62625e;
+    border-color: #777;
     color: white;
 }
 
 button:focus-visible,
 #pressure-slider:focus-visible {
-    outline: 2px solid #deded9;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 
 button:active {
-    transform: translateY(1px);
-}
-
-main {
-    width: min(1480px, 100%);
-    margin: 0 auto;
-    padding: 24px clamp(12px, 3vw, 42px) 20px;
-}
-
-.surface-frame {
-    width: min(100%, max(580px, calc((100svh - 174px) * 1.241)));
-    margin: 0 auto;
-    padding: 1px;
+    border-color: var(--accent);
 }
 
 #push-surface {
     display: block;
     width: 100%;
-    height: auto;
+    background: var(--surface);
+    border-radius: 6px;
     aspect-ratio: 200 / 161.2;
-    margin: auto;
     user-select: none;
     touch-action: none;
+    font-family: "Push Lato", Lato, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    text-rendering: geometricPrecision;
 }
 
-.panel {
-    fill: url(#panel-gradient);
-    stroke: #3c3c3d;
-    stroke-width: 0.35;
-}
-
-.panel-edge {
-    fill: none;
-    stroke: #101011;
-    stroke-width: 0.45;
+#push-surface text {
     pointer-events: none;
 }
 
@@ -189,141 +181,49 @@ main {
     outline: none;
 }
 
-.control-face {
-    transition: fill 80ms ease, stroke 80ms ease, transform 80ms ease, filter 80ms ease;
-    transform-box: fill-box;
-    transform-origin: center;
+.control-face,
+.touch-track {
+    fill: var(--key);
+    stroke: none;
 }
 
-.control:hover .control-face,
-.control:focus-visible .control-face {
-    stroke: #aaa9a3;
+.button-label, .scene-division, .navigation-label {
+    font-size: 1.91px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+    fill: #c2c3c6;
 }
 
-.control.is-pressed .control-face {
-    fill: #29292a;
-    stroke: #eeeee9;
-    transform: scale(0.96);
+.scene-division, .navigation-label {
+    fill: #a3a4a8;
+    font-size: 1.79px;
 }
 
-.control.debug-pulse .control-face {
-    animation: debug-input-pulse 480ms ease-out;
-}
-
-.control[data-lit="true"] .control-face {
-    fill: var(--light);
-    stroke: color-mix(in srgb, var(--light), white 12%);
-    filter: url(#light-glow);
-}
-
-.control.is-pressed[data-lit="true"] .control-face {
-    fill: color-mix(in srgb, var(--light), white 32%);
-}
-
-.button-label,
-.encoder-label,
-.pad-number,
-.touch-label {
+.transport-icon, .direction-chevron {
     pointer-events: none;
-    fill: #a6a6a0;
-    font-weight: 500;
-    font-family: var(--display-font);
-    letter-spacing: 0.01em;
-    text-anchor: middle;
-}
-
-.button-label {
-    fill: #bcbcb6;
-    font-size: 1.7px;
-    font-weight: 400;
-    text-anchor: start;
-}
-
-/* Push's display-row buttons have no printed numbers. Keep them on inspection. */
-.button[data-control-id^="push.button.row"] .button-label {
-    opacity: 0;
-    text-anchor: middle;
-}
-
-.button[data-control-id^="push.button.row"]:is(:hover, :focus-visible, .is-pressed) .button-label {
-    opacity: 1;
-    fill: #111;
-    paint-order: stroke;
-    stroke: #fff;
-    stroke-width: 0.25;
-}
-
-.control.is-pressed .button-label,
-.control[data-lit="true"] .button-label {
-    fill: white;
-}
-
-.button:not(.button-legend)[data-lit="true"] .button-label {
-    fill: #19191a;
-}
-
-.transport-icon {
     fill: none;
-    stroke: #c4c4bf;
-    stroke-width: 0.45;
-    stroke-linejoin: miter;
-    pointer-events: none;
-    transition: stroke 80ms ease, transform 80ms ease;
-    transform-box: fill-box;
-    transform-origin: center;
-}
-
-.control.is-pressed .transport-icon {
-    stroke: white;
-    transform: scale(0.9);
-}
-
-.direction-pad .control-face {
-    stroke: #303031;
+    stroke: #a7a8ac;
+    stroke-width: .5;
     stroke-linejoin: round;
 }
 
-.direction-icon {
-    pointer-events: none;
+.direction-pad .control-face {
+    stroke: var(--surface);
+    stroke-width: .32;
+    stroke-linejoin: round;
 }
 
 .direction-chevron {
-    fill: none;
-    stroke: #b9b9b4;
-    stroke-width: 0.62;
-    stroke-linecap: square;
     stroke-linejoin: miter;
-}
-
-.scene-division,
-.navigation-label {
-    fill: #9a9a94;
-    font-family: var(--display-font);
-    font-size: 1.7px;
-    font-weight: 400;
-    pointer-events: none;
-}
-
-.navigation-label {
-    fill: #bcbcb6;
-    font-size: 1.65px;
+    stroke-linecap: square;
+    stroke-width: .45;
 }
 
 .scene-chevron {
-    stroke: #666662;
+    stroke: #717276;
 }
 
-/* Surrounding buttons illuminate legends; display-row buttons illuminate a thin strip. */
-.button-legend[data-lit="true"] .control-face {
-    fill: var(--push-hardware-face);
-    stroke: var(--push-hardware-edge);
-    filter: none;
-}
-
-.button-legend.is-pressed .control-face {
-    fill: #29292a;
-}
-
+/* Only the legend, glyph or light pipe carries a button's LED color. */
 .button-legend[data-lit="true"] .button-label {
     fill: var(--light);
 }
@@ -332,281 +232,219 @@ main {
     stroke: var(--light);
 }
 
-.button-legend.is-pressed :is(.direction-chevron, .transport-icon) {
-    stroke: white;
+/* Preserve a readable outline even for very dim LEDs. */
+.button-legend:is(:hover, :focus-visible) .button-label {
+    paint-order: stroke;
+    stroke: #fff9;
+    stroke-width: .22;
 }
 
-.button-display-row[data-lit="true"] .control-face {
-    fill: var(--push-hardware-face);
-    stroke: var(--push-hardware-edge);
-    filter: none;
-}
-
-.button-display-row:is(:hover, :focus-visible) .control-face {
-    stroke: #aaa9a3;
-}
-
-.button-display-row.is-pressed .control-face,
-.button-display-row.is-pressed[data-lit="true"] .control-face {
-    fill: #29292a;
-    stroke: #eeeee9;
-}
-
-.control[data-blink="slow"] .control-face,
-.button-legend[data-blink="slow"] .button-label,
-.button-display-row[data-blink="slow"] .row-light {
-    animation: transmitted-light-blink 1s steps(1, end) infinite;
-}
-
-.control[data-blink="fast"] .control-face,
-.button-legend[data-blink="fast"] .button-label,
-.button-display-row[data-blink="fast"] .row-light {
-    animation: transmitted-light-blink 0.5s steps(1, end) infinite;
-}
-
-.button-legend[data-blink="slow"] :is(.direction-chevron, .transport-icon) {
-    animation: transmitted-stroke-blink 1s steps(1, end) infinite;
-}
-
-.button-legend[data-blink="fast"] :is(.direction-chevron, .transport-icon) {
-    animation: transmitted-stroke-blink 0.5s steps(1, end) infinite;
-}
-
-:is(.button-legend, .button-display-row):is([data-blink="slow"], [data-blink="fast"]) .control-face {
-    animation: none;
-}
-
-@keyframes transmitted-stroke-blink {
-    0%, 49% { stroke: var(--light); }
-    50%, 100% { stroke: var(--blink-light); }
-}
-
-@keyframes transmitted-light-blink {
-    0%, 49% {
-        fill: var(--light);
-    }
-
-    50%, 100% {
-        fill: var(--blink-light);
-    }
-}
-
-@keyframes debug-input-pulse {
-    0% {
-        stroke: white;
-        filter: drop-shadow(0 0 1.8px white);
-        transform: scale(0.9);
-    }
-
-    100% {
-        stroke: #505459;
-        filter: none;
-        transform: scale(1);
-    }
+.button-display-row .row-light {
+    fill: #404144;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleY(1.3);
 }
 
 .pad .control-face {
-    fill: #424240;
-    stroke: #3a3a39;
-    stroke-width: 0.15;
-}
-
-.pad-sheen {
-    fill: #fff;
-    filter: url(#pad-diffuser);
-    opacity: 0.025;
-    pointer-events: none;
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: transform 80ms ease;
-}
-
-.pad[data-lit="true"] .pad-sheen {
-    opacity: 0.12;
+    fill: #4a4b4e;
 }
 
 .pad[data-lit="true"] .control-face {
-    stroke: color-mix(in srgb, var(--light), black 40%);
-    filter: none;
+    fill: var(--light);
 }
 
-.pad.is-pressed .pad-sheen {
-    transform: scale(0.96);
-}
-
-.pad-number {
-    fill: #686e72;
-    font-family: var(--display-font);
-    font-size: 1.22px;
-    font-weight: 600;
-    opacity: 0;
-    transition: opacity 80ms ease;
-}
-
-.pad:hover .pad-number,
-.pad:focus-visible .pad-number,
-.pad.is-pressed .pad-number {
-    opacity: 1;
-    fill: white;
-}
-
-body:has(#pressure-slider:focus-visible) .pad.is-pressure-target .control-face {
-    stroke: #eeeeda;
-    stroke-width: 0.7;
-}
-
-.encoder-ring {
-    fill: #171718;
-    stroke: #242425;
-    stroke-width: 0.15;
+/* The input pulse and the host's blinking pad color animate independently. */
+.pad-outline {
+    fill: none;
+    stroke: transparent;
+    stroke-width: .65;
+    pointer-events: none;
 }
 
 .encoder {
     cursor: ns-resize;
 }
 
-.encoder .control-face {
-    fill: #1d1d1e;
-    stroke: none;
-}
-
-.encoder.is-touched .encoder-ring,
-.encoder.is-turning .encoder-ring,
-.touchstrip.is-touched .touch-track {
-    stroke: var(--accent);
-    filter: url(#light-glow);
-}
-
-.encoder-label {
-    fill: #888883;
-    font-size: 1.18px;
-}
-
-.touch-track {
-    fill: #070708;
-    stroke: #1a1a1b;
-    stroke-width: 0.18;
-}
-
-.touch-position {
-    fill: #efefea;
-    filter: url(#light-glow);
+.touch-rail {
+    stroke: #343537;
+    stroke-width: .76;
+    stroke-linecap: round;
     pointer-events: none;
 }
 
-.touch-label {
-    fill: #777773;
-    font-size: 1.1px;
-    writing-mode: vertical-rl;
+.touch-position {
+    fill: #fff;
+    pointer-events: none;
 }
 
-.encoder-label,
-.touch-label {
-    opacity: 0;
-    transition: opacity 80ms ease;
+.display-bezel, .display-screen {
+    stroke: none;
+    fill: #000;
 }
 
-.encoder:is(:hover, :focus-visible, .is-touched, .is-turning) .encoder-label,
-.touchstrip:is(:hover, :focus-visible, .is-touched) .touch-label {
-    opacity: 1;
-}
-
-.display-grid {
-    fill: none;
-    stroke: #232325;
-    stroke-width: 0.18;
-}
-
-.display-kicker {
-    fill: var(--accent);
-    font-size: 1.4px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-}
-
-.display-title {
-    fill: #a2a29c;
+[data-mode="demo"] #demo-display {
+    display: inline;
+    background: black;
     font-family: var(--display-font);
-    font-size: 2.25px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
 }
 
-.display-subtitle {
-    fill: #777771;
-    font-family: var(--display-font);
-    font-size: 1.25px;
+.control:is(:hover, :focus-visible) .control-face,
+body:has(#pressure-slider:focus-visible) .pad.is-pressure-target .control-face {
+    stroke: #e9e9ea;
+    stroke-width: .38;
+}
+
+.encoder:is(.is-touched, .is-turning) .control-face,
+.touchstrip:is(.is-touched, :focus-visible, :hover) .touch-track {
+    stroke: var(--accent);
+    stroke-width: .4;
+}
+
+.control.is-pressed .control-face {
+    stroke: white;
+    stroke-width: .6;
+}
+
+.button.is-pressed .control-face {
+    fill: #333538;
+}
+
+.pad.debug-pulse .pad-outline,
+.button.debug-pulse .control-face,
+.encoder.debug-pulse .control-face,
+.touchstrip.debug-pulse .touch-track {
+    animation: debug-input-pulse 480ms ease-out;
+}
+
+@keyframes debug-input-pulse {
+    from { stroke: white; stroke-width: .9; }
+}
+
+.pad[data-blink="slow"] .control-face,
+.pad[data-blink="fast"] .control-face {
+    animation: transmitted-light-blink 1s steps(1, end) infinite;
+}
+
+.pad[data-blink="fast"] .control-face {
+    animation-duration: .5s;
+}
+
+@keyframes transmitted-light-blink {
+    50% { fill: var(--blink-light); }
+}
+
+.tools {
+    min-height: 56px;
+    display: grid;
+    grid-template-columns: auto minmax(260px, 42%);
+    align-items: center;
+    gap: 16px;
+    font-size: 12px;
+}
+
+.inspector {
+    gap: 12px;
+    visibility: hidden;
+}
+
+body:has(.control:is(:hover, :focus)) .inspector {
+    visibility: visible;
+}
+
+#control-name {
+    font-weight: 600;
+}
+
+code, #pressure-value {
+    font: 11px/1.35 "SFMono-Regular", Menlo, Consolas, monospace;
+    color: var(--muted);
+}
+
+#control-light {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: uppercase;
+    color: #c2c3c6;
+}
+
+#control-light:not(:empty)::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--swatch);
+    outline: 1px solid #fff2;
 }
 
 .pressure-control {
-    width: min(100%, max(580px, calc((100svh - 174px) * 1.241)));
-    margin: 14px auto 0;
-    padding: 12px 0;
-    border-top: 1px solid var(--line);
     display: grid;
-    grid-template-columns: minmax(150px, auto) 1fr 42px;
+    grid-template-columns: auto 44px minmax(60px, 1fr) 25px;
+    white-space: nowrap;
     align-items: center;
-    gap: 18px;
+    gap: 10px;
 }
 
-.pressure-control > div {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: baseline;
-    gap: 2px 9px;
-}
-
-.pressure-control strong {
-    color: #c5c5bf;
-    font-size: 12px;
-    font-weight: 500;
-}
-
-#pressure-target,
-#pressure-value {
+#pressure-target {
     color: var(--muted);
-    font: 500 11px/1.2 var(--display-font);
-}
-
-#pressure-slider {
-    width: 100%;
-    accent-color: var(--accent);
-    cursor: ew-resize;
 }
 
 #pressure-value {
-    color: #c5c5bf;
+    color: var(--ink);
     text-align: right;
 }
 
-@media (max-width: 760px) {
+#pressure-slider {
+    appearance: none;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    cursor: ew-resize;
+    background: linear-gradient(to right, var(--accent) var(--level, 0%), #48494c var(--level, 0%)) center/100% 3px no-repeat;
+}
+
+#pressure-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 6px;
+    height: 15px;
+    border-radius: 1px;
+    background: var(--ink);
+}
+
+#pressure-slider::-moz-range-thumb {
+    width: 6px;
+    height: 15px;
+    border-radius: 1px;
+    border: none;
+    background: var(--ink);
+}
+
+@media (max-width: 800px) {
     .toolbar {
-        grid-template-columns: 1fr auto;
+        gap: 12px;
+        min-height: 54px;
     }
 
-    .status {
-        grid-column: 1 / -1;
-        grid-row: 2;
-    }
-
-    .toolbar-actions {
-        grid-column: 2;
-        grid-row: 1;
-    }
-
-    main {
-        padding-top: 18px;
-    }
-
-    .surface-frame {
-        width: 100%;
+    .tools {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin: 10px 0;
     }
 
     .pressure-control {
-        grid-template-columns: 1fr 42px;
+        grid-row: 1;
     }
 
-    .pressure-control > div {
-        grid-column: 1 / -1;
+    .inspector {
+        min-height: 20px;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+    }
+}
+
+@media (max-width: 470px) {
+    button {
+        padding: 0 9px;
     }
 }

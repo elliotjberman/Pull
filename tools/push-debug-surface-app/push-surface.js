@@ -4,9 +4,13 @@
     const SVG_NS = "http://www.w3.org/2000/svg";
     const XLINK_NS = "http://www.w3.org/1999/xlink";
     const controlsRoot = document.querySelector("#surface-controls");
+    const controlsByAddress = new Map();
+    const demoDisplay = document.querySelector("#demo-display");
+    const controlName = document.querySelector("#control-name");
+    const controlAddress = document.querySelector("#control-address");
+    const controlLight = document.querySelector("#control-light");
     const status = document.querySelector("#event-status");
     const displayImage = PushHardware.mountScreen(document.querySelector("#display"));
-    const displayPlaceholder = document.querySelector("#display-placeholder");
     const pressureSlider = document.querySelector("#pressure-slider");
     const pressureValue = document.querySelector("#pressure-value");
     const pressureTarget = document.querySelector("#pressure-target");
@@ -16,12 +20,11 @@
     const touchedControls = new Set();
     const liveState = {
         pressed: new Set(),
-        revision: -1,
         displayRevision: -1,
         eventSequence: -1,
         inputSession: "",
         inputStatusRequest: "",
-        lastInputAt: 0,
+        lastInputAt: -Infinity,
         displayGeneration: 0,
         displayLoadActive: false,
         displayObjectUrl: "",
@@ -29,6 +32,7 @@
         stateFetchActive: false,
         stateFetchPending: false
     };
+    let inspectedControl = null;
     let activeEncoderDrag = null;
     let activeTouchStripPointer = null;
     let pendingTouchStripValue = null;
@@ -51,44 +55,51 @@
         columnGap: PushHardware.COLUMN_PITCH - PushHardware.BUTTON_WIDTH,
         rowGap: 1.375
     });
+    const stripSteps = 32;
     const gridColumnX = column => grid.x + column * (grid.cellWidth + grid.columnGap);
     const gridRowY = row => grid.y + row * (grid.cellHeight + grid.rowGap);
 
+    // Rounded outside corners and square seams on each bank of keys, clockwise from top left.
+    const top = [0.5, 0.5, 0, 0];
+    const middle = [0, 0, 0, 0];
+    const bottom = [0, 0, 0.5, 0.5];
+    const left = [0.5, 0, 0, 0.5];
+    const right = [0, 0.5, 0.5, 0];
     const buttons = [
-        ["PLAY", "Play", 4, 145.75, 10.5, 9.75],
-        ["RECORD", "Record", 4, 135.5, 10.5, 9.75],
-        ["AUTOMATION", "Automate", 4, 125.25, 10.5, 9.75],
-        ["FIXED_LENGTH", "Fixed length", 4, 115, 10.5, 9.75],
-        ["NEW", "New", 4, 104.75, 10.5, 9.75],
-        ["DUPLICATE", "Duplicate", 4, 94.5, 10.5, 9.75],
-        ["QUANTIZE", "Quantize", 4, 84.25, 10.5, 9.75],
-        ["DOUBLE", "Double loop", 4, 74, 10.5, 9.75],
-        ["CONVERT", "Convert", 4, 63.75, 10.5, 9.75],
-        ["UNDO", "Undo", 4, 37.5, 10.5, 10],
-        ["DELETE", "Delete", 4, 27.25, 10.5, 10],
-        ["TAP_TEMPO", "Tap Tempo", 4, 15.25, 13.25, 6],
-        ["METRONOME", "Metronome", 17.5, 15.25, 13.5, 6],
-        ["MUTE", "Mute", 4, 53.5, 9, 6],
-        ["SOLO", "Solo", 13.25, 53.5, 9, 6],
-        ["STOP_CLIP", "Stop clip", 22.5, 53.5, 8.5, 6],
+        ["PLAY", "Play", 3.25, 145, 10.5, 10.375],
+        ["RECORD", "Record", 3.25, 134.5, 10.5, 9.25, bottom],
+        ["AUTOMATION", "Automate", 3.25, 125.375, 10.5, 8.875, middle],
+        ["FIXED_LENGTH", "Fixed length", 3.25, 116, 10.5, 9.125, top],
+        ["NEW", "New", 3.25, 104.75, 10.5, 10, bottom],
+        ["DUPLICATE", "Duplicate", 3.25, 94.375, 10.5, 10.125, top],
+        ["QUANTIZE", "Quantize", 3.25, 83.25, 10.5, 9.875, bottom],
+        ["DOUBLE", "Double loop", 3.25, 73.5, 10.5, 9.5, middle],
+        ["CONVERT", "Convert", 3.25, 63.75, 10.5, 9.5, top],
+        ["UNDO", "Undo", 3.25, 37.5, 10.5, 10, bottom],
+        ["DELETE", "Delete", 3.25, 27.25, 10.5, 10, top],
+        ["TAP_TEMPO", "Tap Tempo", 3.25, 15.25, 13.75, 6, left],
+        ["METRONOME", "Metronome", 17.25, 15.25, 13.75, 6, right],
+        ["MUTE", "Mute", 3.25, 53.5, 9.25, 6, left],
+        ["SOLO", "Solo", 12.75, 53.5, 8.75, 6, middle],
+        ["STOP_CLIP", "Stop clip", 21.75, 53.5, 9.25, 6, right],
 
-        ["SETUP", "Setup", 175.75, 15.25, 10, 6],
-        ["USER", "User", 186, 15.25, 10, 6],
-        ["ADD_EFFECT", "Add device", 162.75, 27.25, 10.5, 10],
-        ["DEVICE", "Device", 175.75, 27.25, 10, 10],
-        ["TRACK", "Mix", 186, 27.25, 10, 10],
-        ["ADD_TRACK", "Add track", 162.75, 37.5, 10.5, 10],
-        ["BROWSE", "Browse", 175.75, 37.5, 10, 10],
-        ["CLIP", "Clip", 186, 37.5, 10, 10],
+        ["SETUP", "Setup", 175.75, 15.25, 10, 6, left],
+        ["USER", "User", 186, 15.25, 10, 6, right],
+        ["ADD_EFFECT", "Add device", 162.75, 27.25, 10.5, 10, top],
+        ["DEVICE", "Device", 175.75, 27.25, 10, 10, [0.5, 0, 0, 0]],
+        ["TRACK", "Mix", 186, 27.25, 10, 10, [0, 0.5, 0, 0]],
+        ["ADD_TRACK", "Add track", 162.75, 37.5, 10.5, 10, bottom],
+        ["BROWSE", "Browse", 175.75, 37.5, 10, 10, [0, 0, 0, 0.5]],
+        ["CLIP", "Clip", 186, 37.5, 10, 10, [0, 0, 0.5, 0]],
         ["MASTERTRACK", "Master", 162.75, 53.5, 10.5, 6],
-        ["REPEAT", "Repeat", 175.75, 98.625, 10, 10.25],
-        ["ACCENT", "Accent", 186, 98.625, 10, 10.25],
-        ["SCALES", "Scale", 175.75, 110.25, 10, 6],
-        ["LAYOUT", "Layout", 186, 110.25, 10, 6],
-        ["NOTE", "Note", 175.75, 116.5, 10, 10],
-        ["SESSION", "Session", 186, 116.5, 10, 10],
-        ["SHIFT", "Shift", 175.75, 149.375, 10, 6],
-        ["SELECT", "Select", 186, 149.375, 10, 6]
+        ["REPEAT", "Repeat", 175.75, 98.625, 10, 10.25, left],
+        ["ACCENT", "Accent", 186, 98.625, 10, 10.25, right],
+        ["SCALES", "Scale", 175.75, 110.25, 10, 6, [0.5, 0, 0, 0]],
+        ["LAYOUT", "Layout", 186, 110.25, 10, 6, [0, 0.5, 0, 0]],
+        ["NOTE", "Note", 175.75, 116.5, 10, 10, [0, 0, 0, 0.5]],
+        ["SESSION", "Session", 186, 116.5, 10, 10, [0, 0, 0.5, 0]],
+        ["SHIFT", "Shift", 175.75, 149.375, 10, 6, left],
+        ["SELECT", "Select", 186, 149.375, 10, 6, right]
     ];
 
     const directionalClusters = [
@@ -134,7 +145,7 @@
     const sceneDivisions = ["1/32t", "1/32", "1/16t", "1/16", "1/8t", "1/8", "1/4t", "1/4"];
 
     const encoders = [
-        ["TEMPO", "Tempo", 5.75, 3.75, 8.5, 8.5],
+        ["TEMPO", "Tempo", 5, 3.75, 8.5, 8.5],
         ["PLAY_POSITION", "Swing", 21.25, 3.75, 8.5, 8.5],
         ...Array.from({length: 8}, (_, index) => [
             `KNOB${index + 1}`,
@@ -206,6 +217,7 @@
                     setTouched(address, false);
             });
         }
+        controlsByAddress.set(address, group);
         controlsRoot.append(group);
     }
 
@@ -244,25 +256,36 @@
             touchedControls.add(address);
         else
             touchedControls.delete(address);
-        status.textContent = `${control.dataset.debugName} · TOUCH ${touched ? "BEGIN" : "END"} · ${address}`;
-        liveState.lastInputAt = performance.now();
         queueDebugInput(address, "TOUCH", touched ? "BEGIN" : "END", touched ? 127 : 0);
     }
 
-    function createButton([symbolicName, label, x, y, width, height]) {
+    // A negative radius cuts a straight chamfer instead of rounding the corner.
+    function facePath(x, y, width, height, corners = [0.5, 0.5, 0.5, 0.5]) {
+        const [tl, tr, br, bl] = corners.map(Math.abs);
+        const turn = (index, cx, cy, endX, endY) =>
+            corners[index] > 0 ? `Q${cx} ${cy} ${endX} ${endY}` : `L${endX} ${endY}`;
+        const endX = x + width;
+        const endY = y + height;
+        return `M${x + tl} ${y} H${endX - tr} ${turn(1, endX, y, endX, y + tr)}
+            V${endY - br} ${turn(2, endX, endY, endX - br, endY)}
+            H${x + bl} ${turn(3, x, endY, x, endY - bl)}
+            V${y + tl} ${turn(0, x, y, x + tl, y)} Z`;
+    }
+
+    function createButton([symbolicName, label, x, y, width, height, corners]) {
         const displayRow = symbolicName.startsWith("ROW");
         const scene = symbolicName.startsWith("SCENE");
         const group = displayRow
             ? PushHardware.createRowButton({x, y, width, height, row: symbolicName.startsWith("ROW1_") ? 1 : 2})
             : svgElement("g", {class: scene ? "button button-legend button-scene" : "button button-legend"});
         if (!displayRow)
-            group.append(svgElement("rect", {class: "control-face", x, y, width, height, rx: 0.25}));
+            group.append(svgElement("path", {class: "control-face", d: facePath(x, y, width, height, corners)}));
         if (scene) {
-            const division = svgElement("text", {class: "scene-division", x: x + 1.1, y: y + 2.65});
+            const division = svgElement("text", {class: "scene-division", x: x + 1.25, y: y + 2.85});
             division.textContent = label;
             group.append(division, svgElement("path", {
                 class: "direction-icon direction-chevron scene-chevron",
-                d: chevronPath("right", x + width - 2.75, y + height - 3.1, 1.65)
+                d: chevronPath("right", x + width - 2.6, y + height - 3.35, 1.6)
             }));
         }
         else if (symbolicName === "RECORD")
@@ -282,16 +305,12 @@
                 d: `M ${centerX - radius * 0.75} ${centerY - radius} L ${centerX + radius} ${centerY} L ${centerX - radius * 0.75} ${centerY + radius} Z`
             }));
         }
-        else
+        else if (!displayRow)
         {
-            const text = svgElement("text", {
-                class: "button-label",
-                x: displayRow ? x + width / 2 : x + 1.1,
-                y: displayRow ? y + height / 2 + 0.55 : y + 2.65
-            });
+            const text = svgElement("text", {class: "button-label", x: x + 1.15, y: y + 2.85});
             const lines = printedButtonLines[symbolicName] ?? [label];
             lines.forEach((line, index) => {
-                const span = svgElement("tspan", {x: text.getAttribute("x"), dy: index === 0 ? 0 : 1.85});
+                const span = svgElement("tspan", {x: text.getAttribute("x"), dy: index === 0 ? 0 : 2.02});
                 span.textContent = line;
                 text.append(span);
             });
@@ -321,17 +340,17 @@
             const group = svgElement("g", {class: `direction-pad button button-legend${pageNavigation ? " navigation-page" : ""}`});
             group.append(svgElement("path", {class: "control-face", d: faces[direction]}));
             const [dx, dy] = vectors[direction];
-            const iconX = centerX + dx * size * (pageNavigation ? 0.14 : 0.28);
-            const iconY = centerY + dy * size * (pageNavigation ? 0.23 : 0.28);
+            const iconX = centerX + dx * size * (pageNavigation ? 0.16 : 0.335);
+            const iconY = centerY + dy * size * (pageNavigation ? 0.18 : 0.335);
             group.append(svgElement("path", {
                 class: "direction-icon direction-chevron",
-                d: chevronPath(direction, iconX, iconY, size * (pageNavigation ? 0.045 : 0.075))
+                d: chevronPath(direction, iconX, iconY, size * (pageNavigation ? 0.045 : 0.14))
             }));
             if (pageNavigation) {
                 const caption = svgElement("text", {
                     class: "navigation-label",
-                    x: dx === 0 ? centerX : dx < 0 ? x + 1.1 : x + size - 1.1,
-                    y: dy < 0 ? y + 2.9 : dy > 0 ? y + size - 1.3 : centerY + 0.55,
+                    x: dx === 0 ? centerX : dx < 0 ? x + 1 : x + size - 1,
+                    y: dy < 0 ? y + 4.3 : dy > 0 ? y + size - 3.0 : centerY + 0.55,
                     "text-anchor": dx === 0 ? "middle" : dx < 0 ? "start" : "end"
                 });
                 caption.textContent = dx === 0 ? "Octave" : "Page";
@@ -376,29 +395,23 @@
     }
 
     function createPads() {
-        for (let row = 0; row < 8; row++) {
-            for (let column = 0; column < 8; column++) {
-                const index = row * 8 + column + 1;
+        for (let row = 0; row < grid.rows; row++) {
+            for (let column = 0; column < grid.columns; column++) {
+                const index = row * grid.columns + column + 1;
+                const x = gridColumnX(column);
+                const y = gridRowY(grid.rows - row - 1);
+                // The four pads facing the centre form Push's diamond-shaped locator.
+                const corners = [0.65, 0.65, 0.65, 0.65];
+                if (row === 3 && column === 3) corners[1] = -1.85;
+                if (row === 3 && column === 4) corners[0] = -1.85;
+                if (row === 4 && column === 3) corners[2] = -1.85;
+                if (row === 4 && column === 4) corners[3] = -1.85;
+                const d = facePath(x, y, grid.cellWidth, grid.cellHeight, corners);
                 const group = svgElement("g", {class: "pad"});
-                const face = svgElement("rect", {
-                    class: "control-face",
-                    x: gridColumnX(column),
-                    y: gridRowY(grid.rows - row - 1),
-                    width: grid.cellWidth,
-                    height: grid.cellHeight,
-                    rx: 0.6
-                });
-                const number = svgElement("text", {
-                    class: "pad-number",
-                    x: gridColumnX(column) + grid.cellWidth / 2,
-                    y: gridRowY(grid.rows - row - 1) + grid.cellHeight / 2 + 0.45
-                });
-                number.textContent = String(index);
-                const sheen = svgElement("rect", {
-                    class: "pad-sheen", x: gridColumnX(column) + 0.9, y: gridRowY(grid.rows - row - 1) + 0.9,
-                    width: grid.cellWidth - 1.8, height: grid.cellHeight - 1.8, rx: 0.5
-                });
-                group.append(face, sheen, number);
+                group.append(
+                    svgElement("path", {class: "control-face", d}),
+                    svgElement("path", {class: "pad-outline", d})
+                );
                 registerControl(group, `push.pad.${index}`, `PAD${index}`, `Pad ${index}`, "PAD");
             }
         }
@@ -406,25 +419,15 @@
 
     function createEncoder([symbolicName, label, x, y, width, height]) {
         const group = svgElement("g", {class: "encoder"});
-        const centerX = x + width / 2;
-        const centerY = y + height / 2;
-        group.append(
-            svgElement("circle", {class: "encoder-ring", cx: centerX, cy: centerY, r: 4.1}),
-            svgElement("circle", {class: "control-face", cx: centerX, cy: centerY, r: 3.8})
-        );
-        const text = svgElement("text", {
-            class: "encoder-label",
-            x: centerX,
-            y: y + height + 2.2
-        });
-        text.textContent = label;
-        group.append(text);
+        const cx = x + width / 2;
+        const cy = y + height / 2;
+        group.append(svgElement("circle", {class: "control-face", cx, cy, r: width / 2}));
         const address = continuousAddress(symbolicName);
         registerControl(group, address, symbolicName, label, "TOUCH");
-        registerEncoderTurn(group, address, symbolicName);
+        registerEncoderTurn(group, address);
     }
 
-    function registerEncoderTurn(group, address, debugName) {
+    function registerEncoderTurn(group, address) {
         group.addEventListener("pointerdown", event => {
             if (event.button !== 0)
                 return;
@@ -433,7 +436,7 @@
                 finishEncoderDrag(activeEncoderDrag.pointerId);
             group.setPointerCapture(event.pointerId);
             group.classList.add("is-turning");
-            activeEncoderDrag = {pointerId: event.pointerId, group, address, debugName, lastY: event.clientY, remainder: 0};
+            activeEncoderDrag = {pointerId: event.pointerId, group, address, lastY: event.clientY, remainder: 0};
         });
         group.addEventListener("pointermove", event => {
             const drag = activeEncoderDrag;
@@ -448,7 +451,7 @@
             drag.lastY = event.clientY;
             drag.remainder = distance - delta * 3;
             if (delta !== 0)
-                scheduleEncoderTurn(drag.address, drag.debugName, delta);
+                scheduleEncoderTurn(drag.address, delta);
         });
         const endDrag = event => finishEncoderDrag(event.pointerId);
         group.addEventListener("pointerup", endDrag);
@@ -466,27 +469,19 @@
             setTouched(drag.address, false);
     }
 
-    function scheduleEncoderTurn(address, debugName, delta) {
+    function scheduleEncoderTurn(address, delta) {
         if (!Number.isInteger(delta) || delta === 0)
             return;
-        const pending = pendingRelative.get(address);
-        if (pending)
-            pending.delta += delta;
-        else
-            pendingRelative.set(address, {address, debugName, delta});
+        pendingRelative.set(address, (pendingRelative.get(address) ?? 0) + delta);
         if (relativeFrame !== null)
             return;
         relativeFrame = window.requestAnimationFrame(() => {
             relativeFrame = null;
-            for (const turn of pendingRelative.values()) {
-                if (turn.delta === 0)
-                    continue;
-                status.textContent = `${turn.debugName} · RELATIVE ${turn.delta > 0 ? "+" : ""}${turn.delta} · ${turn.address}`;
-                liveState.lastInputAt = performance.now();
-                let remaining = turn.delta;
+            for (const [address, total] of pendingRelative) {
+                let remaining = total;
                 while (remaining !== 0) {
                     const chunk = Math.max(-63, Math.min(63, remaining));
-                    queueDebugInput(turn.address, "RELATIVE", "CHANGE", chunk);
+                    queueDebugInput(address, "RELATIVE", "CHANGE", chunk);
                     remaining -= chunk;
                 }
             }
@@ -500,13 +495,18 @@
         const y = grid.y;
         const width = 12;
         const height = grid.rows * grid.cellHeight + (grid.rows - 1) * grid.rowGap;
+        const pitch = height / stripSteps;
         const position = svgElement("g", {class: "touch-position"});
-        for (let dot = -2; dot <= 2; dot++)
-            position.append(svgElement("circle", {cx: x + 1.9, cy: dot * 1.4, r: 0.48}));
-        group.append(svgElement("rect", {class: "touch-track", x, y, width, height}), position);
-        const text = svgElement("text", {class: "touch-label", x: x + width / 2 - 0.4, y: y + 10});
-        text.textContent = "TOUCH STRIP";
-        group.append(text);
+        for (let dot = -1.5; dot <= 1.5; dot++)
+            position.append(svgElement("circle", {cx: x + 1.6, cy: dot * pitch, r: 0.62}));
+        group.append(
+            svgElement("rect", {class: "touch-track", x, y, width, height, rx: 0.5}),
+            svgElement("path", {
+                class: "touch-rail", d: `M${x + 1.6} ${y + pitch / 2} v${height - pitch / 2}`,
+                "stroke-dasharray": `0.02 ${pitch - 0.02}`
+            }),
+            position
+        );
         const address = continuousAddress("TOUCHSTRIP");
         registerControl(group, address, "TOUCHSTRIP", "Touch strip", "TOUCH", false);
         group.dataset.stripY = String(y);
@@ -562,9 +562,11 @@
         const enabled = output && output.mode !== "OFF" && Number.isInteger(output.value) && output.value >= 0 && output.value <= 16383;
         group.querySelector(".touch-position").style.display = enabled ? "" : "none";
         if (enabled) {
-            const y = Number(group.dataset.stripY) + Number(group.dataset.stripHeight) * (1 - output.value / 16383);
-            const boundedY = Math.max(Number(group.dataset.stripY) + 3.5, Math.min(Number(group.dataset.stripY) + Number(group.dataset.stripHeight) - 3.5, y));
-            group.querySelector(".touch-position").setAttribute("transform", `translate(0 ${boundedY})`);
+            const height = Number(group.dataset.stripHeight);
+            // Leave room for both ends of the four-dot marker.
+            const inset = height * 2 / stripSteps;
+            const y = Number(group.dataset.stripY) + inset + (height - inset * 2) * (1 - output.value / 16383);
+            group.querySelector(".touch-position").setAttribute("transform", `translate(0 ${y})`);
         }
         group.dataset.stripMode = enabled ? output.mode : "OFF";
         group.dataset.stripValue = enabled ? String(output.value) : "";
@@ -583,8 +585,29 @@
     }
 
     function findControl(reference) {
-        const address = resolveAddress(reference);
-        return [...controlsRoot.querySelectorAll(".control")].find(control => control.dataset.controlId === address);
+        return controlsByAddress.get(resolveAddress(reference));
+    }
+
+    function inspect(control) {
+        if (!control || control === inspectedControl)
+            return;
+        inspectedControl = control;
+        const {label, debugName, controlId} = control.dataset;
+        const row = buttonRows.find(item => debugName.startsWith(item.prefix));
+        if (row)
+            controlName.textContent = `${row.label} ${label}`;
+        else
+            controlName.textContent = debugName.startsWith("KNOB") ? `Encoder ${label}` : label;
+        controlAddress.textContent = controlId;
+        inspectLight();
+    }
+
+    function inspectLight() {
+        const color = inspectedControl.style.getPropertyValue("--light");
+        if (color !== controlLight.textContent) {
+            controlLight.textContent = color;
+            controlLight.style.setProperty("--swatch", color);
+        }
     }
 
     function queueDebugInput(reference, kind, phase, value) {
@@ -592,9 +615,8 @@
         const address = control?.dataset.controlId ?? resolveAddress(reference);
         const run = async () => {
             if (!liveState.inputSession) {
-                status.textContent = location.protocol === "file:"
-                    ? "Static preview · run tools/push-debug-surface for input"
-                    : "Waiting for Bitwig debug input";
+                if (location.protocol !== "file:" && !demoActive())
+                    status.textContent = "Waiting for Bitwig debug input";
                 return false;
             }
             try {
@@ -640,8 +662,7 @@
             selectedPressurePad = nextPad;
             pendingPressure = 0;
             pressureSlider.value = "0";
-            pressureValue.value = "0";
-            pressureValue.textContent = "0";
+            updatePressureReadout();
         }
         pressureTarget.textContent = `Pad ${selectedPressurePad}`;
         controlsRoot.querySelectorAll(".pad").forEach(pad => pad.classList.toggle(
@@ -650,10 +671,14 @@
         return true;
     }
 
+    function updatePressureReadout() {
+        pressureValue.value = String(pendingPressure);
+        pressureSlider.style.setProperty("--level", `${100 * pendingPressure / 127}%`);
+    }
+
     function schedulePressure(value, immediate = false) {
         pendingPressure = Math.max(0, Math.min(127, Number(value)));
-        pressureValue.value = String(pendingPressure);
-        pressureValue.textContent = String(pendingPressure);
+        updatePressureReadout();
         if (pressureTimer !== null) {
             if (!immediate)
                 return;
@@ -686,9 +711,7 @@
             return false;
         control.classList.toggle("is-pressed", pressed);
         control.setAttribute("aria-pressed", String(pressed));
-        if (announce)
-        {
-            status.textContent = `${control.dataset.debugName} · ${phase} · ${control.dataset.controlId}`;
+        if (announce) {
             window.dispatchEvent(new CustomEvent("push-surface-input", {
                 detail: {
                     controlId: control.dataset.controlId,
@@ -701,42 +724,33 @@
         return true;
     }
 
-    function setLight(reference, color, options = {}) {
+    function setLight(reference, color, blinkColor = null, fast = false) {
         const control = findControl(reference);
         if (!control)
             return false;
-        const lit = Boolean(color) && color !== "transparent";
-        control.dataset.lit = String(lit);
-        control.dataset.blink = options.blinkColor ? options.fast ? "fast" : "slow" : "none";
-        if (lit)
-            control.style.setProperty("--light", color);
-        else
-            control.style.removeProperty("--light");
-        if (options.blinkColor)
-            control.style.setProperty("--blink-light", options.blinkColor);
-        else
-            control.style.removeProperty("--blink-light");
+        // Palette zero is an unlit surface. Keep its transmitted RGB in the inspector.
+        control.dataset.lit = String(Boolean(color && color !== "#000000"));
+        const rate = fast ? "fast" : "slow";
+        control.dataset.blink = blinkColor ? rate : "none";
+        control.style.setProperty("--light", color ?? "");
+        control.style.setProperty("--blink-light", blinkColor ?? "");
+        if (control === inspectedControl)
+            inspectLight();
         return true;
     }
 
-    function setDisplay(source) {
+    function clearDisplay() {
         liveState.displayGeneration += 1;
         // Reset/demo replaces the visible image, so the next live sample must restore it even
         // when the host picture has not changed.
         liveState.displayRevision = -1;
         liveState.pendingDisplay = null;
-        if (!source) {
-            displayImage.removeAttribute("href");
-            displayImage.removeAttributeNS(XLINK_NS, "href");
-            displayPlaceholder.style.display = "";
-            if (liveState.displayObjectUrl) {
-                URL.revokeObjectURL(liveState.displayObjectUrl);
-                liveState.displayObjectUrl = "";
-            }
-            return;
+        displayImage.removeAttribute("href");
+        displayImage.removeAttributeNS(XLINK_NS, "href");
+        if (liveState.displayObjectUrl) {
+            URL.revokeObjectURL(liveState.displayObjectUrl);
+            liveState.displayObjectUrl = "";
         }
-        displayPlaceholder.style.display = "none";
-        displayImage.setAttribute("href", source);
     }
 
     function queueLiveDisplay(source, revision, contentRevision) {
@@ -774,11 +788,12 @@
                 displayImage.addEventListener("error", failed, {once: true});
                 displayImage.setAttribute("href", objectUrl);
             });
+            if (requested.generation !== liveState.displayGeneration)
+                return;
             const previous = liveState.displayObjectUrl;
             liveState.displayObjectUrl = objectUrl;
             objectUrl = "";
             displayImage.dataset.revision = String(requested.revision);
-            displayPlaceholder.style.display = "none";
             if (previous)
                 URL.revokeObjectURL(previous);
         }
@@ -797,34 +812,81 @@
         }
     }
 
+    function demoActive() {
+        return document.body.dataset.mode === "demo";
+    }
+
     function reset() {
-        controlsRoot.querySelectorAll(".control").forEach(control => {
-            control.classList.remove("is-pressed");
-            control.dataset.lit = "false";
-            control.dataset.blink = "none";
-            control.style.removeProperty("--light");
-            control.style.removeProperty("--blink-light");
-            control.setAttribute("aria-pressed", "false");
-        });
-        setDisplay(null);
+        document.body.dataset.mode = "preview";
+        for (const address of controlsByAddress.keys()) {
+            setPressed(address, false, "UP", false);
+            setLight(address, null);
+        }
+        clearDisplay();
         setTouchStripOutput(null);
-        status.textContent = "Preview · ready";
+        status.title = "";
+        status.textContent = "Preview";
+    }
+
+    // A static mixer and matching clip columns for inspecting the surface without Bitwig.
+    // Clip masks run from the top scene to the bottom, opposite to pad numbering.
+    const demoTracks = [
+        {name: "Drums", color: "#43d2b9", clips: "11111011", db: -2.4, level: 60},
+        {name: "Perc",  color: "#44c8ff", clips: "01110110", db: -6.0, level: 44},
+        {name: "Bass",  color: "#5a82ff", clips: "11011100", db: -3.5, level: 52},
+        {name: "Keys",  color: "#bc76f0", clips: "10111010", db: -8.0, level: 32},
+        {name: "Lead",  color: "#fe55b8", clips: "00110110", db: -5.2, level: 47},
+        {name: "Vocal", color: "#ff636f", clips: "01111000", db: -4.0, level: 38},
+        {name: "FX",    color: "#ff833e", clips: "10101100", db: -9.5, level: 22},
+        {name: "Loops", color: "#fac874", clips: "11011001", db: -6.5, level: 31}
+    ];
+
+    function drawDemoMixer() {
+        const tabs = ["Volume", "Pan", "Send A", "Send B", "Send C", "Send D", "Return", "Master"];
+        demoTracks.forEach(({name, color, db, level}, index) => {
+            const channel = svgElement("g", {transform: `translate(${index * 120} 0)`});
+            const selected = index === 0;
+            const label = (x, y, text, size, fill) => {
+                const node = svgElement("text", {x, y, fill, "font-size": size});
+                node.textContent = text;
+                channel.append(node);
+            };
+            if (selected)
+                channel.append(svgElement("rect", {width: 118, height: 19, fill: "#eee"}));
+            label(8, 15, tabs[index], 16, selected ? "black" : "#ddd");
+            label(8, 48, db.toFixed(1), 26, "white");
+            label(67, 48, "dB", 14, "#bbb");
+            for (const x of [10, 31]) {
+                const height = x === 10 ? level : level - 5;
+                channel.append(svgElement("rect", {x, y: 57, width: 18, height: 80, fill: "#333"}),
+                    svgElement("rect", {x, y: 137 - height, width: 18, height, fill: color}));
+            }
+            const marker = 75 - db * 3;
+            channel.append(svgElement("path", {d: `M60 ${marker} h18 V137`, stroke: color, "stroke-width": 3, fill: "none"}));
+            channel.append(svgElement("rect", {y: 141, width: selected ? 118 : 3, height: 19, fill: color}));
+            label(9, 156, name, 16, selected ? "black" : color);
+            demoDisplay.append(channel);
+        });
     }
 
     function showDemo() {
         reset();
-        const colors = ["#42e98f", "#40d9ff", "#4f78ff", "#b865ff", "#ff5c8d", "#ff724d", "#ffc642", "#a8eb4b"];
-        for (let row = 0; row < 8; row++) {
-            for (let column = 0; column < 8; column++) {
-                if ((row + column) % 3 !== 1)
-                    setLight(`PAD${row * 8 + column + 1}`, colors[column]);
+        document.body.dataset.mode = "demo";
+        if (!demoDisplay.childElementCount)
+            drawDemoMixer();
+        demoTracks.forEach(({color, clips}, column) => {
+            setLight(`ROW1_${column + 1}`, color);
+            for (let row = 0; row < grid.rows; row++) {
+                if (clips[row] === "1")
+                    setLight(`PAD${(grid.rows - row - 1) * grid.columns + column + 1}`, color);
             }
-        }
-        setLight("PLAY", "#42e98f");
-        setLight("RECORD", "#ff4d5f");
-        setLight("NOTE", "#4f78ff");
-        setLight("ROW1_5", "#b865ff");
-        status.textContent = "Preview · demo output";
+        });
+        for (const button of ["ROW2_1", "TRACK", "SESSION", "SCENE4", "ARROW_RIGHT", "ARROW_DOWN", "PAGE_RIGHT", "OCTAVE_UP"])
+            setLight(button, "#ffffff");
+        setLight("PLAY", "#54ecb7");
+        setLight("RECORD", "#ff5064");
+        setLight("AUTOMATION", "#ff5064");
+        setTouchStripOutput({mode: "PITCH_BEND", value: 8192});
     }
 
     function cssColor(rgb) {
@@ -837,6 +899,18 @@
 
         const input = state.input && typeof state.input === "object" ? state.input : {};
         liveState.inputSession = input.connected && typeof input.session === "string" ? input.session : "";
+        const displayRevision = Number(state.display?.revision ?? -1);
+        // An empty bridge poll must not wipe the offline preview. Real output always wins.
+        if (demoActive()) {
+            if (!state.connected && !liveState.inputSession && displayRevision < 0)
+                return;
+            reset();
+        }
+        const mode = state.connected || displayRevision >= 0 ? "live" : "waiting";
+        if (document.body.dataset.mode !== mode) {
+            document.body.dataset.mode = mode;
+            liveState.lastInputAt = -Infinity;
+        }
         const inputStatus = input.status && typeof input.status === "object" ? input.status : null;
         if (inputStatus?.requestId && inputStatus.requestId !== liveState.inputStatusRequest) {
             liveState.inputStatusRequest = inputStatus.requestId;
@@ -848,13 +922,10 @@
 
         const lights = state.lights && typeof state.lights === "object" ? state.lights : {};
         setTouchStripOutput(state.touchStrip);
-        controlsRoot.querySelectorAll(".control").forEach(control => {
-            const light = lights[control.dataset.controlId];
-            setLight(control.dataset.controlId, light ? cssColor(light.rgb) : null, light ? {
-                blinkColor: cssColor(light.blinkRgb),
-                fast: Boolean(light.fast)
-            } : {});
-        });
+        for (const address of controlsByAddress.keys()) {
+            const light = lights[address];
+            setLight(address, cssColor(light?.rgb), cssColor(light?.blinkRgb), light?.fast);
+        }
 
         const pressed = new Set(Array.isArray(state.pressed) ? state.pressed : []);
         for (const controlId of new Set([...liveState.pressed, ...pressed])) {
@@ -895,22 +966,19 @@
             }
         }
 
-        const displayRevision = Number(state.display?.revision ?? -1);
         const contentRevision = String(state.display?.contentRevision ?? displayRevision);
         if (displayRevision >= 0 && contentRevision !== liveState.displayRevision) {
             queueLiveDisplay(`${state.display.url}?revision=${encodeURIComponent(contentRevision)}`, displayRevision, contentRevision);
             liveState.displayRevision = contentRevision;
         }
 
-        liveState.revision = Number(state.revision ?? liveState.revision);
-        if (performance.now() - liveState.lastInputAt > 1200) {
-            const lightCount = Object.keys(lights).length;
-            status.textContent = state.connected
-                ? `Live · output ${liveState.revision} · ${lightCount} lights · input ${liveState.inputSession ? "ready" : "off"}`
-                : displayRevision >= 0
-                    ? "Live display · lights and input unavailable"
-                    : "Waiting for Bitwig debug output";
-        }
+        status.title = state.connected ? `Output ${state.revision} · ${Object.keys(lights).length} lights` : "";
+        if (performance.now() - liveState.lastInputAt <= 1200)
+            return;
+        if (state.connected)
+            status.textContent = liveState.inputSession ? "Live · input ready" : "Live · input off";
+        else
+            status.textContent = displayRevision >= 0 ? "Display only" : "Waiting for Bitwig";
     }
 
     async function pollDebugState() {
@@ -921,7 +989,11 @@
             applyDebugState(await response.json());
         }
         catch (_error) {
-            status.textContent = "Waiting for local debug bridge";
+            if (!demoActive()) {
+                document.body.dataset.mode = "waiting";
+                status.title = "";
+                status.textContent = "Waiting for local debug bridge";
+            }
         }
     }
 
@@ -953,7 +1025,7 @@
                 window.setInterval(requestDebugState, 100);
             return;
         }
-        status.textContent = "Static preview · run tools/push-debug-surface for live output";
+        showDemo();
     }
 
     buttons.forEach(createButton);
@@ -965,6 +1037,12 @@
     createTouchStrip();
     reset();
     selectPressurePad("PAD1");
+
+    // Restore the focused control when the pointer leaves, and vice versa.
+    controlsRoot.addEventListener("pointerover", event => inspect(event.target.closest(".control")));
+    controlsRoot.addEventListener("focusin", event => inspect(event.target.closest(".control")));
+    controlsRoot.addEventListener("pointerout", () => inspect(controlsRoot.querySelector(".control:focus")));
+    controlsRoot.addEventListener("focusout", () => inspect(controlsRoot.querySelector(".control:hover")));
 
     document.querySelector("#demo-button").addEventListener("click", showDemo);
     document.querySelector("#reset-button").addEventListener("click", reset);
