@@ -3,6 +3,8 @@
 
 package de.mossgrabers.framework.daw.midi;
 
+import java.util.List;
+
 
 /**
  * Authoritative state and actions for a private selection-following track target.
@@ -62,14 +64,6 @@ public interface ISelectedTrackNoteTarget
      * @return True if the target can hold notes
      */
     boolean canHoldNotes ();
-
-
-    /**
-     * Test whether the selected target contains a compatible drum device.
-     *
-     * @return True if a drum device exists on the target
-     */
-    boolean hasDrumDevice ();
 
 
     /**
@@ -165,6 +159,55 @@ public interface ISelectedTrackNoteTarget
      * Return the selected target to arranger playback.
      */
     void returnToArrangement ();
+
+
+    /**
+     * The track the pads address: this selected target, or the child of this selected group that
+     * {@link #aimPadsAtGroupChild} asked for, once the host shows the private child proxy on it.
+     * Note routing, playing notes and drum state are read through this target.
+     *
+     * @return The pads target, with its own identity generation
+     */
+    default ISelectedTrackNoteTarget padsTarget ()
+    {
+        return this;
+    }
+
+
+    /**
+     * The selected group's first direct children in order.
+     *
+     * @return The children, or none while the selection is not a group
+     */
+    default List<GroupChild> groupChildren ()
+    {
+        return List.of ();
+    }
+
+
+    /**
+     * Test whether the selected group has more direct children than are read.
+     *
+     * @return True when {@link #groupChildren()} is not the whole group
+     */
+    default boolean groupChildrenLimited ()
+    {
+        return false;
+    }
+
+
+    /**
+     * Ask for the pads to address one direct child of the selected group, or the selected track
+     * itself with empty arguments. This is a request; {@link #padsTarget()} shows the outcome.
+     * Callers repeat it every refresh.
+     *
+     * @param groupChannelId The channel UUID of the group that must be selected
+     * @param childChannelId The channel UUID of the wanted child
+     */
+    default void aimPadsAtGroupChild (final String groupChannelId, final String childChannelId)
+    {
+        // A target without group children always addresses itself.
+    }
 
 
 }

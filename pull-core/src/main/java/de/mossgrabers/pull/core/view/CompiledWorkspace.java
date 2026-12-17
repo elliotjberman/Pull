@@ -374,6 +374,7 @@ public final class CompiledWorkspace
         ControllerPadGridOverlay padGridOverlay = ControllerPadGridOverlay.inactive ();
         ControllerDisplayOverlay displayOverlay = ControllerDisplayOverlay.inactive ();
         DesiredClipScan clipScan = DesiredClipScan.inactive ();
+        de.mossgrabers.pull.core.api.DesiredPadsTarget padsTarget = de.mossgrabers.pull.core.api.DesiredPadsTarget.inactive ();
         DesiredNotePerformance notePerformance = DesiredNotePerformance.inactive ();
         DesiredNoteRepeat noteRepeat = DesiredNoteRepeat.unowned ();
         DesiredTouchStrip touchStrip = DesiredTouchStrip.unowned ();
@@ -387,6 +388,13 @@ public final class CompiledWorkspace
                 if (clipScan.active ())
                     throw new IllegalStateException ("multiple views own the selected-track clip window");
                 clipScan = requestedScan;
+            }
+            final de.mossgrabers.pull.core.api.DesiredPadsTarget requestedPads = view.view ().desiredPadsTarget ();
+            if (requestedPads.active ())
+            {
+                if (padsTarget.active ())
+                    throw new IllegalStateException ("multiple views choose the pads target");
+                padsTarget = requestedPads;
             }
             final ViewOutput output = Objects.requireNonNull (view.view ().render (snapshot), "view output");
             for (final ControlId control: output.lights ().keySet ())
@@ -475,7 +483,7 @@ public final class CompiledWorkspace
         return new CoreResult (
             new DesiredHardwareOutput (lights, display, padGridOverlay, displayOverlay, new DesiredControllerMappings (controllerMappingBindings), touchStrip, lightBlinks),
             this.desiredInputRoutes,
-            new DesiredBridgeSubscriptions (subscriptions, clipScan),
+            new DesiredBridgeSubscriptions (subscriptions, clipScan, padsTarget),
             clipBindings,
             new DesiredControllerState (this.desiredControllerWorkspace, notePerformance),
             noteRepeat,

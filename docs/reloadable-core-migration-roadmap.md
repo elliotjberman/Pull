@@ -1,8 +1,8 @@
 # Remaining core migration
 
-[ARCH](../ARCH.md) is the current ownership/capacity inventory. Working Core API 57 renders all
-ordinary Push display pages through shared core components and bounded raw observations. The
-optional Clip piano roll remains unchanged. Core also owns Session, Setup/Ribbon settings and shared
+[ARCH](../ARCH.md) is the current ownership/capacity inventory and names the working Core API
+version. Core renders all ordinary Push display pages through shared core components and bounded
+raw observations. The optional Clip piano roll remains unchanged. Core also owns Session, Setup/Ribbon settings and shared
 interaction cancellation. Display, page entry/return and input lifecycle ownership do not migrate
 remaining actions, providers or lights. Use the [capability audit](reloadable-core-migration-guide.md)
 for each complete behavior slice.
@@ -10,15 +10,15 @@ for each complete behavior slice.
 ## Checklist
 
 - [x] Ordinary page displays, reusable components and one offline component/view catalog.
-- [x] Device remote encoders/touches and display through retained device/page targets ([scoped live validation](track-cursor-pool/README.md#verification-and-next-acceptance)).
+- [x] Device remote encoders/touches and display through retained device/page targets.
 - [ ] Remaining Device menu/navigation lights and chain/layer controls/providers with verified target identities.
 - [ ] Browser filtering/results/audition/operations; navigation lifecycle is already core-owned.
 - [ ] Crossfade and Layer Details actions, including exact targets and return.
-- [ ] Layer and Clip Color pad drawing and selection together; deferred under the [handoff TODO](migrations/ui-and-editing-handoff.md).
+- [ ] Layer and Clip Color pad drawing and selection together; deferred until Note/Drum→Color note suppression and exact return can be owned.
 - [ ] Scales/Layout, Repeat, Fixed Length, remaining physical Ribbon behavior and remaining musical layouts.
 - [ ] Clip/note/sequencer editing and scene/clip-length workflows, including Chords/Piano/Program
       Change, Raindrops and alternate drum layouts.
-- [ ] Specialized piano-roll rendering, explicitly deferred in the [handoff](migrations/ui-and-editing-handoff.md).
+- [ ] Specialized piano-roll rendering, explicitly deferred because Elliot does not use it.
 - [ ] Add Track, Groove and Quantize actions/providers/lights.
 - [ ] Global Tempo/Master/play-position knob variants and touch feedback. Direct parameter
       bindings do not migrate browser selection, loop start/length, zoom or notifications.
@@ -27,14 +27,7 @@ for each complete behavior slice.
 - [ ] Delete each family's stable policy, providers, facet claims and aliases/inbox callers as its
       complete action/feedback behavior moves. Keep generic resources and transport.
 
-The [UI/editing handoff](migrations/ui-and-editing-handoff.md) scopes those separate tasks.
 The migration ends when no frozen product-policy adapter remains.
-
-The Session smoke record includes API 50: Setup/Info and plain/Shift track arrows passed the [scoped live check](migrations/session-core-live-smoke.md).
-Ribbon, Session and reload were not rerun on API 50; earlier Session evidence and its
-[bounded location/release limits](migrations/session-launcher-location-design.md) remain applicable only to the recorded builds.
-API 54's matching shell installation and scoped live validation are recorded in the
-[display cutover audit](migrations/ui-library-completion.md#validation).
 
 ## Device, chain and layer
 
@@ -80,5 +73,4 @@ their removal criteria are met; do not duplicate their investigations in a featu
 
 Follow [TESTING](../TESTING.md): routed behavior, separately advanced host state and output; target
 changes, cleanup, faults and replacement. New API/proxy/input/output capability requires a matched
-shell build and restart. Core-only behavior uses hot reload. Report exact candidate coverage and
-pending checks in the [smoke record](migrations/session-core-live-smoke.md).
+shell build and restart. Core-only behavior uses hot reload.

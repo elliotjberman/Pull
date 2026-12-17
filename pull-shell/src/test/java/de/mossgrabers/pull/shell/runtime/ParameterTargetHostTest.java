@@ -21,7 +21,6 @@ import de.mossgrabers.framework.daw.ITransport;
 import de.mossgrabers.framework.daw.data.ICursorDevice;
 import de.mossgrabers.framework.daw.data.ICursorTrack;
 import de.mossgrabers.framework.daw.data.IMasterTrack;
-import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.IParameterBank;
 import de.mossgrabers.framework.daw.data.bank.IParameterPageBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
@@ -528,7 +527,6 @@ class ParameterTargetHostTest
             relaxedProxy (IMidiOutput.class),
             relaxedProxy (IMidiInput.class),
             relaxedProxy (ISelectedTrackNoteTarget.class),
-            relaxedProxy (ITrack.class),
             () -> false,
             null);
     }

@@ -90,7 +90,6 @@ class SelectedTrackTargetStateTest
         });
         final SettableRangedValue volumeValue = rangedValue (volume);
         final SettableRangedValue panValue = rangedValue (pan);
-        final var emptyTree = new de.mossgrabers.bitwig.framework.daw.DrumTreeHostFake ();
         final CursorTrack target = proxy (CursorTrack.class, (proxy, method, arguments) -> {
             return switch (method.getName ())
             {
@@ -115,7 +114,6 @@ class SelectedTrackTargetStateTest
                 case "volume" -> parameter (volumeValue);
                 case "pan" -> parameter (panValue);
                 case "playingNotes" -> playingNotes;
-                case "createDeviceBank", "createCursorDevice" -> method.invoke (emptyTree.track, arguments);
                 case "stop" -> {
                     stopCalls.incrementAndGet ();
                     yield null;
@@ -201,27 +199,6 @@ class SelectedTrackTargetStateTest
         assertThrows (IllegalArgumentException.class, () -> state.setVolume (-0.1));
         assertThrows (IllegalArgumentException.class, () -> state.setPan (Double.NaN));
         assertThrows (IllegalArgumentException.class, () -> state.getPlayingVelocity (128));
-    }
-
-
-    @Test
-    void derivesDrumApplicabilityFromThePrivateSelectedTrackTree ()
-    {
-        final var host = new de.mossgrabers.bitwig.framework.daw.DrumTreeHostFake ();
-        host.root.add (de.mossgrabers.bitwig.framework.daw.DrumTreeHostFake.container ("Layer",
-            de.mossgrabers.bitwig.framework.daw.DrumTreeHostFake.effect ("Empty first branch"),
-            de.mossgrabers.bitwig.framework.daw.DrumTreeHostFake.drum ("Second branch")));
-        final SelectedTrackTargetState state = new SelectedTrackTargetState (
-            new de.mossgrabers.bitwig.framework.daw.HostImpl (relaxedProxy (ControllerHost.class)), host.track,
-            new NoteInputImpl (relaxedProxy (NoteInput.class)));
-        assertFalse (state.hasDrumDevice ());
-        for (int i = 0; i < 30; i++) { host.advance (); state.hasDrumDevice (); }
-        assertTrue (state.hasDrumDevice ());
-        host.trackId = "track-b";
-        host.root.clear ();
-        host.publish ();
-        assertFalse (state.hasDrumDevice ());
-        assertEquals (0, host.editorSelections);
     }
 
 

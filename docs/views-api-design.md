@@ -182,9 +182,8 @@ cannot supply optimistic parameter text or a selected state. Where Bitwig expose
 without visibility read-back, the UI does not invent an observed selection. Missing/faulted migrated
 output stays blank/inert. Rejected replacement candidates may leave the previous valid core active.
 
-Current feature ownership and capacities live in [ARCH](../ARCH.md), migration prerequisites in
-[the roadmap](reloadable-core-migration-roadmap.md), and live coverage in the
-[current smoke record](migrations/session-core-live-smoke.md). Keep per-feature behavior in
+Current feature ownership and capacities live in [ARCH](../ARCH.md) and migration prerequisites in
+[the roadmap](reloadable-core-migration-roadmap.md). Keep per-feature behavior in
 its core implementation and behavioral tests rather than duplicating it in this contract.
 
 Shared display components and the production visual catalog live in the [UI library](ui-component-library.md).

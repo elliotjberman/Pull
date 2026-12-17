@@ -27,7 +27,6 @@ import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.featuregroup.IView;
 import de.mossgrabers.framework.utils.KeyManager;
 import de.mossgrabers.framework.view.Views;
-import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.midi.IMidiInput;
 import de.mossgrabers.framework.daw.midi.IMidiOutput;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
@@ -507,7 +506,6 @@ class PushControllerInputBridgeTest
                 relaxedProxy (IMidiOutput.class),
                 input,
                 relaxedProxy (ISelectedTrackNoteTarget.class),
-                relaxedProxy (ITrack.class),
                 () -> false,
                 new ReloadableControllerRuntime (relaxedProxy (ControllerHost.class)));
             this.surface.createRelativeKnob (ContinuousID.KNOB1, "Knob 1");

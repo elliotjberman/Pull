@@ -20,10 +20,11 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
     {
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot preference = snapshot.bridge ().noteView ();
-        if (!selected.exists () || !sameTarget (selected, preference) || !selected.canHoldNotes () || !preference.drumControllerApplicable ())
+        final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
+        if (!selected.exists () || !sameTarget (selected, preference) || !pads.canHoldNotes () || !preference.drumControllerApplicable ())
             return new ResolvedNoteViewer (ControllerNoteView.NONE, DesiredNoteInputRoute.disabled (), false);
 
-        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (selected.generation (), selected.channelId ());
+        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (pads.generation (), pads.channelId ());
         return new ResolvedNoteViewer (ControllerNoteView.NONE, route, automaticRollAttached (snapshot, preference, ControllerNoteView.NONE));
     }
 
@@ -44,8 +45,17 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
         final boolean alignedDrumTarget = preference.drumControllerApplicable ();
         final ControllerNoteView active = ControllerNoteView.fromStableId (snapshot.bridge ().layout ().viewId ());
         final boolean noteViewerVisible = noteDestinationPending || active.isPresent ();
-        final ControllerNoteView layout = noteViewerVisible ? resolveLayout (selected, Objects.requireNonNull (preferredView, "preferredView"), alignedDrumTarget) : ControllerNoteView.NONE;
-        final DesiredNoteInputRoute noteInputRoute = layout.isPresent () && selected.canHoldNotes () ? DesiredNoteInputRoute.selectedTrack (selected.generation (), selected.channelId ()) : DesiredNoteInputRoute.disabled ();
+        Objects.requireNonNull (preferredView, "preferredView");
+        // A group's child is addressed for its Drum Machine only; it has no layout of its own to prefer.
+        final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
+        final ControllerNoteView layout;
+        if (!noteViewerVisible)
+            layout = ControllerNoteView.NONE;
+        else if (PadsTrack.onGroupChild (snapshot))
+            layout = pads.canHoldNotes () && alignedDrumTarget ? ControllerNoteView.DRUM_PAD : ControllerNoteView.NONE;
+        else
+            layout = resolveLayout (pads, preferredView, alignedDrumTarget);
+        final DesiredNoteInputRoute noteInputRoute = layout.isPresent () && pads.canHoldNotes () ? DesiredNoteInputRoute.selectedTrack (pads.generation (), pads.channelId ()) : DesiredNoteInputRoute.disabled ();
         return new ResolvedNoteViewer (layout, noteInputRoute, automaticRollAttached (snapshot, preference, layout));
     }
 

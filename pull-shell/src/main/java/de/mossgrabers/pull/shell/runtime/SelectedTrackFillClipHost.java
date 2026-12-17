@@ -799,8 +799,11 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
         {
             final Track track = this.selectedTrack;
             final ISelectedTrackNoteTarget target = this.selectedTarget;
-            final boolean aligned = target != null && target.doesExist () && track != null && track.exists ().get () && target.getChannelID ().equals (track.channelId ().get ());
-            return new SelectedTrackSample (target == null ? "" : target.getChannelID (), aligned, target == null ? 0 : target.getGeneration ());
+            // Fills belong to the pads track, which is a child while a group is selected. The
+            // model cursor is still compared with the selection itself.
+            final ISelectedTrackNoteTarget pads = target == null ? null : target.padsTarget ();
+            final boolean aligned = target != null && target.doesExist () && pads.doesExist () && track != null && track.exists ().get () && target.getChannelID ().equals (track.channelId ().get ());
+            return new SelectedTrackSample (pads == null ? "" : pads.getChannelID (), aligned, pads == null ? 0 : pads.getGeneration ());
         }
 
 

@@ -228,7 +228,7 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
 
         final IMidiInput input = midiAccess.createInput ("Pads", PAD_MIDI_FILTERS);
         final ISelectedTrackNoteTarget selectedTrackNoteTarget = input.createSelectedTrackTarget ();
-        final PushControlSurface surface = new PushControlSurface (this.host, this.colorManager, this.configuration, output, input, selectedTrackNoteTarget, this.model.getCursorTrack (), () -> {
+        final PushControlSurface surface = new PushControlSurface (this.host, this.colorManager, this.configuration, output, input, selectedTrackNoteTarget, () -> {
             final IDrumDevice drumDevice = this.model.getDrumDevice ();
             return drumDevice.doesExist () && drumDevice.hasDrumPads ();
         }, this.reloadableRuntime);

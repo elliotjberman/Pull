@@ -35,6 +35,7 @@ public final class ControllerLevelViews
         this.automationPage = List.of (new TransportSettingsPageView (true, automationState));
         this.controllerViews = List.of (
             new WorkspaceSelectionView (checkedSelection),
+            new GroupPadsTargetView (),
             new GlobalParameterControlsView (),
             new TransportControlView (Objects.requireNonNull (playbackCoordinator, "playbackCoordinator"), selectedTrackToggles, this.buttonGestures),
             new TapTempoView (metronomeToggle),

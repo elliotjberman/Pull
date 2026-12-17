@@ -2205,7 +2205,7 @@ class PullControllerCoreTest
         host.bridge (workspaceDrumBridge (drums, preference, drum (drums, 8), NoteRepeatSnapshot.empty ()));
         assertEquals (new RgbColor (0, 89, 0), light (host, PushControlIds.pad (1)));
 
-        host.bridge (workspaceDrumBridge (drums, preference, new DrumContextSnapshot (5, 9, "other-track", "drum-device", true, true, 36, drumPads (8)), NoteRepeatSnapshot.empty ()));
+        host.bridge (workspaceDrumBridge (drums, preference, new DrumContextSnapshot (5, 9, "other-track", "drum-device", true, 36, drumPads (8)), NoteRepeatSnapshot.empty ()));
         assertEquals (OFF, light (host, PushControlIds.pad (1)));
     }
 
@@ -3022,13 +3022,13 @@ class PullControllerCoreTest
 
     private static DrumContextSnapshot drum (final SelectedTrackSnapshot selected)
     {
-        return new DrumContextSnapshot (4, selected.generation (), selected.channelId (), "drum-device", true, true, 36, List.of ());
+        return new DrumContextSnapshot (4, selected.generation (), selected.channelId (), "drum-device", true, 36, List.of ());
     }
 
 
     private static DrumContextSnapshot drum (final SelectedTrackSnapshot selected, final int firstPlayingVelocity)
     {
-        return new DrumContextSnapshot (4, selected.generation (), selected.channelId (), "drum-device", true, true, 36, drumPads (firstPlayingVelocity));
+        return new DrumContextSnapshot (4, selected.generation (), selected.channelId (), "drum-device", true, 36, drumPads (firstPlayingVelocity));
     }
 
 
@@ -3144,7 +3144,7 @@ class PullControllerCoreTest
             new ControllerLayoutSnapshot (1, "WORKSPACE", "PROJECT", true, true, drumBaseMidiNote, pressure, appliedDrumTranslation (drumBaseMidiNote)),
             new NoteViewSnapshot (selected.generation (), selected.channelId (), selected.position (), ControllerNoteView.DRUM_PAD, true),
             NoteRepeatSnapshot.empty (),
-            new DrumContextSnapshot (4, selected.generation (), selected.channelId (), "drum-device", true, true, drumBaseMidiNote, List.of ()),
+            new DrumContextSnapshot (4, selected.generation (), selected.channelId (), "drum-device", true, drumBaseMidiNote, List.of ()),
             ParameterBridgeSnapshot.empty (),
             MasterSnapshot.empty (),
             ProjectSnapshot.empty ()));
