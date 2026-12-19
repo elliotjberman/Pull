@@ -105,8 +105,23 @@ class GroupPadsTargetTest
 
         assertEquals ("group", PadsTrack.of (fixture.snapshot ()).channelId ());
         assertFalse (PadsTrack.onGroupChild (fixture.snapshot ()));
-        assertFalse (DrumTarget.engaged (fixture.snapshot ()), "a group takes no notes");
-        assertEquals (DesiredNoteInputRoute.disabled (), ResolvedNoteViewer.resolve (fixture.snapshot (), false).noteInputRoute ());
+        assertFalse (DrumTarget.engaged (fixture.snapshot ()), "the group has no Drum Machine of its own");
+        final ResolvedNoteViewer viewer = ResolvedNoteViewer.resolve (fixture.snapshot (), false);
+        assertEquals (ControllerNoteView.NONE, viewer.layout (), "the group is not played while its child is being engaged");
+        assertEquals (DesiredNoteInputRoute.disabled (), viewer.noteInputRoute ());
+        assertEquals (DesiredNoteInputRoute.disabled (), ResolvedNoteViewer.resolveCompositeDrum (fixture.snapshot ()).noteInputRoute ());
+    }
+
+
+    @Test
+    void aGroupWithoutAKitChildIsPlayedLikeAnyTrackThatTakesNotes ()
+    {
+        final Fixture fixture = new Fixture ();
+        fixture.children = List.of (AUDIO, SYNTH);
+
+        final ResolvedNoteViewer viewer = ResolvedNoteViewer.resolve (fixture.snapshot (), false);
+        assertEquals (ControllerNoteView.PLAY, viewer.layout ());
+        assertEquals (DesiredNoteInputRoute.selectedTrack (7, "group"), viewer.noteInputRoute ());
     }
 
 
@@ -153,7 +168,7 @@ class GroupPadsTargetTest
         fixture.drumApplicable = false;
 
         final ResolvedNoteViewer viewer = ResolvedNoteViewer.resolve (fixture.snapshot (), false);
-        assertEquals (ControllerNoteView.NONE, viewer.layout (), "the child is never given the Play layout the group could not have");
+        assertEquals (ControllerNoteView.NONE, viewer.layout (), "a child is addressed for its Drum Machine only");
         assertEquals (DesiredNoteInputRoute.disabled (), viewer.noteInputRoute ());
     }
 
@@ -167,7 +182,8 @@ class GroupPadsTargetTest
         fixture.noteTargetId = "earlier-group";
 
         assertEquals ("group", PadsTrack.of (fixture.snapshot ()).channelId ());
-        assertFalse (DrumTarget.engaged (fixture.snapshot ()));
+        assertFalse (DrumTarget.machinesObserved (fixture.snapshot ()), "the child's drum state is not the group's");
+        assertEquals (DesiredNoteInputRoute.disabled (), ResolvedNoteViewer.resolve (fixture.snapshot (), false).noteInputRoute ());
     }
 
 
@@ -196,8 +212,9 @@ class GroupPadsTargetTest
 
         private ControllerSnapshot snapshot ()
         {
-            final SelectedTrackSnapshot selected = track (7, "group", this.group, !this.group);
-            final ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, true, 36, GridPressureConfiguration.OFF);
+            // Bitwig reports that a group takes notes. The Drum controller is engaged only on a track with a Drum Machine.
+            final SelectedTrackSnapshot selected = track (7, "group", this.group, true);
+            final ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, this.drumApplicable, 36, GridPressureConfiguration.OFF);
             final NoteViewSnapshot note = new NoteViewSnapshot (7, this.noteTargetId, 0, ControllerNoteView.NONE, this.drumApplicable, false, this.padsTrack,
                 new GroupChildrenSnapshot (this.childrenGeneration, this.childrenSelectionId, this.children, false));
             final DrumPadSnapshot pad = new DrumPadSnapshot (0, 36, "pad-a", true, "Kick", WHITE, true, true, false, false, false, 0.5, 0.5, 0);

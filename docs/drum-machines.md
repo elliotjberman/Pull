@@ -72,18 +72,24 @@ is decided.
 
 ## Group tracks
 
-A group takes no notes, so while one is selected core may aim the pads at one of its children.
-Selection stays on the group: mixer, Session, transport and track controls keep addressing it.
+While a group is selected, core may aim the pads at one of its children. Selection stays on the
+group: mixer, Session, transport and track controls keep addressing it.
 
 The shell supplies the mechanism and no choice:
 
 - `GroupChildTarget` reads the selected track's first eight direct children: channel UUID,
   whether the child takes notes and is not itself a group, and whether a Drum Machine sits at
-  its positions. Rows whose parent is not the current selection are withheld, so a child list is
-  never an earlier group's.
-- One private track proxy that follows nothing is moved onto the requested child. It counts as
-  engaged only when the host shows it pinned on that child, the child's parent is the group, and
-  the group is still the selection. A submitted move is not an engagement.
+  its positions. Bitwig ends a group's rows with the group's own master under the group's UUID;
+  that row is never a child. A track row whose parent is not the current selection withholds
+  the whole list, so a child list is never an earlier group's. A nested group cannot vouch for
+  the rows, because its parent proxy reports the nested group itself.
+- One private track proxy is moved onto the requested child. It is kept pinned: a cursor that
+  has been unpinned is the editor's selection, so unpinning one puts it on the selected track
+  and moving it then selects the track it is moved to. The proxy is never unpinned, and one
+  the host shows unpinned on a track is pinned before it is moved. Only a proxy on no track,
+  as Bitwig creates it, is moved unpinned, because a pin does not take there. It counts as
+  engaged only when the host shows it pinned on that child, the child's parent is the group,
+  and the group is still the selection. A submitted move is not an engagement.
 - `PadsTarget` is the note target the Drum paths use: the engaged child, otherwise the selected
   track. On the selected track its generation is the selection's. Each engagement of a child,
   and each change of the track under the proxy, takes a new generation from a range no selection
@@ -92,8 +98,10 @@ The shell supplies the mechanism and no choice:
 Core chooses. `GroupPadsTargetView` requests the first child that takes notes and has a Drum
 Machine, from children fenced to the current selection; it requests nothing for an ordinary
 track. `PadsTrack` gives every Drum view the published pads track, and the selected track until
-the shell reports the child engaged. On a child the layout is the Drum layout or none: the stored
-melodic layout and the Layout button's preference belong to tracks selected directly.
+the shell reports the child engaged. Bitwig reports that a group takes notes, so while a
+requested child is not yet engaged the pads get no layout and no note route; a group with no
+such child is played like any selected track. On a child the layout is the Drum layout or none:
+the stored melodic layout and the Layout button's preference belong to tracks selected directly.
 
 What follows the child: drum state and pad lights, the note route, pressure, octave windows,
 pad and window effects, learned drum controls, roll, playing-velocity read-back and fill

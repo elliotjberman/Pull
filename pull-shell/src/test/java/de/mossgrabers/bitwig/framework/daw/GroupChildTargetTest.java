@@ -44,7 +44,8 @@ class GroupChildTargetTest
         fake.rows.add (new Row ("drums", "group", true, false, true));
         fake.rows.add (new Row ("synth", "group", true, false, false));
         fake.rows.add (new Row ("audio", "group", false, false, false));
-        fake.rows.add (new Row ("inner-group", "group", true, true, false));
+        fake.rows.add (nestedGroup ("inner-group"));
+        fake.rows.add (masterOf ("group", false));
 
         assertEquals (List.of (
             new GroupChildTarget.Child ("drums", true, true),
@@ -54,7 +55,38 @@ class GroupChildTargetTest
         assertFalse (fake.target.limited ());
 
         fake.childCount = GroupChildTarget.CHILDREN + 1;
+        assertFalse (fake.target.limited (), "eight children and the group's own master row");
+        fake.childCount = GroupChildTarget.CHILDREN + 2;
         assertTrue (fake.target.limited ());
+    }
+
+
+    @Test
+    void theGroupsOwnMasterRowIsNeverAChild ()
+    {
+        final Fake fake = new Fake ();
+        fake.rows.add (masterOf ("group", true));
+
+        assertEquals (List.of (), fake.target.children (), "a kit on the group's own chain is not a child's kit");
+
+        fake.target.request ("group", "group");
+        assertEquals (List.of (), fake.moves);
+    }
+
+
+    @Test
+    void aNestedGroupIsListedButNeverMovedTo ()
+    {
+        final Fake fake = new Fake ();
+        fake.rows.add (nestedGroup ("inner-group"));
+        fake.rows.add (new Row ("drums", "group", true, false, true));
+
+        assertEquals (List.of (
+            new GroupChildTarget.Child ("inner-group", false, false),
+            new GroupChildTarget.Child ("drums", true, true)), fake.target.children (), "a nested group cannot vouch for the rows, and must not empty them");
+
+        fake.target.request ("group", "inner-group");
+        assertEquals (List.of (), fake.moves);
     }
 
 
@@ -75,9 +107,13 @@ class GroupChildTargetTest
     {
         final Fake fake = new Fake ();
         fake.rows.add (new Row ("drums", "group", true, false, true));
+        fake.rows.add (masterOf ("group", false));
         fake.selectedId = "other-group";
 
         assertEquals (List.of (), fake.target.children (), "the rows have not caught up with the selection");
+
+        fake.rows.remove (0);
+        assertEquals (List.of (), fake.target.children (), "the earlier group's master row is not the new group's child");
     }
 
 
@@ -88,17 +124,58 @@ class GroupChildTargetTest
         fake.rows.add (new Row ("synth", "group", true, false, false));
         fake.rows.add (new Row ("drums", "group", true, false, true));
 
+        // As Bitwig creates it the proxy is on no track, where a pin does not take.
         fake.target.request ("group", "drums");
-        assertEquals (List.of ("unpin", "select drums", "pin"), fake.moves);
+        assertEquals (List.of ("select drums"), fake.moves);
         assertFalse (fake.target.engaged (), "a submitted move is not an observed one");
-
         fake.target.request ("group", "drums");
-        assertEquals (3, fake.moves.size (), "an unanswered move is not repeated every refresh");
+        assertEquals (1, fake.moves.size (), "an unanswered move is not repeated every refresh");
 
-        fake.hostShowsProxyOn ("drums", "group");
+        fake.proxyId = "drums";
+        fake.proxyParentId = "group";
+        assertFalse (fake.target.engaged (), "on the child but not pinned there");
+        fake.target.request ("group", "drums");
+        assertEquals (List.of ("select drums", "pin"), fake.moves);
+        fake.target.request ("group", "drums");
+        assertEquals (2, fake.moves.size (), "an unanswered pin is not repeated every refresh");
+
+        fake.proxyPinned = true;
         assertTrue (fake.target.engaged ());
         fake.target.request ("group", "drums");
-        assertEquals (3, fake.moves.size ());
+        assertEquals (2, fake.moves.size ());
+    }
+
+
+    @Test
+    void anUnpinnedProxyOnATrackIsPinnedBeforeItIsMoved ()
+    {
+        final Fake fake = new Fake ();
+        fake.rows.add (new Row ("drums", "group", true, false, true));
+        fake.proxyId = "group";
+        fake.proxyParentId = "group";
+
+        fake.target.request ("group", "drums");
+        assertEquals (List.of ("pin"), fake.moves, "unpinned on a track it may be the editor's selection, which a move would change");
+        fake.target.request ("group", "drums");
+        assertEquals (1, fake.moves.size ());
+
+        fake.proxyPinned = true;
+        fake.target.request ("group", "drums");
+        assertEquals (List.of ("pin", "select drums"), fake.moves);
+    }
+
+
+    @Test
+    void aPinnedProxyIsMovedAtOnce ()
+    {
+        final Fake fake = new Fake ();
+        fake.rows.add (new Row ("synth", "group", true, false, false));
+        fake.rows.add (new Row ("drums", "group", true, false, true));
+        fake.hostShowsProxyOn ("synth", "group");
+
+        fake.target.request ("group", "drums");
+
+        assertEquals (List.of ("select drums"), fake.moves);
     }
 
 
@@ -140,7 +217,7 @@ class GroupChildTargetTest
         fake.target.request ("", "");
 
         assertFalse (fake.target.engaged ());
-        assertEquals (3, fake.moves.size (), "the proxy is left where it is");
+        assertEquals (List.of ("select drums"), fake.moves, "the proxy is left where it is, still pinned");
     }
 
 
@@ -159,22 +236,44 @@ class GroupChildTargetTest
 
 
     @Test
-    void submitsTheMoveAgainWhenItIsNotObservedForManyRefreshes ()
+    void submitsThePinAndTheMoveAgainWhenTheyAreNotObservedForManyRefreshes ()
     {
         final Fake fake = new Fake ();
         fake.rows.add (new Row ("drums", "group", true, false, true));
         fake.target.request ("group", "drums");
         for (int refresh = 0; refresh < 63; refresh++)
             fake.target.request ("group", "drums");
-        assertEquals (3, fake.moves.size ());
+        assertEquals (List.of ("select drums"), fake.moves);
+        fake.target.request ("group", "drums");
+        assertEquals (List.of ("select drums", "select drums"), fake.moves);
 
+        fake.proxyId = "drums";
+        fake.proxyParentId = "group";
+        fake.target.request ("group", "drums");
+        for (int refresh = 0; refresh < 63; refresh++)
+            fake.target.request ("group", "drums");
+        assertEquals (List.of ("select drums", "select drums", "pin"), fake.moves);
         fake.target.request ("group", "drums");
 
-        assertEquals (6, fake.moves.size ());
+        assertEquals (List.of ("select drums", "select drums", "pin", "pin"), fake.moves);
     }
 
 
     private record Row (String id, String parentId, boolean notes, boolean group, boolean drums) { }
+
+
+    /** Bitwig reports a group's parent as the group's own master, under the group's ID. */
+    private static Row nestedGroup (final String id)
+    {
+        return new Row (id, id, true, true, false);
+    }
+
+
+    /** Bitwig ends a group's rows with the group's own master: a note track under the group's ID. */
+    private static Row masterOf (final String groupId, final boolean drums)
+    {
+        return new Row (groupId, groupId, true, false, drums);
+    }
 
 
     private static final class Fake
@@ -218,7 +317,8 @@ class GroupChildTargetTest
             {
                 case "get" -> Boolean.valueOf (this.proxyPinned);
                 case "set" -> {
-                    this.moves.add (((Boolean) args[0]).booleanValue () ? "pin" : "unpin");
+                    assertEquals (Boolean.TRUE, args[0], "unpinning would put the proxy on the editor's selection");
+                    this.moves.add ("pin");
                     yield null;
                 }
                 default -> unexpected (name, args);
@@ -230,6 +330,7 @@ class GroupChildTargetTest
                 case "isPinned" -> pinned;
                 case "createParentTrack" -> parent ( () -> this.proxyParentId);
                 case "selectChannel" -> {
+                    assertTrue (this.proxyPinned || this.proxyId.isEmpty (), "moving an unpinned proxy that is on a track could select the child in the editor");
                     this.moves.add ("select " + this.rows.get (this.rowProxies.indexOf (args[0])).id ());
                     yield null;
                 }

@@ -3,6 +3,7 @@
 package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
+import de.mossgrabers.pull.core.api.DesiredPadsTarget;
 import de.mossgrabers.pull.core.api.NoteViewSnapshot;
 import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 
@@ -30,5 +31,16 @@ final class PadsTrack
     {
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         return selected.exists () && selected.group () && !of (snapshot).channelId ().equals (selected.channelId ());
+    }
+
+    /**
+     * A child of the selected group is wanted and the shell has not engaged it. Bitwig reports
+     * that a group takes notes, so until then the group must not be given the layout and the
+     * note route that are about to belong to the child.
+     */
+    static boolean awaitingGroupChild (final ControllerSnapshot snapshot)
+    {
+        final DesiredPadsTarget wanted = GroupPadsTargetView.choose (snapshot);
+        return wanted.active () && !wanted.childId ().equals (of (snapshot).channelId ());
     }
 }

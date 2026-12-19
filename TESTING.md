@@ -81,10 +81,15 @@ Layer.
 
 For a group, select a group whose first kit track is not its first child. Expect the selected
 track in later snapshots to stay the group while the pads track and the drum target become that
-child; a press observed as velocity on the child's pads, with the child record-armed; and the
-octave buttons moving the child's windows. Then select an ordinary track and the group again:
-drum state must leave with the first selection and return with the second. A group with no kit
-among its first eight children keeps dark, inert drum rows.
+child; a press observed as velocity on the child's pads, with the child record-armed or
+monitored; and the octave buttons moving the child's windows. Then select an ordinary track and
+the group again: drum state must leave with the first selection and return with the second. A
+group with no kit among its first eight children keeps dark, inert drum rows. Run the group
+steps with the group unfolded as well as folded, and use a group that holds a nested group:
+unfolded is where a wrong cursor move shows as the editor's selection jumping to the child.
+While `tools/push-debug-selection run` is recording, each pin or move submitted for the
+group-child proxy and each engagement change is a `PADS_CHILD` line that says where the host
+shows the proxy.
 
 To compare track-selection cost between two builds, take whole-process CPU time of the Bitwig
 JVM over an idle window and over an equal window of evenly spaced routed track selections, and

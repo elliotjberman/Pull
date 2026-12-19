@@ -21,7 +21,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot preference = snapshot.bridge ().noteView ();
         final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
-        if (!selected.exists () || !sameTarget (selected, preference) || !pads.canHoldNotes () || !preference.drumControllerApplicable ())
+        if (!selected.exists () || !sameTarget (selected, preference) || !pads.canHoldNotes () || !preference.drumControllerApplicable () || PadsTrack.awaitingGroupChild (snapshot))
             return new ResolvedNoteViewer (ControllerNoteView.NONE, DesiredNoteInputRoute.disabled (), false);
 
         final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (pads.generation (), pads.channelId ());
@@ -49,7 +49,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
         // A group's child is addressed for its Drum Machine only; it has no layout of its own to prefer.
         final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
         final ControllerNoteView layout;
-        if (!noteViewerVisible)
+        if (!noteViewerVisible || PadsTrack.awaitingGroupChild (snapshot))
             layout = ControllerNoteView.NONE;
         else if (PadsTrack.onGroupChild (snapshot))
             layout = pads.canHoldNotes () && alignedDrumTarget ? ControllerNoteView.DRUM_PAD : ControllerNoteView.NONE;

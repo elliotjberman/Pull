@@ -18,7 +18,7 @@ import java.util.Set;
 /**
  * Chooses which track the pads address while a group is selected: its first direct child that
  * can take notes and holds a Drum Machine. A group without such a child keeps the pads on the
- * group itself, which has no drum pads. The selection is never changed.
+ * group itself, like any selected track. The selection is never changed.
  */
 public final class GroupPadsTargetView implements ControllerView
 {

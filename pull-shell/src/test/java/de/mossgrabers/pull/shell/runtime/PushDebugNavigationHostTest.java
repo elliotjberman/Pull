@@ -275,11 +275,11 @@ class PushDebugNavigationHostTest
         this.request ("group-route", "group-child", "ROW1_1/view=DRUM_PAD,track-id=group,route=ON");
         host.tick ();
 
-        // The group is selected and takes no notes; the route still names the group itself.
-        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("group", 4, false), "group", 4);
+        // The group is selected and its child is not engaged yet: the pads have no route.
+        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("group", 4, true), "", 0);
         for (int tick = 0; tick < 4; tick++)
             host.tick ();
-        assertFalse (Files.exists (this.statusPath ()), "a group is not a note target");
+        assertFalse (Files.exists (this.statusPath ()), "the group is not played while its child is being engaged");
 
         // The child is the pads track, but the route was submitted for another generation of it.
         surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("drums", 90, true), "drums", 89);
