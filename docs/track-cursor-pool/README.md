@@ -42,6 +42,10 @@ keep their required observations active. No complete selected-track model is dup
    its target.
 2. At assignment, recheck the discovery proxy's UUID and project before submitting selection/pinning.
    A rebinding discovery proxy rejects acquisition without faulting core or consuming a slot.
+   A cursor is never unpinned: one that has been unpinned is the editor's selection, so moving it
+   would select its target in Bitwig. A pinned cursor is moved as it is. One still on no track, as
+   Bitwig creates it, is pinned with its move. One the host shows unpinned on a track is pinned
+   first and moved after that read-back. An unanswered step is submitted again after 64 samples.
 3. Wait for later host observations of existence, pinning and UUID. Mix readiness additionally compares
    the complete parameter values with an independently observed, UUID-checked discovery target over
    two later controller samples. A UUID update alone cannot publish the previous track's values.

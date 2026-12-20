@@ -89,7 +89,9 @@ steps with the group unfolded as well as folded, and use a group that holds a ne
 unfolded is where a wrong cursor move shows as the editor's selection jumping to the child.
 While `tools/push-debug-selection run` is recording, each pin or move submitted for the
 group-child proxy and each engagement change is a `PADS_CHILD` line that says where the host
-shows the proxy.
+shows the proxy, and each pin or move of a retained pool cursor is a `CURSOR_STEP` line. With the
+group unfolded its kit child is inside the pool's discovery window, so selecting another kit
+track and then the group re-aims a pinned pool cursor at a track that is not selected.
 
 To compare track-selection cost between two builds, take whole-process CPU time of the Bitwig
 JVM over an idle window and over an equal window of evenly spaced routed track selections, and
