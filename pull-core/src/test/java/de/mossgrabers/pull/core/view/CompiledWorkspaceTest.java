@@ -32,12 +32,9 @@ import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
 import de.mossgrabers.pull.core.api.SessionBankShape;
-import de.mossgrabers.pull.core.api.SessionTrackSnapshot;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.effect.AdjustParameterValueEffect;
-import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
-import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
@@ -49,8 +46,6 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.api.output.LightBlink;
 import de.mossgrabers.pull.core.runtime.view.ProjectMacroControlsView;
 import de.mossgrabers.pull.core.runtime.view.SessionView;
-import de.mossgrabers.pull.core.runtime.view.SessionStopGesture;
-import de.mossgrabers.pull.core.runtime.view.TrackSelectionStripView;
 import de.mossgrabers.pull.core.runtime.view.WorkspaceSelection;
 import de.mossgrabers.pull.core.runtime.view.WorkspaceSelectionView;
 
@@ -531,56 +526,6 @@ class CompiledWorkspaceTest
 
 
     @Test
-    void resolvedTrackSelectionCancelsWhenItsBeginTimeBankLeavesView ()
-    {
-        final ControllerView upper = displayRegionView (
-            "upper",
-            SurfaceArea.DISPLAY_PARAMETERS,
-            new ControllerDisplayScene (960, 143, List.of (new DisplayCommand.Rectangle (0, 0, 960, 143, new RgbColor (0, 0, 0)))));
-        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("tracks", List.of (upper, new TrackSelectionStripView ())));
-        final ControllerSnapshot begin = sessionSnapshot (7, "track-a");
-        workspace.start (begin);
-
-        final ResolvedControllerAction action = workspace.resolveAction (
-            new ControllerInputEvent (1, 0, PushControlIds.button ("ROW1_1"), InputKind.BUTTON, InputPhase.BEGIN, 127),
-            begin);
-        final CoreResult result = workspace.handleAction (action, sessionSnapshot (8, "track-b"));
-
-        assertTrue (result.effects ().isEmpty ());
-        final ControllerSnapshot next = sessionSnapshot (8, "track-b");
-        workspace.handle (new ControllerInputEvent (2, 0, PushControlIds.button ("ROW1_1"), InputKind.BUTTON, InputPhase.END, 0), next);
-        final CoreResult fresh = workspace.handle (new ControllerInputEvent (3, 0, PushControlIds.button ("ROW1_1"), InputKind.BUTTON, InputPhase.BEGIN, 127), next);
-        assertEquals (List.of (new SelectSessionTrackEffect (8, new SessionBankShape (8, 4), 0, "track-b")), fresh.effects ());
-    }
-
-
-    @Test
-    void resolvedTrackStopCancelsWhenItsBeginTimeBankLeavesView ()
-    {
-        final ControllerView upper = displayRegionView (
-            "upper",
-            SurfaceArea.DISPLAY_PARAMETERS,
-            new ControllerDisplayScene (960, 143, List.of (new DisplayCommand.Rectangle (0, 0, 960, 143, new RgbColor (0, 0, 0)))));
-        final SessionStopGesture stopGesture = new SessionStopGesture ();
-        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("tracks", new SessionBankShape (8, 4), List.of (upper, SessionView.upper (true, stopGesture), new TrackSelectionStripView (stopGesture))));
-        final ControlId stop = PushControlIds.button ("STOP_CLIP");
-        final ControllerSnapshot begin = sessionSnapshot (7, "track-a", Set.of (stop));
-        workspace.start (begin);
-
-        final ResolvedControllerAction action = workspace.resolveAction (
-            new ControllerInputEvent (1, 0, PushControlIds.button ("ROW1_1"), InputKind.BUTTON, InputPhase.BEGIN, 127),
-            begin);
-        final CoreResult result = workspace.handleAction (action, sessionSnapshot (8, "track-b"));
-
-        assertTrue (result.effects ().isEmpty ());
-        final ControllerSnapshot next = sessionSnapshot (8, "track-b", Set.of (stop));
-        workspace.handle (new ControllerInputEvent (2, 0, PushControlIds.button ("ROW1_1"), InputKind.BUTTON, InputPhase.END, 0), next);
-        final CoreResult fresh = workspace.handle (new ControllerInputEvent (3, 0, PushControlIds.button ("ROW1_1"), InputKind.BUTTON, InputPhase.BEGIN, 127), next);
-        assertEquals (List.of (new StopSessionTrackEffect (8, new SessionBankShape (8, 4), 0, "track-b", true)), fresh.effects ());
-    }
-
-
-    @Test
     void rejectsConflictingPhysicalParameterMappings ()
     {
         final ControlId knob = PushControlIds.continuous ("KNOB1");
@@ -897,34 +842,6 @@ class CompiledWorkspaceTest
             de.mossgrabers.pull.core.api.ProjectSnapshot.empty (),
             new de.mossgrabers.pull.core.api.AutomationSnapshot ("project", false, false));
         return new ControllerSnapshot (0, 0, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), java.util.Optional.empty (), Set.of (), touchedControls);
-    }
-
-
-    private static ControllerSnapshot sessionSnapshot (final long generation, final String firstChannel)
-    {
-        return sessionSnapshot (generation, firstChannel, Set.of ());
-    }
-
-
-    private static ControllerSnapshot sessionSnapshot (final long generation, final String firstChannel, final Set<ControlId> pressedControls)
-    {
-        final SessionBankShape shape = new SessionBankShape (8, 4);
-        final java.util.ArrayList<SessionTrackSnapshot> tracks = new java.util.ArrayList<> ();
-        tracks.add (new SessionTrackSnapshot (firstChannel, 0, firstChannel, true, false, true, false, false, false, false, de.mossgrabers.pull.core.api.SessionTrackType.UNKNOWN, new RgbColor (10, 20, 30)));
-        while (tracks.size () < shape.tracks ())
-            tracks.add (SessionTrackSnapshot.empty ());
-        final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (
-            TransportSnapshot.empty (),
-            SelectedTrackSnapshot.empty (),
-            new SessionBankSnapshot (generation, shape, 0, 0, tracks),
-            ControllerLayoutSnapshot.empty (),
-            de.mossgrabers.pull.core.api.NoteViewSnapshot.empty (),
-            de.mossgrabers.pull.core.api.NoteRepeatSnapshot.empty (),
-            DrumContextSnapshot.empty (),
-            ParameterBridgeSnapshot.empty (),
-            de.mossgrabers.pull.core.api.MasterSnapshot.empty (),
-            de.mossgrabers.pull.core.api.ProjectSnapshot.empty ());
-        return new ControllerSnapshot (0, 0, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), java.util.Optional.empty (), pressedControls, Set.of ());
     }
 
 

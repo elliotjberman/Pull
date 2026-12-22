@@ -39,7 +39,7 @@ prerequisites live in the [migration inventory](docs/reloadable-core-migration-r
 ## Live-set setup
 
 Pull starts in VS Live with the upper 8×4 Session grid, lower Drum Controller, Project Macros
-and track-selection strip. Session selects the full 8×8 launcher grid. Shift + Session returns
+and track footer. Session selects the full 8×8 launcher grid. Shift + Session returns
 to VS Live. Page changes retain the musical background. An interaction whose target or binding
 disappears cancels; its remaining physical motion/release cannot act on a replacement target.
 
@@ -49,13 +49,17 @@ with the display/device cursor; pinning that cursor elsewhere makes affected con
 Drum detection follows a [bounded device tree](docs/drum-device-tree.md) and combines up to eight machines.
 
 The permanent Pads input is excluded from `All Inputs` and attaches directly to the selected
-note-capable track while its musical view is active. Pull does not change track arm/monitor mode;
-those settings still determine audibility. A track explicitly configured for the named `Pads`
+note-capable track while its musical view is active. This routing never changes track arm or monitor
+mode; those settings still determine audibility. A track explicitly configured for the named `Pads`
 input remains outside this selected-only guarantee.
 
 **Drum Controller → Automatic arp / roll** defaults to On. It owns roll while Drum Controller is
 engaged; leaving retires Repeat and restores the user's manual repeat parameters. Record toggles
 selected-track arm, Shift + Record toggles launcher overdub, and Select + Record creates a clip.
+
+Wherever the track footer is shown, hold Record and press a track button to toggle that track's arm,
+or hold Shift to see monitoring in green and press a track button to toggle it. Neither selects the
+track. Toggling monitoring leaves Bitwig's Auto mode; Track Details restores Auto.
 
 ### Fills
 

@@ -9,14 +9,17 @@ import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.IBank;
+import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.pull.core.api.BankNavigationSnapshot;
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
 import de.mossgrabers.pull.core.api.CurrentTrackSnapshot;
 import de.mossgrabers.pull.core.api.CurrentTrackTarget;
 import de.mossgrabers.pull.core.api.SessionTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect;
 import de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect;
 import de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect;
+import de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect;
 
 import java.util.ArrayList;
@@ -106,6 +109,12 @@ final class CurrentTrackBankHost
         if (effect.property () == SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED && !isGroup (track))
             throw new IllegalArgumentException ("group expansion requires a group track");
         return new PreparedBoolean (effect);
+    }
+
+    PreparedMonitor prepare (final SetCurrentTrackMonitorEffect effect)
+    {
+        this.requireTrack (effect.target ());
+        return new PreparedMonitor (effect);
     }
 
     PreparedParent prepare (final NavigateTrackParentEffect effect)
@@ -202,6 +211,14 @@ final class CurrentTrackBankHost
         }
     }
 
+    void apply (final PreparedMonitor action)
+    {
+        final SetCurrentTrackMonitorEffect effect = action.effect ();
+        final ITrack track = this.liveTrack (effect.target ());
+        if (track != null)
+            track.setMonitorMode (SelectedTrackMonitorMode.valueOf (effect.mode ().name ()));
+    }
+
     void apply (final PreparedParent action)
     {
         final NavigateTrackParentEffect effect = action.effect ();
@@ -241,7 +258,7 @@ final class CurrentTrackBankHost
             if (!track.doesExist () || track.getChannelID ().isBlank () || track.getPosition () < 0)
                 tracks.add (CurrentTrackSnapshot.empty ());
             else
-                tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot (track.getChannelID (), track.getPosition (), track.getName (128), true, track.isSelected (), track.isActivated (), track.isRecArm (), track.isMute (), track.isSolo (), track.isPlaying (), SessionBankHost.toTrackType (track.getType ()), SessionBankHost.toRgb (track.getColor ())), track.isGroupExpanded (), clamp (track.getVuLeft () / maximum), clamp (track.getVuRight () / maximum)));
+                tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot (track.getChannelID (), track.getPosition (), track.getName (128), true, track.isSelected (), track.isActivated (), track.isRecArm (), track.isMute (), track.isSolo (), track.isPlaying (), SessionBankHost.toTrackType (track.getType ()), SessionBankHost.toRgb (track.getColor ())), track.isGroupExpanded (), clamp (track.getVuLeft () / maximum), clamp (track.getVuRight () / maximum), TrackMonitorMode.valueOf (track.getMonitorMode ().name ()), track.isMonitor ()));
         }
         final ICursorTrack cursor = this.model.getCursorTrack ();
         final ISceneBank scenes = bank.getSceneBank ();
@@ -303,6 +320,7 @@ final class CurrentTrackBankHost
     private record NavigationIdentity (Window currentWindow, int sceneOffset, String projectId, String cursorId, boolean cursorPinned, int cursorPosition) { }
     record PreparedTrackAction (CurrentTrackActionEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedBoolean (SetCurrentTrackBooleanEffect effect) implements ControllerBridge.PreparedAction { }
+    record PreparedMonitor (SetCurrentTrackMonitorEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedParent (NavigateTrackParentEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedNavigation (CurrentTrackNavigationEffect effect, NavigationIdentity origin, ITrackBank bank, ISceneBank scenes, ICursorTrack cursor) implements ControllerBridge.PreparedAction { }
 }

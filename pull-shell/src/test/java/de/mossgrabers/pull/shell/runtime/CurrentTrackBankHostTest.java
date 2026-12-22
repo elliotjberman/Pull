@@ -10,13 +10,16 @@ import de.mossgrabers.framework.daw.data.ICursorTrack;
 import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
+import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.framework.daw.resource.ChannelType;
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
 import de.mossgrabers.pull.core.api.CurrentTrackTarget;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect;
 import de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect;
 import de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect;
+import de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect;
 import org.junit.jupiter.api.Test;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -59,6 +62,42 @@ class CurrentTrackBankHostTest
         f.host.refresh ();
         assertTrue (f.host.snapshot ().tracks ().getFirst ().track ().recordArmed ());
         assertEquals (generation, f.host.snapshot ().generation ());
+    }
+
+    @Test
+    void monitorWriteTargetsTheExactUnselectedTrackAndWaitsForHostAdvancement ()
+    {
+        final Fixture f = new Fixture ();
+        f.main.tracks[0].monitorMode = SelectedTrackMonitorMode.AUTO;
+        f.host.refresh ();
+        assertEquals (TrackMonitorMode.AUTO, f.host.snapshot ().tracks ().getFirst ().monitorMode ());
+        assertFalse (f.host.snapshot ().tracks ().getFirst ().monitoring ());
+        for (final TrackMonitorMode mode: List.of (TrackMonitorMode.ON, TrackMonitorMode.OFF, TrackMonitorMode.AUTO))
+        {
+            f.calls.clear ();
+            final var before = f.host.snapshot ();
+            f.host.apply (f.host.prepare (new SetCurrentTrackMonitorEffect (f.target (), mode)));
+            assertEquals (List.of ("main-0:monitor:" + mode), f.calls);
+            f.host.refresh ();
+            assertEquals (before, f.host.snapshot (), "submission cannot acknowledge the mode");
+            f.advanceHost ();
+            f.host.refresh ();
+            assertEquals (mode, f.host.snapshot ().tracks ().getFirst ().monitorMode ());
+            assertEquals (mode == TrackMonitorMode.ON, f.host.snapshot ().tracks ().getFirst ().monitoring ());
+        }
+    }
+
+    @Test
+    void monitorWriteNeverReachesAReplacementTrack ()
+    {
+        final Fixture f = new Fixture ();
+        f.host.refresh ();
+        final var prepared = f.host.prepare (new SetCurrentTrackMonitorEffect (f.target (), TrackMonitorMode.ON));
+        f.main.tracks[0].id = "replacement";
+        f.host.apply (prepared);
+        assertTrue (f.calls.isEmpty ());
+        f.host.refresh ();
+        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (prepared.effect ()));
     }
 
     @Test
@@ -390,6 +429,7 @@ class CurrentTrackBankHostTest
         boolean group;
         boolean expanded;
         boolean armed;
+        SelectedTrackMonitorMode monitorMode = SelectedTrackMonitorMode.OFF;
         int vu;
         final ITrack proxy;
         Track (final String id, final int position, final List<String> calls, final List<Runnable> pending)
@@ -403,6 +443,8 @@ class CurrentTrackBankHostTest
                 case "isSelected" -> this.selected;
                 case "isActivated" -> true;
                 case "isRecArm" -> this.armed;
+                case "getMonitorMode" -> this.monitorMode;
+                case "isMonitor" -> this.monitorMode == SelectedTrackMonitorMode.ON;
                 case "isGroup" -> this.group;
                 case "isGroupExpanded" -> this.expanded;
                 case "getVuLeft", "getVuRight" -> this.vu;
@@ -410,6 +452,7 @@ class CurrentTrackBankHostTest
                 case "getType" -> this.group ? ChannelType.GROUP : ChannelType.INSTRUMENT;
                 case "select", "duplicate", "remove", "enter" -> { calls.add (this.id + ":" + method.getName ()); yield null; }
                 case "setRecArm" -> { final boolean value = (Boolean) args[0]; calls.add (this.id + ":arm:" + value); pending.add (() -> this.armed = value); yield null; }
+                case "setMonitorMode" -> { final SelectedTrackMonitorMode value = (SelectedTrackMonitorMode) args[0]; calls.add (this.id + ":monitor:" + value); pending.add (() -> this.monitorMode = value); yield null; }
                 case "setGroupExpanded" -> { final boolean value = (Boolean) args[0]; calls.add (this.id + ":expanded:" + value); pending.add (() -> this.expanded = value); yield null; }
                 default -> defaultValue (method.getReturnType ());
             });

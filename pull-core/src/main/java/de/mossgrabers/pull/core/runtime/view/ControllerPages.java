@@ -54,14 +54,12 @@ public final class ControllerPages
 
         final ControllerView mixerNavigation = new NavigationView (NavigationView.Horizontal.MIXER);
         final ControllerView otherNavigation = new NavigationView (NavigationView.Horizontal.INERT);
-        final ControllerView normalFooter = new CurrentTrackFooterView (controls.buttonGestures (), stopGesture, navigation);
-        final ControllerView trackStrip = new TrackSelectionStripView (stopGesture);
-        final Page normalTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, true), normalFooter), mixerNavigation);
-        final Page vsTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, false), trackStrip), mixerNavigation);
+        final ControllerView footer = new CurrentTrackFooterView (controls.buttonGestures (), stopGesture, navigation);
+        final Page normalTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, true), footer), mixerNavigation);
+        final Page vsTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, false), footer), mixerNavigation);
         final ControllerView macroControls = new ProjectMacroControlsView ();
-        final Page normalMacros = new Page (PageId.PROJECT_MACROS, List.of (macroControls, normalFooter), otherNavigation);
-        final Page vsMacros = new Page (PageId.PROJECT_MACROS, List.of (macroControls, trackStrip), otherNavigation);
         final List<Page> shared = new ArrayList<> ();
+        shared.add (new Page (PageId.PROJECT_MACROS, List.of (macroControls, footer), otherNavigation));
         shared.add (new Page (PageId.MASTER, List.of (new MasterControlView ()), Optional.of (otherNavigation), Set.of (ParameterSlot.MASTER_MIX_VOLUME, ParameterSlot.MASTER_MIX_PAN)));
         shared.add (new Page (PageId.FRAME, List.of (new FramePageView ()), otherNavigation));
         shared.add (new Page (PageId.ACCENT, List.of (new AccentPageView (stopGesture, navigation)), otherNavigation));
@@ -70,17 +68,15 @@ public final class ControllerPages
         shared.add (new Page (PageId.RIBBON, List.of (new RibbonPageView (navigation)), otherNavigation));
         shared.add (new Page (PageId.METRONOME, controls.metronomePage (), otherNavigation));
         shared.add (new Page (PageId.AUTOMATION, controls.automationPage (), otherNavigation));
-        shared.add (new Page (PageId.VOLUME, List.of (new GlobalMixerControlsView (GlobalMixerControlsView.Role.VOLUME, navigation), normalFooter), mixerNavigation));
-        shared.add (new Page (PageId.PAN, List.of (new GlobalMixerControlsView (GlobalMixerControlsView.Role.PAN, navigation), normalFooter), mixerNavigation));
+        shared.add (new Page (PageId.VOLUME, List.of (new GlobalMixerControlsView (GlobalMixerControlsView.Role.VOLUME, navigation), footer), mixerNavigation));
+        shared.add (new Page (PageId.PAN, List.of (new GlobalMixerControlsView (GlobalMixerControlsView.Role.PAN, navigation), footer), mixerNavigation));
         for (int index = 0; index < ParameterSlot.BANK_SIZE; index++)
-            shared.add (new Page (PageId.send (index), List.of (GlobalMixerControlsView.send (index, navigation), normalFooter), mixerNavigation));
+            shared.add (new Page (PageId.send (index), List.of (GlobalMixerControlsView.send (index, navigation), footer), mixerNavigation));
         final List<Page> normal = new ArrayList<> (shared);
         normal.add (normalTrack);
-        normal.add (normalMacros);
         for (final var background: List.of (this.note, this.drum, this.drumLegacy, this.session, this.sessionPending))
             this.compositions.register (controls, background, normal, this.trackDetails);
         shared.add (vsTrack);
-        shared.add (vsMacros);
         this.compositions.register (controls, this.vsLive, shared, this.trackDetails);
     }
 

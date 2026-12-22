@@ -9,14 +9,16 @@ import de.mossgrabers.pull.core.ui.page.PageVisuals;
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.effect.*;
 import de.mossgrabers.pull.core.api.event.*;
+import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.*;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Normal Track footer: release-time modifiers, selected-group navigation, and host-read lights. */
+/** Track footer: release-time modifiers, selected-group navigation, and host-read lights. Held Shift shows and toggles monitoring. */
 public final class CurrentTrackFooterView implements ControllerView
 {
     private static final ControlId DUPLICATE = PushControlIds.button ("DUPLICATE");
@@ -25,6 +27,8 @@ public final class CurrentTrackFooterView implements ControllerView
     private static final ControlId SELECT = PushControlIds.button ("SELECT");
     private static final ControlId STOP = PushControlIds.button ("STOP_CLIP");
     private static final ControlId SHIFT = PushControlIds.button ("SHIFT");
+    private static final RgbColor MONITORING = new RgbColor (0, 255, 0);
+    private static final RgbColor NOT_MONITORING = new RgbColor (0, 64, 0);
     private static final List<ControlId> BUTTONS = java.util.stream.IntStream.rangeClosed (1, 8).mapToObj (index -> PushControlIds.button ("ROW1_" + index)).toList ();
     private static final Set<ControllerActionBinding> ACTIONS = BUTTONS.stream ().map (button -> new ControllerActionBinding (button, InputKind.BUTTON, Set.of (new ControllerActionIntent (ControllerActionId.NAVIGATE_SELECTED_TARGET, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)), new ControllerActionIntent (ControllerActionId.STOP_VISIBLE_SESSION_TRACK, Set.of (ControllerStateScope.SESSION_PLAYBACK))))).collect (java.util.stream.Collectors.toUnmodifiableSet ());
     private static final ViewProfile PROFILE = ViewProfile.fixed ("default", Set.of (
@@ -41,6 +45,7 @@ public final class CurrentTrackFooterView implements ControllerView
     private final Gesture[] gestures = new Gesture[8];
     private final List<AuthoritativeBooleanToggle<CurrentTrackTarget>> arms = lanes ();
     private final List<AuthoritativeBooleanToggle<CurrentTrackTarget>> groups = lanes ();
+    private final List<AuthoritativeBooleanToggle<CurrentTrackTarget>> monitors = lanes ();
     private ControllerSnapshot latest;
     private final PageNavigation pages;
 
@@ -87,7 +92,7 @@ public final class CurrentTrackFooterView implements ControllerView
     @Override
     public CoreExecutionRequirements executionRequirements ()
     {
-        return new CoreExecutionRequirements (this.arms.stream ().anyMatch (AuthoritativeBooleanToggle::pending) || this.groups.stream ().anyMatch (AuthoritativeBooleanToggle::pending));
+        return new CoreExecutionRequirements (this.arms.stream ().anyMatch (AuthoritativeBooleanToggle::pending) || this.groups.stream ().anyMatch (AuthoritativeBooleanToggle::pending) || this.monitors.stream ().anyMatch (AuthoritativeBooleanToggle::pending));
     }
 
     @Override
@@ -99,6 +104,7 @@ public final class CurrentTrackFooterView implements ControllerView
         java.util.Arrays.fill (this.gestures, null);
         this.arms.forEach (AuthoritativeBooleanToggle::clear);
         this.groups.forEach (AuthoritativeBooleanToggle::clear);
+        this.monitors.forEach (AuthoritativeBooleanToggle::clear);
     }
 
     @Override
@@ -202,7 +208,8 @@ public final class CurrentTrackFooterView implements ControllerView
             else
             {
                 final CurrentTrackSnapshot track = bank.tracks ().get (index);
-                operation = !track.track ().selected () ? Operation.SELECT : isGroup (track) ? pressed.contains (SHIFT) ? Operation.GROUP_TOGGLE : Operation.ENTER : Operation.DEVICE;
+                if (pressed.contains (SHIFT) && canMonitor (track)) operation = Operation.MONITOR;
+                else operation = !track.track ().selected () ? Operation.SELECT : isGroup (track) ? pressed.contains (SHIFT) ? Operation.GROUP_TOGGLE : Operation.ENTER : Operation.DEVICE;
             }
         }
         return new Intent (operation, target, 0, "", this.pages.origin (), consume);
@@ -228,6 +235,7 @@ public final class CurrentTrackFooterView implements ControllerView
             case DUPLICATE -> effects.add (new CurrentTrackActionEffect (target, CurrentTrackActionEffect.Action.DUPLICATE));
             case REMOVE -> effects.add (new CurrentTrackActionEffect (target, CurrentTrackActionEffect.Action.REMOVE));
             case ARM -> effects.addAll (this.arms.get (target.trackIndex ()).update (target, track.track ().recordArmed (), snapshot.monotonicTimeNanos (), true, (key, value) -> new SetCurrentTrackBooleanEffect (key, SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, value.booleanValue ())));
+            case MONITOR -> effects.addAll (this.updateMonitor (target, track, snapshot, true));
             case GROUP_TOGGLE ->
             {
                 if (isGroup (track))
@@ -262,6 +270,7 @@ public final class CurrentTrackFooterView implements ControllerView
             {
                 this.arms.get (index).clear ();
                 this.groups.get (index).clear ();
+                this.monitors.get (index).clear ();
                 continue;
             }
             final CurrentTrackSnapshot track = bank.tracks ().get (index);
@@ -270,15 +279,32 @@ public final class CurrentTrackFooterView implements ControllerView
                 effects.addAll (this.groups.get (index).update (target, track.groupExpanded (), snapshot.monotonicTimeNanos (), false, (key, value) -> new SetCurrentTrackBooleanEffect (key, SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, value.booleanValue ())));
             else
                 this.groups.get (index).clear ();
+            effects.addAll (this.updateMonitor (target, track, snapshot, false));
         }
         return List.copyOf (effects);
+    }
+
+    /** Leaves automatic mode on the first toggle, matching the Track Details Monitor switch. */
+    private List<CoreEffect> updateMonitor (final CurrentTrackTarget target, final CurrentTrackSnapshot track, final ControllerSnapshot snapshot, final boolean pressed)
+    {
+        return this.monitors.get (target.trackIndex ()).update (target, track.monitoring (), snapshot.monotonicTimeNanos (), pressed, (key, value) -> new SetCurrentTrackMonitorEffect (key, value.booleanValue () ? TrackMonitorMode.ON : TrackMonitorMode.OFF));
     }
 
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)
     {
-        final PageVisuals visuals = TrackFooterRenderer.render (TrackFooterProjection.currentBank (snapshot.bridge ().currentTrackBank ()));
-        return new ViewOutput (visuals.lights (), Map.of (), visuals.display ());
+        final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
+        final PageVisuals visuals = TrackFooterRenderer.render (TrackFooterProjection.currentBank (bank));
+        if (!snapshot.pressedControls ().contains (SHIFT))
+            return new ViewOutput (visuals.lights (), Map.of (), visuals.display ());
+        final Map<ControlId, RgbColor> lights = new LinkedHashMap<> (visuals.lights ());
+        for (int index = 0; index < bank.tracks ().size (); index++)
+        {
+            final CurrentTrackSnapshot track = bank.tracks ().get (index);
+            if (track.track ().activated () && canMonitor (track))
+                lights.put (BUTTONS.get (index), track.monitoring () ? MONITORING : NOT_MONITORING);
+        }
+        return new ViewOutput (lights, Map.of (), visuals.display ());
     }
 
 
@@ -294,12 +320,22 @@ public final class CurrentTrackFooterView implements ControllerView
         return track.track ().type () == SessionTrackType.GROUP || track.track ().type () == SessionTrackType.GROUP_OPEN;
     }
 
+    /** Only tracks with their own input monitor; Shift keeps its group and plain meanings elsewhere. */
+    private static boolean canMonitor (final CurrentTrackSnapshot track)
+    {
+        return switch (track.track ().type ())
+        {
+            case AUDIO, INSTRUMENT, HYBRID -> true;
+            default -> false;
+        };
+    }
+
     private static List<AuthoritativeBooleanToggle<CurrentTrackTarget>> lanes ()
     {
         return java.util.stream.IntStream.range (0, 8).mapToObj (ignored -> new AuthoritativeBooleanToggle<CurrentTrackTarget> ()).toList ();
     }
 
-    private enum Operation { NONE, SELECT, DUPLICATE, REMOVE, ARM, GROUP_TOGGLE, ENTER, DEVICE, PARENT }
+    private enum Operation { NONE, SELECT, DUPLICATE, REMOVE, ARM, MONITOR, GROUP_TOGGLE, ENTER, DEVICE, PARENT }
     private record Intent (Operation operation, CurrentTrackTarget target, long parentGeneration, String cursorId, PageNavigation.Origin pageOrigin, ControlId consume) { }
     private static final class Gesture
     {

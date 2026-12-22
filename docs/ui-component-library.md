@@ -35,7 +35,7 @@ does not integrate or replace production input routing.
 | `VerticalMeter`, `FaderMarker`, `BipolarSlider` | Supplied levels, positions, bands and colors within explicit bounds | Global mixer and shared mixer cells |
 | `ResponseCurve` | Bounded normalized samples with explicit width, height, stroke and supplied color | Setup calibration graph |
 | `MixerDisplayScene` | Parameter-cell assembly, including knob/fader/pan and observed modulation | Track, global Volume/Pan/Sends, Master and Metronome |
-| `TrackFooterRenderer` | Track label/icon, selection contrast and inactive treatment, plus observed row feedback | Current-bank footer, Session footer and Master |
+| `TrackFooterRenderer` | Track label/icon, selection contrast and inactive treatment, plus observed row feedback | Current-bank footer and Master |
 | `PlaybackRippleRenderer` | Pure display/pad drawing from supplied progress and color | Existing project-playback animation and catalog frames |
 
 Family styles retain intentional differences in geometry and color. Macro and mixer display-string

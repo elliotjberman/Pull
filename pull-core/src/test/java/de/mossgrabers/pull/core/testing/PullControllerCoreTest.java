@@ -97,7 +97,6 @@ import de.mossgrabers.pull.core.api.effect.ReleaseClipTargetsEffect;
 import de.mossgrabers.pull.core.api.effect.SelectedTrackAction;
 import de.mossgrabers.pull.core.api.effect.SelectedTrackActionEffect;
 import de.mossgrabers.pull.core.api.effect.SelectedTrackBoolean;
-import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect;
 import de.mossgrabers.pull.core.api.effect.SessionActionEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
@@ -156,6 +155,8 @@ class PullControllerCoreTest
     private static final ControlId SELECT_BUTTON = PushControlIds.button ("SELECT");
     private static final ControlId STOP_CLIP_BUTTON = PushControlIds.button ("STOP_CLIP");
     private static final ControlId MUTE_BUTTON = PushControlIds.button ("MUTE");
+    private static final de.mossgrabers.pull.core.api.CurrentTrackTarget SECOND_TRACK = new de.mossgrabers.pull.core.api.CurrentTrackTarget (12, "main", 1, "track-8");
+    private static final CoreEffect SELECT_SECOND_TRACK = new de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect (SECOND_TRACK, de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect.Action.SELECT);
     private static final ControlId SOLO_BUTTON = PushControlIds.button ("SOLO");
     private static final List<ControlId> FILL_LIGHTS = List.of (
         PushControlIds.pad (13),
@@ -1258,17 +1259,45 @@ class PullControllerCoreTest
 
         final int submittedEffects = host.effects ().executionOrder ().size ();
         host.controllerButton (secondTrackButton, true);
+        assertEquals (submittedEffects, host.effects ().executionOrder ().size ());
+        host.controllerButton (secondTrackButton, false);
 
         assertEquals (submittedEffects + 1, host.effects ().executionOrder ().size ());
-        assertEquals (new SelectSessionTrackEffect (12, ControllerPages.VS_LIVE_BANK, 1, "track-8"), host.effects ().executionOrder ().getLast ());
+        assertEquals (SELECT_SECOND_TRACK, host.effects ().executionOrder ().getLast ());
         assertFalse (hasFooterSelection (host, 1, secondTrackColor));
 
         host.bridge (trackSelectionBridge (3, true));
         assertTrue (hasFooterSelection (host, 1, secondTrackColor));
+    }
 
-        final int afterReadback = host.effects ().executionOrder ().size ();
-        host.controllerButton (secondTrackButton, false);
-        assertEquals (afterReadback, host.effects ().executionOrder ().size ());
+
+    @Test
+    void vsLiveTrackButtonsArmAndMonitorTheExactTrackWithoutSelectingIt ()
+    {
+        for (final String selectedPage: List.of ("WORKSPACE", "TRACK", "VOLUME"))
+        {
+            final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
+            final ControlId secondTrackButton = PushControlIds.button ("ROW1_2");
+            host.start (Optional.empty ());
+            host.bridge (trackSelectionBridge (2, false));
+            host.requestPage (de.mossgrabers.pull.core.api.LegacyControllerPageRequest.Operation.SELECT, selectedPage);
+            assertPage (host, selectedPage);
+            final int before = host.effects ().executionOrder ().size ();
+
+            host.controllerButton (RECORD_BUTTON, true);
+            pressAndRelease (host, secondTrackButton);
+            host.controllerButton (RECORD_BUTTON, false);
+            host.controllerButton (SHIFT_BUTTON, true);
+            assertEquals (new RgbColor (0, 64, 0), light (host, secondTrackButton));
+            pressAndRelease (host, secondTrackButton);
+            host.controllerButton (SHIFT_BUTTON, false);
+
+            assertEquals (List.of (
+                new ConsumeControllerButtonEffect (RECORD_BUTTON),
+                new de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect (SECOND_TRACK, de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true),
+                new de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect (SECOND_TRACK, de.mossgrabers.pull.core.api.TrackMonitorMode.ON)),
+                host.effects ().executionOrder ().subList (before, host.effects ().executionOrder ().size ()), selectedPage);
+        }
     }
 
 
@@ -1284,8 +1313,8 @@ class PullControllerCoreTest
         assertEquals (ControllerPages.VS_LIVE_NAME + " / track", host.effects ().desiredControllerWorkspace ().name ());
         assertMixSelectedWithoutInputOutputFallback (host);
 
-        host.controllerButton (secondTrackButton, true);
-        assertEquals (new SelectSessionTrackEffect (12, ControllerPages.VS_LIVE_BANK, 1, "track-8"), host.effects ().executionOrder ().getLast ());
+        pressAndRelease (host, secondTrackButton);
+        assertEquals (SELECT_SECOND_TRACK, host.effects ().executionOrder ().getLast ());
         host.bridge (trackSelectionBridge (4, true, "TRACK"));
 
         assertTrue (hasFooterSelection (host, 1, new RgbColor (25, 50, 100)));
@@ -1324,9 +1353,10 @@ class PullControllerCoreTest
         host.controllerButton (PushControlIds.button ("ROW1_2"), false);
         host.controllerButton (STOP_CLIP_BUTTON, false);
 
-        assertEquals (effectsBeforeGesture + 1, host.effects ().executionOrder ().size ());
-        assertEquals (new StopSessionTrackEffect (12, ControllerPages.VS_LIVE_BANK, 1, "track-8", true), host.effects ().executionOrder ().getLast ());
-        assertTrue (host.effects ().executionOrder ().stream ().noneMatch (SelectSessionTrackEffect.class::isInstance));
+        assertEquals (List.of (
+            new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_2")),
+            new StopSessionTrackEffect (12, ControllerPages.VS_LIVE_BANK, 1, "track-8", true)),
+            host.effects ().executionOrder ().subList (effectsBeforeGesture, host.effects ().executionOrder ().size ()));
     }
 
 
@@ -1339,7 +1369,7 @@ class PullControllerCoreTest
         host.start (Optional.empty ());
         host.bridge (withParameters (trackSelectionBridge (2, false), baseline));
         assertEquals (
-            Set.of (ControllerActionId.SELECT_VISIBLE_TRACK, ControllerActionId.STOP_VISIBLE_SESSION_TRACK),
+            Set.of (ControllerActionId.NAVIGATE_SELECTED_TARGET, ControllerActionId.STOP_VISIBLE_SESSION_TRACK),
             host.effects ().desiredControllerActions ().bindingOrNull (PushControlIds.button ("ROW1_2"), InputKind.BUTTON).intents ().stream ()
                 .map (ControllerActionIntent::action)
                 .collect (java.util.stream.Collectors.toUnmodifiableSet ()));
@@ -3336,8 +3366,12 @@ class PullControllerCoreTest
             NoteRepeatSnapshot.empty (),
             DrumContextSnapshot.empty (),
             ParameterBridgeSnapshot.empty (),
+            de.mossgrabers.pull.core.api.ControllerMappingFeedbackSnapshot.empty (),
             MasterSnapshot.empty (),
-            ProjectSnapshot.empty ());
+            ProjectSnapshot.empty (),
+            de.mossgrabers.pull.core.api.AutomationSnapshot.empty (),
+            de.mossgrabers.pull.core.api.EncoderConfigurationSnapshot.empty (),
+            new de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot (12, "main", 0, tracks.stream ().map (track -> new de.mossgrabers.pull.core.api.CurrentTrackSnapshot (track, false, 0, 0)).toList (), secondSelected ? "track-8" : "track-7", false, 1, false));
     }
 
 
@@ -3354,7 +3388,7 @@ class PullControllerCoreTest
             new ParameterBridgeSnapshot (Map.of (ParameterSlot.projectRemote (0), parameter), Map.of (), java.util.Set.of ()),
             base.controllerMappingFeedback (),
             base.master (),
-            base.project (), new de.mossgrabers.pull.core.api.AutomationSnapshot ("project-a", false, true));
+            base.project (), new de.mossgrabers.pull.core.api.AutomationSnapshot ("project-a", false, true), base.encoderConfiguration (), base.currentTrackBank ());
     }
 
 
@@ -3372,7 +3406,7 @@ class PullControllerCoreTest
             base.parameters (),
             base.controllerMappingFeedback (),
             base.master (),
-            base.project ());
+            base.project (), base.automation (), base.encoderConfiguration (), base.currentTrackBank ());
     }
 
 

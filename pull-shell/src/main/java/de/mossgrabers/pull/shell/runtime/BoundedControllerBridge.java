@@ -14,6 +14,7 @@ import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect;
 import de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect;
+import de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect;
 import de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect;
 import de.mossgrabers.framework.daw.ITransport;
 import de.mossgrabers.framework.daw.data.IDrumDevice;
@@ -655,6 +656,8 @@ final class BoundedControllerBridge implements ControllerBridge
             return this.currentTrackBank.prepare (action);
         if (effect instanceof final SetCurrentTrackBooleanEffect action)
             return this.currentTrackBank.prepare (action);
+        if (effect instanceof final SetCurrentTrackMonitorEffect action)
+            return this.currentTrackBank.prepare (action);
         if (effect instanceof final NavigateTrackParentEffect action)
             return this.currentTrackBank.prepare (action);
         if (effect instanceof final de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect action)
@@ -862,6 +865,8 @@ final class BoundedControllerBridge implements ControllerBridge
             this.currentTrackBank.apply (trackAction);
         else if (action instanceof final CurrentTrackBankHost.PreparedBoolean trackBoolean)
             this.currentTrackBank.apply (trackBoolean);
+        else if (action instanceof final CurrentTrackBankHost.PreparedMonitor trackMonitor)
+            this.currentTrackBank.apply (trackMonitor);
         else if (action instanceof final CurrentTrackBankHost.PreparedParent parent)
             this.currentTrackBank.apply (parent);
         else if (action instanceof final CurrentTrackBankHost.PreparedNavigation navigation)
