@@ -16,7 +16,6 @@ import de.mossgrabers.framework.controller.hardware.IHwButton;
 import de.mossgrabers.framework.controller.hardware.IHwContinuousControl;
 import de.mossgrabers.framework.controller.hardware.IHwFader;
 import de.mossgrabers.framework.controller.hardware.IHwLight;
-import de.mossgrabers.framework.controller.hardware.IHwPianoKeyboard;
 import de.mossgrabers.framework.controller.hardware.IHwRelativeKnob;
 import de.mossgrabers.framework.controller.hardware.IHwSurfaceFactory;
 import de.mossgrabers.framework.controller.valuechanger.ISensitivityCallback;
@@ -29,11 +28,9 @@ import de.mossgrabers.framework.featuregroup.ViewManager;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 
 
 /**
@@ -278,24 +275,6 @@ public interface IControlSurface<C extends Configuration>
 
 
     /**
-     * Add a piano keyboard.
-     *
-     * @param numKeys The number of the keys, e.g. 25 or 88
-     * @param input The MIDI input to bind to
-     * @param addWheels If true pitchbend and modulation wheels (CC 1) are added
-     */
-    void addPianoKeyboard (int numKeys, IMidiInput input, boolean addWheels);
-
-
-    /**
-     * Get the piano keyboard, if added.
-     *
-     * @return The piano keyboard or null if not added
-     */
-    IHwPianoKeyboard getPianoKeyboard ();
-
-
-    /**
      * Creates a button for the surface.
      *
      * @param buttonID The ID of the button for looking it up
@@ -337,17 +316,6 @@ public interface IControlSurface<C extends Configuration>
      * @return The lights
      */
     Collection<IHwLight> getLights ();
-
-
-    /**
-     * Create a proxy to a hardware light.
-     *
-     * @param outputID The ID of the light, may be null
-     * @param supplier Callback for getting the color of the light
-     * @param sendValueConsumer Callback for sending the state to the controller device
-     * @return The created light
-     */
-    IHwLight createLight (OutputID outputID, Supplier<ColorEx> supplier, Consumer<ColorEx> sendValueConsumer);
 
 
     /**
