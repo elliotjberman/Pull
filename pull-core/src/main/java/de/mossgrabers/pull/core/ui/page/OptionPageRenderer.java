@@ -7,7 +7,6 @@ import de.mossgrabers.pull.core.api.output.ControllerDisplayScene;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.ui.component.TextList;
 import java.util.List;
-import java.util.stream.IntStream;
 import static de.mossgrabers.pull.core.ui.PageStyle.WHITE;
 
 /** Core-owned formatting and layout projection of the subscribed option-page observation. */
@@ -27,8 +26,6 @@ public final class OptionPageRenderer
         {
             case final OptionPageState.Empty ignored -> OptionPageLayout.scene (OptionPageLayout.background ());
             case final OptionPageState.FixedLength value -> FixedLengthPageRenderer.render (new FixedLengthPagePresentation (LENGTHS, value.selected ()));
-            case final OptionPageState.Scales value -> ScalesPageRenderer.render (new ScalesPagePresentation (value.names (), value.selectedScale (), value.roots (), value.selectedRoot (), value.chromatic (), value.range ()));
-            case final OptionPageState.ScaleLayout value -> ScaleLayoutPageRenderer.render (new ScaleLayoutPagePresentation (IntStream.range (0, value.names ().size ()).filter (index -> index % 2 == 0).mapToObj (index -> value.names ().get (index).replace (" ^", "")).toList (), value.selected () / 2, value.selected () % 2 != 0));
             case final OptionPageState.AddTrack value -> addTrack (value);
             case final OptionPageState.Browser value -> browser (value);
             case final OptionPageState.NoteRepeat value -> repeat (value);

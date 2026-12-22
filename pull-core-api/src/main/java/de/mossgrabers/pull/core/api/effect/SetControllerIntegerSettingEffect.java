@@ -7,7 +7,7 @@ import java.util.Objects;
 /** Absolute write to one bounded integer controller preference. */
 public record SetControllerIntegerSettingEffect (Setting setting, int value) implements CoreEffect
 {
-    public enum Setting { MIX_SEND_OFFSET, ACCENT_VELOCITY, DISPLAY_BRIGHTNESS, LED_BRIGHTNESS, PAD_SENSITIVITY, PAD_GAIN, PAD_DYNAMICS, RIBBON_FUNCTION, RIBBON_CC, RIBBON_NOTE_REPEAT }
+    public enum Setting { MIX_SEND_OFFSET, ACCENT_VELOCITY, DISPLAY_BRIGHTNESS, LED_BRIGHTNESS, PAD_SENSITIVITY, PAD_GAIN, PAD_DYNAMICS, RIBBON_FUNCTION, RIBBON_CC, RIBBON_NOTE_REPEAT, SCALE, SCALE_ROOT, SCALE_LAYOUT }
     public SetControllerIntegerSettingEffect
     {
         setting = Objects.requireNonNull (setting, "setting");
@@ -19,6 +19,8 @@ public record SetControllerIntegerSettingEffect (Setting setting, int value) imp
             case RIBBON_FUNCTION -> { if (value < 0 || value > 5) throw new IllegalArgumentException ("ribbon function must be between zero and five"); }
             case RIBBON_CC -> { if (value < 0 || value > 127) throw new IllegalArgumentException ("ribbon CC must be between zero and 127"); }
             case RIBBON_NOTE_REPEAT -> { if (value < 0 || value > 2) throw new IllegalArgumentException ("ribbon repeat must be between zero and two"); }
+            case SCALE -> { if (value < 0 || value > 127) throw new IllegalArgumentException ("scale must be between zero and 127"); }
+            case SCALE_ROOT, SCALE_LAYOUT -> { if (value < 0 || value > 11) throw new IllegalArgumentException ("scale root and layout must be between zero and eleven"); }
             case PAD_SENSITIVITY, PAD_GAIN, PAD_DYNAMICS -> { if (value < 0 || value > 10) throw new IllegalArgumentException ("pad preference must be between zero and ten"); }
         }
     }

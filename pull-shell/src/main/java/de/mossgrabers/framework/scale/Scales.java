@@ -9,8 +9,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import de.mossgrabers.framework.configuration.Configuration;
-import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.scale.ScaleGrid.Orientation;
 
 
@@ -121,37 +119,33 @@ public class Scales
 
     private final Map<Scale, ScaleGrid> scaleGrids               = new EnumMap<> (Scale.class);
     private final Map<Scale, ChordGrid> chordGrids               = new EnumMap<> (Scale.class);
-    private final IValueChanger         valueChanger;
 
 
     /**
      * Constructor.
      *
-     * @param valueChanger A value changer
      * @param startNote The first MIDI note of the pad grid
      * @param endNote The last MIDI note of the pad grid
      * @param numColumns The number of columns of the pad grid
      * @param numRows The number of rows of the pad grid
      */
-    public Scales (final IValueChanger valueChanger, final int startNote, final int endNote, final int numColumns, final int numRows)
+    public Scales (final int startNote, final int endNote, final int numColumns, final int numRows)
     {
-        this (valueChanger, startNote, endNote, numColumns, numRows, 0);
+        this (startNote, endNote, numColumns, numRows, 0);
     }
 
 
     /**
      * Constructor.
      *
-     * @param valueChanger A value changer
      * @param startNote The first MIDI note of the pad grid
      * @param endNote The last MIDI note of the pad grid
      * @param numColumns The number of columns of the pad grid
      * @param numRows The number of rows of the pad grid
      * @param defaultOctave The fault octave
      */
-    public Scales (final IValueChanger valueChanger, final int startNote, final int endNote, final int numColumns, final int numRows, final int defaultOctave)
+    public Scales (final int startNote, final int endNote, final int numColumns, final int numRows, final int defaultOctave)
     {
-        this.valueChanger = valueChanger;
         this.startNote = startNote;
         this.endNote = endNote; // last note + 1
         this.numColumns = numColumns;
@@ -200,39 +194,6 @@ public class Scales
 
 
     /**
-     * Change the scale value.
-     *
-     * @param control The control value
-     */
-    public void changeScale (final int control)
-    {
-        final Scale [] values = Scale.values ();
-        final int index = this.valueChanger.changeValue (control, this.selectedScale.ordinal (), -100, values.length);
-        this.selectedScale = values[index];
-    }
-
-
-    /**
-     * Select the previous scale.
-     */
-    public void prevScale ()
-    {
-        final Scale [] values = Scale.values ();
-        this.selectedScale = values[Math.max (0, this.selectedScale.ordinal () - 1)];
-    }
-
-
-    /**
-     * Select the next scale.
-     */
-    public void nextScale ()
-    {
-        final Scale [] values = Scale.values ();
-        this.selectedScale = values[Math.min (values.length - 1, this.selectedScale.ordinal () + 1)];
-    }
-
-
-    /**
      * Get the base note offset to use for the current scale.
      *
      * @return The index of the offset
@@ -251,17 +212,6 @@ public class Scales
     public int getScaleOffsetIndex ()
     {
         return this.scaleOffset;
-    }
-
-
-    /**
-     * Set the base note (offset) to use for the current scale.
-     *
-     * @param scaleOffsetIndex The index of the offset
-     */
-    public void setScaleOffsetByIndex (final int scaleOffsetIndex)
-    {
-        this.scaleOffset = Math.max (0, Math.min (scaleOffsetIndex, Scales.OFFSETS.length - 1));
     }
 
 
@@ -351,15 +301,6 @@ public class Scales
     public void setChromatic (final boolean enable)
     {
         this.chromaticOn = enable;
-    }
-
-
-    /**
-     * Toggle the chromatic setting.
-     */
-    public void toggleChromatic ()
-    {
-        this.chromaticOn = !this.chromaticOn;
     }
 
 
@@ -985,31 +926,6 @@ public class Scales
     public int getEndNote ()
     {
         return this.endNote;
-    }
-
-
-    /**
-     * Update the configuration properties from this scale settings if they are different.
-     *
-     * @param configuration The configuration to which to write the changed properties
-     */
-    public void updateScaleProperties (final Configuration configuration)
-    {
-        final String name = this.getScale ().getName ();
-        if (!configuration.getScale ().equals (name))
-            configuration.setScale (name);
-
-        final String scaleBase = Scales.BASES.get (this.getScaleOffsetIndex ());
-        if (!configuration.getScaleBase ().equals (scaleBase))
-            configuration.setScaleBase (scaleBase);
-
-        final boolean isChromatic = this.isChromatic ();
-        if (configuration.isScaleInKey () == isChromatic)
-            configuration.setScaleInKey (!isChromatic);
-
-        final String scaleLayoutName = this.getScaleLayout ().getName ();
-        if (!configuration.getScaleLayout ().equals (scaleLayoutName))
-            configuration.setScaleLayout (scaleLayoutName);
     }
 
 

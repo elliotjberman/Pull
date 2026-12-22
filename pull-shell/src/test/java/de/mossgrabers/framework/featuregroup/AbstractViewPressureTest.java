@@ -101,7 +101,7 @@ class AbstractViewPressureTest
                     }
                 });
             final IValueChanger valueChanger = proxy (IValueChanger.class, (proxy, method, arguments) -> defaultValue (method.getReturnType ()));
-            final Scales scales = new Scales (valueChanger, 36, 100, 8, 8);
+            final Scales scales = new Scales (36, 100, 8, 8);
             final IModel model = proxy (IModel.class, (proxy, method, arguments) -> {
                 if ("getScales".equals (method.getName ()))
                     return scales;

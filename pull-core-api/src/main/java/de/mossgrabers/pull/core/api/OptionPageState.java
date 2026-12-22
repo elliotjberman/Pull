@@ -10,14 +10,6 @@ public sealed interface OptionPageState extends ControllerPageDisplayState
     record Empty () implements OptionPageState { }
     static OptionPageState empty () { return new Empty (); }
 
-    record Scales (List<String> names, int selectedScale, List<String> roots, int selectedRoot, boolean chromatic, String range) implements OptionPageState
-    {
-        public Scales { names = bounded (names, 128); roots = bounded (roots, 12); }
-    }
-    record ScaleLayout (List<String> names, int selected) implements OptionPageState
-    {
-        public ScaleLayout { names = bounded (names, 12); }
-    }
     record FixedLength (int selected) implements OptionPageState { }
     record AddTrack (String mode, List<String> shortcuts) implements OptionPageState
     {

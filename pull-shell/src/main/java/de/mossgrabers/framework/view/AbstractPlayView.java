@@ -256,11 +256,4 @@ public abstract class AbstractPlayView<S extends IControlSurface<C>, C extends C
         maxVelocity[0] = 0;
         this.surface.setVelocityTranslationTable (config.isAccentActive () ? maxVelocity : this.defaultVelocity);
     }
-
-
-    protected void updateScale ()
-    {
-        this.updateNoteMapping ();
-        this.scales.updateScaleProperties (this.surface.getConfiguration ());
-    }
 }

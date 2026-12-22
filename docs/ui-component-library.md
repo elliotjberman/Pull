@@ -143,10 +143,10 @@ See [ARCH](../ARCH.md) for the current ownership and activation contract.
 
 The [UI/editing handoff](migrations/ui-and-editing-handoff.md) tracks remaining actions/providers/lights
 and the explicit piano-roll deferral. Info, Setup and Ribbon settings already own their complete
-core control slices. Info's subscribed hardware tuple is described in
+core control slices, as does Scales. Info's subscribed hardware tuple is described in
 [ControllerHardwareSnapshot](../pull-core-api/src/main/java/de/mossgrabers/pull/core/api/ControllerHardwareSnapshot.java);
 it does not guarantee physical connection or recover values discarded by the existing parser.
-Remaining physical Ribbon behavior is frozen. Ordinary Scales/Layout, Repeat and Fixed Length
+Remaining physical Ribbon behavior is frozen. Ordinary Repeat and Fixed Length
 displays now use the library while their controls remain frozen. Fixed Length action migration
 still depends on Session create/launch/overdub behavior. Rendering a page does not supply those
 effects or prove its targets.

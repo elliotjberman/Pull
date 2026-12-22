@@ -4,10 +4,12 @@
 package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.view.ControllerView;
+import de.mossgrabers.pull.core.view.SurfaceArea;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 
 /**
@@ -44,7 +46,8 @@ public final class ControllerLevelViews
             new TrackMixControlView (navigation),
             new MasterButtonView (pages),
             new AccentControlView (pages),
-            new SetupControlView (navigation),
+            new PageButtonView (SurfaceArea.SETUP_BUTTON, "SETUP", Set.of ("SETUP", "INFO"), navigation),
+            new PageButtonView (SurfaceArea.SCALES_BUTTON, "SCALES", Set.of ("SCALES"), navigation),
             new UserControlView (navigation),
             new SelectedTrackMuteSoloView (selectedTrackToggles));
     }

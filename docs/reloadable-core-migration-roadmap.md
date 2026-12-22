@@ -15,7 +15,8 @@ for each complete behavior slice.
 - [ ] Browser filtering/results/audition/operations; navigation lifecycle is already core-owned.
 - [ ] Crossfade and Layer Details actions, including exact targets and return.
 - [ ] Layer and Clip Color pad drawing and selection together; deferred under the [handoff TODO](migrations/ui-and-editing-handoff.md).
-- [ ] Scales/Layout, Repeat, Fixed Length, remaining physical Ribbon behavior and remaining musical layouts.
+- [x] Scales button and page, including the pad layouts shown while Shift is held.
+- [ ] Repeat, Fixed Length, remaining physical Ribbon behavior and remaining musical layouts.
 - [ ] Clip/note/sequencer editing and scene/clip-length workflows, including Chords/Piano/Program
       Change, Raindrops and alternate drum layouts.
 - [ ] Specialized piano-roll rendering, explicitly deferred in the [handoff](migrations/ui-and-editing-handoff.md).
