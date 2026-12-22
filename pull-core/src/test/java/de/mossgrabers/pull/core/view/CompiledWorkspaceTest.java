@@ -105,7 +105,7 @@ class CompiledWorkspaceTest
         };
         final CompiledWorkspace workspace = CompiledWorkspace.compile ("invalid-light", List.of (invalid));
 
-        final IllegalStateException failure = assertThrows (IllegalStateException.class, () -> workspace.start (snapshot ()));
+        final IllegalStateException failure = assertThrows (IllegalStateException.class, () -> start (workspace));
         assertTrue (failure.getMessage ().contains ("outside its output claims"));
     }
 
@@ -122,7 +122,7 @@ class CompiledWorkspaceTest
         final ControllerView lowerView = lightView ("lower", SurfaceArea.GRID_LOWER, () -> new ViewOutput (Map.of (lowerPad, base), Map.of ()).withLightBlinks (Map.of (lowerPad, blink)));
         final CompiledWorkspace workspace = CompiledWorkspace.compile ("lights", List.of (upperView, lowerView));
 
-        assertEquals (Map.of (upperPad, blink, lowerPad, blink), workspace.start (snapshot ()).desiredOutput ().lightBlinks ());
+        assertEquals (Map.of (upperPad, blink, lowerPad, blink), start (workspace).desiredOutput ().lightBlinks ());
         upper.set (new ViewOutput (Map.of (upperPad, base), Map.of ()));
         final var output = workspace.render (snapshot (), List.of ()).desiredOutput ();
         assertEquals (Map.of (upperPad, base, lowerPad, base), output.lights ());
@@ -140,8 +140,8 @@ class CompiledWorkspaceTest
         assertThrows (IllegalArgumentException.class, () -> ViewOutput.empty ().withLightBlinks (Map.of (pad, blink)));
         final ControllerView unsupported = lightView ("unsupported", SurfaceArea.PLAY_BUTTON, () -> new ViewOutput (Map.of (play, base), Map.of ()).withLightBlinks (Map.of (play, blink)));
         final ControllerView unclaimed = lightView ("unclaimed", SurfaceArea.GRID_UPPER, () -> new ViewOutput (Map.of (pad, base), Map.of ()).withLightBlinks (Map.of (pad, blink)));
-        assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("unsupported", List.of (unsupported)).start (snapshot ()));
-        assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("unclaimed", List.of (unclaimed)).start (snapshot ()));
+        assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("unsupported", List.of (unsupported))));
+        assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("unclaimed", List.of (unclaimed))));
     }
 
 
@@ -161,7 +161,7 @@ class CompiledWorkspaceTest
         final TestView first = view ("first", claim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT));
         final TestView second = view ("second", claim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT));
 
-        final CoreResult result = CompiledWorkspace.compile ("observers", List.of (first, second)).start (snapshot ());
+        final CoreResult result = start (CompiledWorkspace.compile ("observers", List.of (first, second)));
 
         assertEquals (1, result.desiredInputRoutes ().routes ().size ());
         assertEquals (
@@ -175,7 +175,7 @@ class CompiledWorkspaceTest
     {
         final TestView view = view ("grid", claim (SurfaceArea.DRUM_PLAY_PADS, SurfaceClaim.Kind.OBSERVE_INPUT));
 
-        final CoreResult result = CompiledWorkspace.compile ("grid inputs", List.of (view)).start (snapshot ());
+        final CoreResult result = start (CompiledWorkspace.compile ("grid inputs", List.of (view)));
         final var firstPad = PushControlIds.pad (1);
 
         assertEquals (32, result.desiredInputRoutes ().routes ().size ());
@@ -196,8 +196,8 @@ class CompiledWorkspaceTest
             Set.of (claim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)),
             Set.of (BridgeSubscription.TRANSPORT));
 
-        final CoreResult forward = CompiledWorkspace.compile ("ordered", List.of (record, shift)).start (snapshot ());
-        final CoreResult reversed = CompiledWorkspace.compile ("ordered", List.of (shift, record)).start (snapshot ());
+        final CoreResult forward = start (CompiledWorkspace.compile ("ordered", List.of (record, shift)));
+        final CoreResult reversed = start (CompiledWorkspace.compile ("ordered", List.of (shift, record)));
 
         assertEquals (forward, reversed);
     }
@@ -254,8 +254,8 @@ class CompiledWorkspaceTest
         };
 
         final CompiledWorkspace workspace = CompiledWorkspace.compile ("fixed", List.of (view));
-        workspace.start (snapshot ());
-        workspace.profiles ();
+        start (workspace);
+        workspace.render (snapshot (), List.of ());
 
         assertEquals (1, profileCalls.get ());
     }
@@ -267,7 +267,7 @@ class CompiledWorkspaceTest
         final SessionView session = SessionView.upper (true);
         final CompiledWorkspace workspace = CompiledWorkspace.compile ("session", new SessionBankShape (8, 4), List.of (session));
 
-        assertEquals (Set.of (SessionView.SCENE_LAUNCH), workspace.profiles ().get (session.id ()).enabledFacets ());
+        assertEquals (Set.of (SessionView.SCENE_LAUNCH), session.profile ().enabledFacets ());
         assertEquals (Set.of (ControllerViewFacet.SESSION_CLIP_GRID_UPPER, ControllerViewFacet.SESSION_SCENE_KEYS_UPPER), workspace.desiredControllerWorkspace ().facets ());
         assertTrue (session.claims ().contains (new SurfaceClaim (SurfaceArea.STOP_CLIP_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT)));
         assertTrue (session.claims ().contains (new SurfaceClaim (SurfaceArea.STOP_CLIP_BUTTON, SurfaceClaim.Kind.OUTPUT)));
@@ -330,7 +330,7 @@ class CompiledWorkspaceTest
             SurfaceArea.DISPLAY_BOTTOM_STRIP,
             new ControllerDisplayScene (960, 17, List.of (new DisplayCommand.Rectangle (0, 0, 960, 17, footerColor))));
 
-        final ControllerDisplayScene composed = CompiledWorkspace.compile ("display regions", List.of (upper, footer)).start (snapshot ()).desiredOutput ().display ();
+        final ControllerDisplayScene composed = start (CompiledWorkspace.compile ("display regions", List.of (upper, footer))).desiredOutput ().display ();
 
         assertEquals (960, composed.width ());
         assertEquals (160, composed.height ());
@@ -354,7 +354,7 @@ class CompiledWorkspaceTest
         final ControllerView footer = displayRegionView ("footer", SurfaceArea.DISPLAY_BOTTOM_STRIP,
             new ControllerDisplayScene (960, 17, List.of (new DisplayCommand.Line (1, 1, 959, 16, 2, color))));
 
-        final ControllerDisplayScene composed = CompiledWorkspace.compile ("line regions", List.of (upper, footer)).start (snapshot ()).desiredOutput ().display ();
+        final ControllerDisplayScene composed = start (CompiledWorkspace.compile ("line regions", List.of (upper, footer))).desiredOutput ().display ();
         final DisplayCommand.Line line = composed.commands ().stream ().filter (DisplayCommand.Line.class::isInstance).map (DisplayCommand.Line.class::cast).findFirst ().orElseThrow ();
         assertEquals (new DisplayCommand.Line (1, 144, 959, 159, 2, color), line);
         final int index = composed.commands ().indexOf (line);
@@ -376,7 +376,7 @@ class CompiledWorkspaceTest
             new DisplayCommand.Line (20, 2, 30, 16.25, 2, color)))
         {
             final ControllerView footer = displayRegionView ("footer", SurfaceArea.DISPLAY_BOTTOM_STRIP, new ControllerDisplayScene (960, 17, List.of (line)));
-            assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("overflowing line", List.of (upper, footer)).start (snapshot ()), line.toString ());
+            assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("overflowing line", List.of (upper, footer))), line.toString ());
         }
     }
 
@@ -393,8 +393,8 @@ class CompiledWorkspaceTest
             SurfaceArea.DISPLAY_BOTTOM_STRIP,
             new ControllerDisplayScene (960, 17, List.of (new DisplayCommand.Rectangle (0, 0, 961, 17, new RgbColor (4, 5, 6)))));
 
-        assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("partial", List.of (partial)).start (snapshot ()));
-        assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("overflow", List.of (partial, overflow)).start (snapshot ()));
+        assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("partial", List.of (partial))));
+        assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("overflow", List.of (partial, overflow))));
     }
 
 
@@ -427,7 +427,7 @@ class CompiledWorkspaceTest
             }
         };
 
-        assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("parasitic display", List.of (parasitic)).start (snapshot ()));
+        assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("parasitic display", List.of (parasitic))));
     }
 
 
@@ -436,7 +436,7 @@ class CompiledWorkspaceTest
     {
         final ControlId left = PushControlIds.button ("PAGE_LEFT");
         final ControlId right = PushControlIds.button ("PAGE_RIGHT");
-        final CompiledWorkspace workspace = CompiledWorkspace.compile ("actions", List.of (new ActionView (Set.of (left, right))));
+        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("actions", List.of (new ActionView (Set.of (left, right)))));
         final CoreResult result = workspace.start (snapshot ());
 
         assertEquals (2, result.desiredControllerActions ().bindings ().size ());
@@ -485,7 +485,7 @@ class CompiledWorkspaceTest
                     Set.of (ControllerStateScope.SESSION_PLAYBACK)));
             }
         };
-        final CompiledWorkspace workspace = CompiledWorkspace.compile ("misdeclared action", List.of (misdeclared));
+        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("misdeclared action", List.of (misdeclared)));
         workspace.start (snapshot ());
 
         assertThrows (IllegalStateException.class, () -> workspace.resolveAction (
@@ -564,8 +564,8 @@ class CompiledWorkspaceTest
             mappingView ("first", SurfaceArea.DRUM_CONTROL_PADS, first),
             mappingView ("same semantic", SurfaceArea.DRUM_RATE_PADS, new ControllerMappingBinding (secondPhysical, firstSemantic))));
 
-        assertThrows (IllegalArgumentException.class, () -> physicalCollision.start (snapshot ()));
-        assertThrows (IllegalStateException.class, () -> semanticCollision.start (snapshot ()));
+        assertThrows (IllegalArgumentException.class, () -> start (physicalCollision));
+        assertThrows (IllegalStateException.class, () -> start (semanticCollision));
     }
 
 
@@ -575,9 +575,9 @@ class CompiledWorkspaceTest
         final ControllerMappingBinding first = new ControllerMappingBinding (CoreControls.DRUM_CONTROL_PADS.getFirst (), new ControllerMappingId ("semantic.first"));
         final ControllerMappingBinding second = new ControllerMappingBinding (CoreControls.DRUM_RATES.getFirst (), new ControllerMappingId ("semantic.second"));
 
-        final CoreResult result = CompiledWorkspace.compile ("virtual mappings", List.of (
+        final CoreResult result = start (CompiledWorkspace.compile ("virtual mappings", List.of (
             mappingView ("first", SurfaceArea.DRUM_CONTROL_PADS, first),
-            mappingView ("second", SurfaceArea.DRUM_RATE_PADS, second))).start (snapshot ());
+            mappingView ("second", SurfaceArea.DRUM_RATE_PADS, second))));
 
         assertEquals (Set.of (first, second), result.desiredOutput ().controllerMappings ().bindings ());
     }
@@ -600,7 +600,7 @@ class CompiledWorkspaceTest
             binding);
         final CompiledWorkspace workspace = CompiledWorkspace.compile ("parasitic mapping", List.of (owner, parasitic));
 
-        assertThrows (IllegalStateException.class, () -> workspace.start (snapshot ()));
+        assertThrows (IllegalStateException.class, () -> start (workspace));
     }
 
 
@@ -618,7 +618,7 @@ class CompiledWorkspaceTest
         final ControllerView unrelatedSubscriber = new TestView ("unrelated subscriber", Set.of (), Set.of (BridgeSubscription.CONTROLLER_MAPPING_FEEDBACK));
         final CompiledWorkspace workspace = CompiledWorkspace.compile ("unsubscribed mapping", List.of (mapping, unrelatedSubscriber));
 
-        assertThrows (IllegalStateException.class, () -> workspace.start (snapshot ()));
+        assertThrows (IllegalStateException.class, () -> start (workspace));
     }
 
 
@@ -627,8 +627,8 @@ class CompiledWorkspaceTest
     {
         final CompiledWorkspace workspace = CompiledWorkspace.compile ("macros", List.of (new ProjectMacroControlsView ()));
 
-        assertEquals (ParameterSlot.projectRemote (0), workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB1")));
-        assertEquals (ParameterSlot.projectRemote (7), workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB8")));
+        assertEquals (ParameterSlot.projectRemote (0), workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB1"), parameterSnapshot ()));
+        assertEquals (null, workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB8"), parameterSnapshot ()), "Bitwig reports no eighth macro");
     }
 
 
@@ -651,10 +651,14 @@ class CompiledWorkspaceTest
         bindings.set (Map.of ());
         assertEquals (null, workspace.parameterSlotOrNull (declared, snapshot ()));
         bindings.set (Map.of (undeclared, ParameterSlot.selectedTrackSend (0)));
-        assertThrows (IllegalStateException.class, () -> workspace.start (snapshot ()));
+        assertThrows (IllegalStateException.class, () -> start (workspace));
         bindings.set (Map.of (declared, ParameterSlot.projectRemote (0)));
         assertThrows (IllegalStateException.class, () -> workspace.parameterSlotOrNull (declared, snapshot ()));
     }
+
+
+    /** Activate through the production input router. */
+    private static CoreResult start (final CompiledWorkspace workspace) { return new RoutedWorkspace (workspace).start (snapshot ()); }
 
 
     private static TestView view (final String id, final SurfaceClaim claim)

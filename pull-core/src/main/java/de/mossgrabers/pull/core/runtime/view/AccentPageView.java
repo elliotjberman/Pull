@@ -11,42 +11,32 @@ import de.mossgrabers.pull.core.view.*;
 import java.util.*;
 import java.util.stream.IntStream;
 
-/** Complete fixed-velocity page, including inherited current-track selection. */
+/** Fixed-velocity page above the shared track footer. */
 public final class AccentPageView implements ControllerView
 {
     private static final List<ControlId> KNOBS = IntStream.rangeClosed (1, 8).mapToObj (i -> PushControlIds.continuous ("KNOB" + i)).toList ();
     private static final ViewProfile PROFILE = ViewProfile.fixed ("full-page", Set.of (
         new SurfaceClaim (SurfaceArea.ENCODERS, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
         new SurfaceClaim (SurfaceArea.SOFT_KEYS_UPPER, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
-        new SurfaceClaim (SurfaceArea.SOFT_KEYS_LOWER, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
         new SurfaceClaim (SurfaceArea.SOFT_KEYS_UPPER, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.SOFT_KEYS_LOWER, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.DISPLAY_BOTTOM_STRIP, SurfaceClaim.Kind.OUTPUT)), Set.of ());
-    private final CurrentTrackRowSelection rows;
+        new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT)), Set.of ());
     private final Set<ControlId> touched = new HashSet<> ();
     private final ControllerIntegerSetting velocity;
 
-    public AccentPageView (final SessionStopGesture stopGesture, final PageNavigation pages)
+    public AccentPageView (final PageNavigation pages)
     {
-        this.rows = new CurrentTrackRowSelection (stopGesture, pages);
         this.velocity = new ControllerIntegerSetting (SetControllerIntegerSettingEffect.Setting.ACCENT_VELOCITY, pages);
     }
 
     @Override public String id () { return "accent-page"; }
     @Override public ViewProfile profile () { return PROFILE; }
-    @Override public Set<ControllerActionBinding> actionBindings () { return CurrentTrackRowSelection.actionBindings (); }
-    @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.CONTROLLER_LAYOUT, BridgeSubscription.CONTROLLER_SETTINGS, BridgeSubscription.ENCODER_CONFIGURATION, BridgeSubscription.CURRENT_TRACK_BANK); }
+    @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.CONTROLLER_SETTINGS, BridgeSubscription.ENCODER_CONFIGURATION); }
     @Override public CoreExecutionRequirements executionRequirements () { return new CoreExecutionRequirements (this.velocity.pending ()); }
-    @Override public void start (final ControllerSnapshot snapshot) { this.deactivate (); this.reconcile (snapshot); }
-    @Override public void reconcile (final ControllerSnapshot snapshot) { this.rows.reconcile (snapshot); }
-    @Override public void deactivate () { this.rows.deactivate (); this.touched.clear (); this.velocity.clear (); }
+    @Override public void deactivate () { this.touched.clear (); this.velocity.clear (); }
 
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
-        if (kind == InputKind.BUTTON && CurrentTrackRowSelection.accepts (control))
-            return this.rows.inputTarget (control, snapshot);
         if (KNOBS.contains (control) && (!snapshot.bridge ().controllerSettings ().available () || !snapshot.bridge ().encoderConfiguration ().available ()))
             return null;
         return ControllerView.super.inputTarget (control, kind, snapshot);
@@ -55,15 +45,8 @@ public final class AccentPageView implements ControllerView
     @Override
     public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget target, final ControllerSnapshot snapshot)
     {
-        if (kind == InputKind.BUTTON) this.rows.cancel (control);
         this.touched.remove (control);
         return List.of ();
-    }
-
-    @Override
-    public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
-    {
-        return this.rows.resolveAction (binding, input, snapshot);
     }
 
     @Override
@@ -73,7 +56,6 @@ public final class AccentPageView implements ControllerView
         final List<CoreEffect> effects = new ArrayList<> ();
         if (settings.available ()) effects.addAll (this.velocity.observe (snapshot, settings.accentVelocity ()));
         else this.velocity.clear ();
-        effects.addAll (this.rows.handle (event, snapshot));
         if (!(event instanceof final ControllerInputEvent input)) return List.copyOf (effects);
         if (KNOBS.contains (input.controlId ()))
         {

@@ -9,6 +9,7 @@ import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.runtime.PullCoreProvider;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
+import de.mossgrabers.pull.core.view.RoutedWorkspace;
 import org.junit.jupiter.api.Test;
 import java.util.Collections;
 import java.util.List;
@@ -106,7 +107,7 @@ class NavigationViewTest
 
     private static final class Fixture
     {
-        private final CompiledWorkspace workspace;
+        private final RoutedWorkspace workspace;
         private long sequence;
         private long navigationGeneration = 11;
         private boolean available = true;
@@ -114,20 +115,20 @@ class NavigationViewTest
         private BankNavigationSnapshot sceneNavigation = BankNavigationSnapshot.empty ();
         private Fixture (final NavigationView.Horizontal mode)
         {
-            this.workspace = CompiledWorkspace.compile ("navigation", List.of (new NavigationView (mode)));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("navigation", List.of (new NavigationView (mode))));
             this.workspace.start (this.snapshot (false));
         }
         private Operation press (final String direction, final boolean shift)
         {
-            return assertInstanceOf (CurrentTrackNavigationEffect.class, this.edge (direction, InputPhase.BEGIN, shift).effects ().getFirst ()).operation ();
+            final var effects = this.edge (direction, InputPhase.BEGIN, shift).effects ();
+            this.edge (direction, InputPhase.END, shift);
+            return assertInstanceOf (CurrentTrackNavigationEffect.class, effects.getFirst ()).operation ();
         }
         private CoreResult edge (final String direction, final InputPhase phase, final boolean shift)
         {
             this.sequence++;
             final var input = new ControllerInputEvent (this.sequence, this.sequence, button (direction), InputKind.BUTTON, phase, phase == InputPhase.END ? 0 : 127);
-            final var snapshot = this.snapshot (shift);
-            final var action = this.workspace.resolveAction (input, snapshot);
-            return action == null ? this.workspace.handle (input, snapshot) : this.workspace.handleAction (action, snapshot);
+            return this.workspace.handle (input, this.snapshot (shift));
         }
         private ControllerSnapshot snapshot (final boolean shift)
         {

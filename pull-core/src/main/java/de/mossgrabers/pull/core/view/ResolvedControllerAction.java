@@ -4,6 +4,7 @@
 package de.mossgrabers.pull.core.view;
 
 import de.mossgrabers.pull.core.api.ControllerActionIntent;
+import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.effect.ConsumeControllerButtonEffect;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.LinkedHashSet;
 import java.util.ArrayList;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 
@@ -21,18 +23,18 @@ import java.util.function.Supplier;
 public final class ResolvedControllerAction
 {
     private final ControllerActionIntent intent;
-    private final Supplier<List<CoreEffect>> dispatch;
+    private final Function<ControllerSnapshot, List<CoreEffect>> dispatch;
     private final Supplier<List<CoreEffect>> cancellation;
     private final List<ConsumeControllerButtonEffect> immediateEffects;
 
 
-    private ResolvedControllerAction (final ControllerActionIntent intent, final Supplier<List<CoreEffect>> dispatch)
+    private ResolvedControllerAction (final ControllerActionIntent intent, final Function<ControllerSnapshot, List<CoreEffect>> dispatch)
     {
         this (intent, dispatch, List.of (), List::of);
     }
 
 
-    private ResolvedControllerAction (final ControllerActionIntent intent, final Supplier<List<CoreEffect>> dispatch, final List<ConsumeControllerButtonEffect> immediateEffects, final Supplier<List<CoreEffect>> cancellation)
+    private ResolvedControllerAction (final ControllerActionIntent intent, final Function<ControllerSnapshot, List<CoreEffect>> dispatch, final List<ConsumeControllerButtonEffect> immediateEffects, final Supplier<List<CoreEffect>> cancellation)
     {
         this.intent = Objects.requireNonNull (intent, "intent");
         this.dispatch = Objects.requireNonNull (dispatch, "dispatch");
@@ -41,8 +43,16 @@ public final class ResolvedControllerAction
     }
 
 
-    /** Create an immutable resolved action. */
+    /** Create an action whose behavior is fully captured when it is resolved. */
     public static ResolvedControllerAction of (final ControllerActionIntent intent, final Supplier<List<CoreEffect>> dispatch)
+    {
+        Objects.requireNonNull (dispatch, "dispatch");
+        return new ResolvedControllerAction (intent, latest -> dispatch.get ());
+    }
+
+
+    /** Create an action that reads the host state current when it is dispatched. */
+    public static ResolvedControllerAction ofLatest (final ControllerActionIntent intent, final Function<ControllerSnapshot, List<CoreEffect>> dispatch)
     {
         return new ResolvedControllerAction (intent, dispatch);
     }
@@ -51,7 +61,7 @@ public final class ResolvedControllerAction
     /** Create a stable-owned action whose behavior executes outside the core. */
     public static ResolvedControllerAction stable (final ControllerActionIntent intent)
     {
-        return new ResolvedControllerAction (intent, List::of);
+        return new ResolvedControllerAction (intent, latest -> List.of ());
     }
 
 
@@ -102,8 +112,8 @@ public final class ResolvedControllerAction
 
 
     /** Execute behavior captured when the action was resolved. */
-    List<CoreEffect> dispatch ()
+    List<CoreEffect> dispatch (final ControllerSnapshot latest)
     {
-        return List.copyOf (Objects.requireNonNull (this.dispatch.get (), "resolved action effects"));
+        return List.copyOf (Objects.requireNonNull (this.dispatch.apply (latest), "resolved action effects"));
     }
 }

@@ -62,9 +62,9 @@ public final class ControllerPages
         shared.add (new Page (PageId.PROJECT_MACROS, List.of (macroControls, footer), otherNavigation));
         shared.add (new Page (PageId.MASTER, List.of (new MasterControlView ()), Optional.of (otherNavigation), Set.of (ParameterSlot.MASTER_MIX_VOLUME, ParameterSlot.MASTER_MIX_PAN)));
         shared.add (new Page (PageId.FRAME, List.of (new FramePageView ()), otherNavigation));
-        shared.add (new Page (PageId.ACCENT, List.of (new AccentPageView (stopGesture, navigation)), otherNavigation));
-        shared.add (new Page (PageId.INFO, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.INFO, stopGesture, navigation)), otherNavigation));
-        shared.add (new Page (PageId.SETUP, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.SETUP, stopGesture, navigation)), otherNavigation));
+        shared.add (new Page (PageId.ACCENT, List.of (new AccentPageView (navigation), footer), otherNavigation));
+        shared.add (new Page (PageId.INFO, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.INFO, stopGesture, navigation), footer), otherNavigation));
+        shared.add (new Page (PageId.SETUP, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.SETUP, stopGesture, navigation), footer), otherNavigation));
         shared.add (new Page (PageId.RIBBON, List.of (new RibbonPageView (navigation)), otherNavigation));
         shared.add (new Page (PageId.METRONOME, controls.metronomePage (), otherNavigation));
         shared.add (new Page (PageId.AUTOMATION, controls.automationPage (), otherNavigation));

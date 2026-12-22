@@ -10,6 +10,8 @@ import de.mossgrabers.pull.core.api.ControllerActionBinding;
 import de.mossgrabers.pull.core.api.ControllerActionId;
 import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ControllerLayoutSnapshot;
+import de.mossgrabers.pull.core.api.ControllerSettingsSnapshot;
+import de.mossgrabers.pull.core.api.CursorSendBankSnapshot;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.ControllerStateScope;
 import de.mossgrabers.pull.core.api.CoreResult;
@@ -30,6 +32,7 @@ import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.event.ParameterMutationEvent;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
+import de.mossgrabers.pull.core.view.RoutedWorkspace;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.ResolvedControllerAction;
 import de.mossgrabers.pull.core.view.SurfaceArea;
@@ -63,17 +66,18 @@ class SnapbackSessionTest
     {
         final SnapbackSession session = startedSession (parameters (100, 200));
         session.handle (mutation (2, KNOB1, FIRST, 100), snapshot (parameters (90, 200), Set.of (SHIFT)), ParameterSlot.projectRemote (0));
-        final CompiledWorkspace workspace = CompiledWorkspace.compile ("mix-actions", List.of (new de.mossgrabers.pull.core.runtime.view.TrackMixControlView (new de.mossgrabers.pull.core.runtime.view.PageNavigation (de.mossgrabers.pull.core.api.ControllerPageRef.core ("track", "TRACK"), de.mossgrabers.pull.core.api.ControllerPageRef::legacy))));
-        workspace.start (snapshot (parameters (90, 200), Set.of (SHIFT)));
+        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("mix-actions", List.of (new de.mossgrabers.pull.core.runtime.view.TrackMixControlView (new de.mossgrabers.pull.core.runtime.view.PageNavigation (de.mossgrabers.pull.core.api.ControllerPageRef.core ("track", "TRACK"), de.mossgrabers.pull.core.api.ControllerPageRef::legacy)))));
+        workspace.start (mixSnapshot (Set.of (SHIFT)));
         final ControlId mix = PushControlIds.button ("TRACK");
-        final ResolvedControllerAction preference = workspace.resolveAction (button (3, mix, InputPhase.BEGIN), snapshot (parameters (90, 200), Set.of (SHIFT)));
-        assertFalse (session.handleAction (preference, snapshot (parameters (90, 200), Set.of (SHIFT))).intercepted ());
+        final ResolvedControllerAction preference = workspace.resolveAction (button (3, mix, InputPhase.BEGIN), mixSnapshot (Set.of (SHIFT)));
+        assertFalse (session.handleAction (preference, mixSnapshot (Set.of (SHIFT))).intercepted ());
         final CoreResult afterPreference = session.decorate (CoreResult.empty (), List.of ());
         assertTrue (afterPreference.desiredParameterInteraction ().acceptsMutations ());
         assertEquals (0, afterPreference.desiredParameterInteraction ().pendingActionCount ());
         assertEquals (Map.of (FIRST, 100.0), afterPreference.desiredParameterInteraction ().baselines ());
-        final ResolvedControllerAction page = workspace.resolveAction (button (4, mix, InputPhase.BEGIN), snapshot (parameters (90, 200), Set.of ()));
-        assertTrue (session.handleAction (page, snapshot (parameters (90, 200), Set.of ())).intercepted ());
+        workspace.handle (button (4, mix, InputPhase.END), mixSnapshot (Set.of ()));
+        final ResolvedControllerAction page = workspace.resolveAction (button (5, mix, InputPhase.BEGIN), mixSnapshot (Set.of ()));
+        assertTrue (session.handleAction (page, mixSnapshot (Set.of ())).intercepted ());
         assertEquals (1, session.decorate (CoreResult.empty (), List.of ()).desiredParameterInteraction ().pendingActionCount ());
     }
 
@@ -308,7 +312,7 @@ class SnapbackSessionTest
     private static ResolvedControllerAction action (final long sequence, final ControlId control)
     {
         final ControllerSnapshot snapshot = snapshot (parameters (100, 200), Set.of (SHIFT));
-        return CompiledWorkspace.compile ("test-actions", List.of (new ActionView (control))).resolveAction (button (sequence, control, InputPhase.BEGIN), snapshot);
+        return new RoutedWorkspace (CompiledWorkspace.compile ("test-actions", List.of (new ActionView (control)))).resolveAction (button (sequence, control, InputPhase.BEGIN), snapshot);
     }
 
 
@@ -352,6 +356,15 @@ class SnapbackSessionTest
             ControllerLayoutSnapshot.empty (),
             DrumContextSnapshot.empty (),
             parameters);
+        return new ControllerSnapshot (0, 0, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), pressed, Set.of ());
+    }
+
+
+    /** The Mix button only accepts input once the controller settings have been read. */
+    private static ControllerSnapshot mixSnapshot (final Set<ControlId> pressed)
+    {
+        final ControllerBridgeSnapshot e = snapshot (parameters (90, 200), pressed).bridge ();
+        final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty ()));
         return new ControllerSnapshot (0, 0, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), pressed, Set.of ());
     }
 

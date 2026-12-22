@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.util.*;
-import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AccentViewsTest
@@ -51,87 +50,6 @@ class AccentViewsTest
         f.velocity = 127;
         f.tick ();
         assertEquals (List.of (new SetControllerIntegerSettingEffect (SetControllerIntegerSettingEffect.Setting.ACCENT_VELOCITY, 1)), f.turn (knob, Long.MIN_VALUE).effects ());
-    }
-
-    @ParameterizedTest
-    @ValueSource (ints = {1, 2, 3, 4, 5, 6, 7, 8})
-    void lowerRowCapturesBeginTargetAndSelectsAfterReleaseAndDeferredAdmission (final int column)
-    {
-        final Fixture f = new Fixture (true);
-        f.pressed.addAll (Set.of (PushControlIds.button ("DELETE"), PushControlIds.button ("RECORD"), PushControlIds.button ("SELECT"), PushControlIds.button ("SHIFT"), PushControlIds.button ("STOP_CLIP")));
-        final String row = "ROW1_" + column;
-        final var action = f.resolve (row);
-        assertTrue (f.edge (row, InputPhase.LONG).effects ().isEmpty ());
-        assertTrue (f.edge (row, InputPhase.END).effects ().isEmpty ());
-        assertEquals (List.of (new CurrentTrackActionEffect (new CurrentTrackTarget (1, "main", column - 1, "track-" + (column - 1)), CurrentTrackActionEffect.Action.SELECT)), f.dispatch (action).effects ());
-        final var changed = f.resolve (row);
-        f.edge (row, InputPhase.END);
-        f.bankGeneration++;
-        assertTrue (f.dispatch (changed).effects ().isEmpty ());
-    }
-
-    @ParameterizedTest
-    @ValueSource (booleans = {false, true})
-    void rowSelectionStaysCancelledAfterItsBankReappears (final boolean deferred)
-    {
-        final Fixture f = new Fixture (true);
-        final var action = f.resolve ("ROW1_3");
-        if (!deferred) assertTrue (f.dispatch (action).effects ().isEmpty ());
-        f.bankGeneration++;
-        f.tick ();
-        f.bankGeneration--;
-        f.tick ();
-        assertTrue (f.edge ("ROW1_3", InputPhase.END).effects ().isEmpty ());
-        if (deferred) assertTrue (f.dispatch (action).effects ().isEmpty ());
-        assertTrue (f.edge ("ROW1_3", InputPhase.BEGIN).effects ().isEmpty ());
-        assertEquals (List.of (new CurrentTrackActionEffect (new CurrentTrackTarget (1, "main", 2, "track-2"), CurrentTrackActionEffect.Action.SELECT)), f.edge ("ROW1_3", InputPhase.END).effects ());
-    }
-
-    @ParameterizedTest
-    @ValueSource (booleans = {false, true})
-    void rowSelectionStaysCancelledAfterItsPageReappears (final boolean deferred)
-    {
-        final Fixture f = new Fixture (true);
-        final var action = f.resolve ("ROW1_3");
-        if (!deferred) assertTrue (f.dispatch (action).effects ().isEmpty ());
-        f.navigation.select (LegacyPageAliases.reference (PageId.FRAME));
-        f.tick ();
-        f.navigation.select (LegacyPageAliases.reference (PageId.TRACK));
-        f.tick ();
-        assertTrue (f.edge ("ROW1_3", InputPhase.END).effects ().isEmpty ());
-        if (deferred) assertTrue (f.dispatch (action).effects ().isEmpty ());
-        assertTrue (f.edge ("ROW1_3", InputPhase.BEGIN).effects ().isEmpty ());
-        assertEquals (List.of (new CurrentTrackActionEffect (new CurrentTrackTarget (1, "main", 2, "track-2"), CurrentTrackActionEffect.Action.SELECT)), f.edge ("ROW1_3", InputPhase.END).effects ());
-    }
-
-    @ParameterizedTest
-    @ValueSource (ints = {4, 8})
-    void stopChordStopsOnlyTheCapturedSessionTrackAndConsumesStopRelease (final int scenes)
-    {
-        final Fixture f = new Fixture (true, new SessionBankShape (8, scenes));
-        f.pressed.add (PushControlIds.button ("SHIFT"));
-        f.edge ("STOP_CLIP", InputPhase.BEGIN);
-        final CoreResult press = f.edge ("ROW1_3", InputPhase.BEGIN);
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_3")), new StopSessionTrackEffect (1, f.sessionShape, 2, "track-2", true)), press.effects ());
-        assertTrue (f.edge ("ROW1_3", InputPhase.LONG).effects ().isEmpty ());
-        assertTrue (f.edge ("ROW1_3", InputPhase.END).effects ().isEmpty ());
-        assertTrue (f.edge ("STOP_CLIP", InputPhase.END).effects ().isEmpty ());
-    }
-
-    @Test
-    void deferredStopDoesNotReviveAfterSessionBindingReturns ()
-    {
-        final Fixture f = new Fixture (true, new SessionBankShape (8, 8));
-        f.pressed.add (PushControlIds.button ("SHIFT"));
-        f.edge ("STOP_CLIP", InputPhase.BEGIN);
-        final var action = f.resolve ("ROW1_3");
-        f.sessionGeneration++;
-        f.tick ();
-        f.sessionGeneration--;
-        f.tick ();
-        f.edge ("ROW1_3", InputPhase.END);
-        assertTrue (f.dispatch (action).effects ().stream ().noneMatch (effect -> effect instanceof StopSessionTrackEffect || effect instanceof CurrentTrackActionEffect));
-        assertTrue (f.edge ("STOP_CLIP", InputPhase.END).effects ().isEmpty ());
     }
 
     @Test
@@ -216,26 +134,19 @@ class AccentViewsTest
     private static final class Fixture
     {
         private final PageNavigation navigation = PageNavigation.defaults ();
-        private final SessionStopGesture fullStop = new SessionStopGesture ();
         private final ControllerView view;
         private final RoutedWorkspace workspace;
-        private final SessionBankShape sessionShape;
         private final Set<ControlId> pressed = new HashSet<> ();
         private long sequence;
-        private long bankGeneration = 1;
-        private long sessionGeneration = 1;
         private boolean available = true;
         private boolean enabled;
         private int velocity = 64;
-        private Fixture (final boolean page) { this (page, SessionBankShape.empty ()); }
-        private Fixture (final boolean page, final SessionBankShape sessionShape)
+        private Fixture (final boolean page)
         {
-            this.sessionShape = sessionShape;
-            this.view = page ? new AccentPageView (this.fullStop, this.navigation) : new AccentControlView (new ControllerPageTransitions (this.navigation));
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("test", sessionShape, sessionShape.isPresent () ? List.of (this.view, scenesView (sessionShape, this.fullStop)) : List.of (this.view)));
+            this.view = page ? new AccentPageView (this.navigation) : new AccentControlView (new ControllerPageTransitions (this.navigation));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("test", page ? List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of ()), new SessionStopGesture (), this.navigation)) : List.of (this.view)));
             this.workspace.start (this.snapshot ());
         }
-        private static ControllerView scenesView (final SessionBankShape shape, final SessionStopGesture stop) { return shape.scenes () == 8 ? SessionView.full (stop) : SessionView.upper (true, stop); }
         private ControllerInputEvent input (final ControlId id, final InputKind kind, final InputPhase phase, final long value) { this.sequence++; return new ControllerInputEvent (this.sequence, this.sequence, id, kind, phase, value); }
         private ResolvedControllerAction resolve (final String button) { this.pressed.add (PushControlIds.button (button)); return this.workspace.resolveAction (this.input (PushControlIds.button (button), InputKind.BUTTON, InputPhase.BEGIN, 127), this.snapshot ()); }
         private CoreResult dispatch (final ResolvedControllerAction action) { return this.workspace.handleAction (action, this.snapshot ()); }
@@ -253,12 +164,9 @@ class AccentViewsTest
         private String displayedValue () { return ((DisplayCommand.TextBox) this.view.render (this.snapshot ()).display ().commands ().get (2)).text (); }
         private ControllerSnapshot snapshot ()
         {
-            final var tracks = IntStream.range (0, 8).mapToObj (i -> new SessionTrackSnapshot ("track-" + i, i, "Track " + i, true, i == 0, true, false, false, false, false, SessionTrackType.AUDIO, new RgbColor (255, 255, 255))).toList ();
-            final var current = new CurrentTrackBankSnapshot (this.bankGeneration, "main", 0, tracks.stream ().map (track -> new CurrentTrackSnapshot (track, false, 0, 0)).toList (), "track-0", false, 1, false);
-            final var bank = this.sessionShape.isPresent () ? new SessionBankSnapshot (this.sessionGeneration, this.sessionShape, 0, 0, tracks) : SessionBankSnapshot.empty ();
             final var settings = this.available ? new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), this.enabled, this.velocity) : ControllerSettingsSnapshot.empty ();
             final var layout = new ControllerLayoutSnapshot (1, "PLAY", "TRACK", false, false, 0, GridPressureConfiguration.OFF);
-            final var bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), SelectedTrackSnapshot.empty (), bank, layout, NoteViewSnapshot.empty (), NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty (), AutomationSnapshot.empty (), new EncoderConfigurationSnapshot (true, 1024, 10, 80, -35), current, TransportSettingsSnapshot.empty (), settings);
+            final var bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), SelectedTrackSnapshot.empty (), SessionBankSnapshot.empty (), layout, NoteViewSnapshot.empty (), NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty (), AutomationSnapshot.empty (), new EncoderConfigurationSnapshot (true, 1024, 10, 80, -35), CurrentTrackBankSnapshot.empty (), TransportSettingsSnapshot.empty (), settings);
             return new ControllerSnapshot (this.sequence, this.sequence, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());
         }
     }

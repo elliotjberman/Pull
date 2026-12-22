@@ -24,7 +24,6 @@ final class ConfigurationTabs
         {
             final ChoiceCell choice = new ChoiceCell (index == 0 ? "Info" : index == 1 ? "Setup" : "", true, index == (setupSelected ? 1 : 0));
             choice.append (commands, index * COLUMN_WIDTH, 0, CHOICE);
-            lights.put (PushControlIds.button ("ROW1_" + (index + 1)), BLACK);
             lights.put (PushControlIds.button ("ROW2_" + (index + 1)), choice.lightColor ());
         }
     }

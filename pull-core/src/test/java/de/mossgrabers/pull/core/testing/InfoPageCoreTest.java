@@ -26,7 +26,6 @@ class InfoPageCoreTest
         assertTrue (host.effects ().desiredBridgeSubscriptions ().domains ().contains (BridgeSubscription.CONTROLLER_HARDWARE));
         assertEquals (new RgbColor (255, 255, 255), light (host, "ROW2_1"));
         assertEquals (new RgbColor (30, 30, 30), light (host, "ROW2_2"));
-        for (int i = 1; i <= 8; i++) assertEquals (new RgbColor (0, 0, 0), light (host, "ROW1_" + i));
         for (int i = 3; i <= 8; i++) assertEquals (new RgbColor (0, 0, 0), light (host, "ROW2_" + i));
         host.bridge (bridge (false, 1, new ControllerHardwareSnapshot (1, 1, 2, 53, 7, -1)));
         assertTrue (text (host).containsAll (List.of ("1.2 Build 53", "7", "-1")), "signed serial is observed data, not the availability sentinel");
@@ -39,25 +38,36 @@ class InfoPageCoreTest
     }
 
     @ParameterizedTest
-    @ValueSource (strings = { "INFO", "SETUP" })
-    void everyLowerRowSelectsOnlyItsCapturedTrackOnReleaseDespiteModifiers (final String page)
+    @ValueSource (strings = { "INFO", "SETUP", "ACCENT" })
+    void trackButtonsWorkAsTheyDoOnEveryOtherPage (final String page)
     {
-        for (int index = 0; index < 8; index++)
-        {
-            final var host = configuration (false, page);
-            for (final String modifier: List.of ("SHIFT", "DELETE", "SELECT", "RECORD")) edge (host, modifier, true);
-            edge (host, "ROW1_" + (index + 1), true);
-            assertTrue (effects (host, CurrentTrackActionEffect.class).isEmpty ());
-            edge (host, "ROW1_" + (index + 1), false);
-            assertEquals (List.of (new CurrentTrackActionEffect (new CurrentTrackTarget (1, "main", index, "track-" + index), CurrentTrackActionEffect.Action.SELECT)), effects (host, CurrentTrackActionEffect.class));
-            edge (host, "ROW1_" + (index + 1), false);
-            assertEquals (1, effects (host, CurrentTrackActionEffect.class).size ());
-        }
+        final var host = configuration (false, page);
+        final var third = new CurrentTrackTarget (1, "main", 2, "track-2");
+        assertEquals (new RgbColor (100, 150, 200), light (host, "ROW1_3"));
+        assertTrue (text (host).contains ("Track 2"));
+
+        edge (host, "ROW1_3", true);
+        assertTrue (effects (host, CurrentTrackActionEffect.class).isEmpty ());
+        edge (host, "ROW1_3", false);
+        assertEquals (List.of (new CurrentTrackActionEffect (third, CurrentTrackActionEffect.Action.SELECT)), effects (host, CurrentTrackActionEffect.class));
+
+        edge (host, "RECORD", true);
+        edge (host, "ROW1_3", true);
+        edge (host, "ROW1_3", false);
+        edge (host, "RECORD", false);
+        assertEquals (List.of (new SetCurrentTrackBooleanEffect (third, SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true)), effects (host, SetCurrentTrackBooleanEffect.class));
+
+        edge (host, "SHIFT", true);
+        edge (host, "ROW1_3", true);
+        edge (host, "ROW1_3", false);
+        assertEquals (List.of (new SetCurrentTrackMonitorEffect (third, TrackMonitorMode.ON)), effects (host, SetCurrentTrackMonitorEffect.class));
+        assertEquals (1, effects (host, CurrentTrackActionEffect.class).size (), "neither chord changes the selection");
+        assertEquals (page, page (host));
     }
 
     @ParameterizedTest
     @ValueSource (strings = { "INFO", "SETUP" })
-    void leavingAndReturningToThePageOrBankCannotReviveAHeldRowOrTab (final String page)
+    void aHeldTrackSurvivesAPageChangeButNotABankChangeWhileAHeldTabSurvivesNeither (final String page)
     {
         final var host = configuration (false, page);
         edge (host, "ROW1_3", true);
@@ -73,10 +83,7 @@ class InfoPageCoreTest
         edge (host, "ROW1_3", false);
         edge (host, otherTab, false);
         assertEquals (page, page (host));
-        assertTrue (effects (host, CurrentTrackActionEffect.class).isEmpty ());
-        edge (host, "ROW1_3", true);
-        edge (host, "ROW1_3", false);
-        assertEquals (1, effects (host, CurrentTrackActionEffect.class).size (), "a fresh gesture can acquire the current target");
+        assertEquals (1, effects (host, CurrentTrackActionEffect.class).size (), "the same track buttons stay in place across pages");
         edge (host, otherTab, true);
         assertEquals (page, page (host));
         edge (host, otherTab, false);
@@ -120,7 +127,6 @@ class InfoPageCoreTest
     void knobsAreInertAndNoteStopDoesNotReplacePlainRowSelection ()
     {
         final var host = info (false);
-        edge (host, "DELETE", true);
         final int before = host.effects ().executionOrder ().size ();
         for (int index = 1; index <= 8; index++)
         {
@@ -131,8 +137,8 @@ class InfoPageCoreTest
         }
         assertEquals (before, host.effects ().executionOrder ().size ());
         edge (host, "STOP_CLIP", true);
-        edge (host, "ROW1_1", true);
-        edge (host, "ROW1_1", false);
+        edge (host, "ROW1_2", true);
+        edge (host, "ROW1_2", false);
         assertEquals (1, effects (host, CurrentTrackActionEffect.class).size ());
         assertTrue (effects (host, StopSessionTrackEffect.class).isEmpty ());
     }

@@ -81,7 +81,6 @@ public final class RoutedWorkspace
         return this.render (snapshot, effects);
     }
 
-    public ParameterSlot parameterSlotOrNull (final ControlId control) { return this.workspace.parameterSlotOrNull (control); }
     public ParameterSlot parameterSlotOrNull (final ControlId control, final ControllerSnapshot snapshot) { return this.workspace.parameterSlotOrNull (control, snapshot); }
 
     private CoreResult render (final ControllerSnapshot snapshot, final List<CoreEffect> effects)

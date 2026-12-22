@@ -4,6 +4,7 @@ package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
+import de.mossgrabers.pull.core.view.RoutedWorkspace;
 import de.mossgrabers.pull.core.view.ResolvedControllerAction;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -15,7 +16,7 @@ class BrowserPageNavigationTest
 {
     private static final ControllerSnapshot SNAPSHOT = new ControllerSnapshot (0, 0, ShellCapabilities.empty (), ClipCatalogSnapshot.empty (), Map.of (), Set.of (), Set.of ());
     private final PageNavigation pages = PageNavigation.defaults ();
-    private final CompiledWorkspace workspace = CompiledWorkspace.compile ("browser-actions", List.of ());
+    private final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("browser-actions", List.of ()));
     private final BrowserPageNavigation browser = new BrowserPageNavigation (this.pages);
     BrowserPageNavigationTest () { this.workspace.start (SNAPSHOT); }
 
