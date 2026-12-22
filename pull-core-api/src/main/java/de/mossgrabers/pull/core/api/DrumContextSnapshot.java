@@ -16,25 +16,24 @@ import java.util.Set;
  * @param targetChannelId Stable selected-track identity, or empty while unavailable
  * @param deviceId Opaque stable drum-device identity, or empty while unavailable
  * @param available True when a compatible drum target exists
- * @param modelAligned True when the rendering model and private selected target have the same ID
  * @param baseMidiNote First MIDI note in the primary window
  * @param pads Primary pads in deterministic window order, up to 64
  * @param machines Distinct observed machine windows in tree order, up to eight
  * @param searchLimited Whether a machine or structural search window overflowed
  */
-public record DrumContextSnapshot (long generation, long targetGeneration, String targetChannelId, String deviceId, boolean available, boolean modelAligned, int baseMidiNote, List<DrumPadSnapshot> pads, List<DrumMachineSnapshot> machines, boolean searchLimited)
+public record DrumContextSnapshot (long generation, long targetGeneration, String targetChannelId, String deviceId, boolean available, int baseMidiNote, List<DrumPadSnapshot> pads, List<DrumMachineSnapshot> machines, boolean searchLimited)
 {
     /** Maximum distinct machines in the selected track's composite kit. */
     public static final int MAX_MACHINES = 8;
 
     /** A single-device context, also used by consumers that do not need tree composition. */
-    public DrumContextSnapshot (final long generation, final long targetGeneration, final String targetChannelId, final String deviceId, final boolean available, final boolean modelAligned, final int baseMidiNote, final List<DrumPadSnapshot> pads)
+    public DrumContextSnapshot (final long generation, final long targetGeneration, final String targetChannelId, final String deviceId, final boolean available, final int baseMidiNote, final List<DrumPadSnapshot> pads)
     {
-        this (generation, targetGeneration, targetChannelId, deviceId, available, modelAligned, baseMidiNote, pads,
+        this (generation, targetGeneration, targetChannelId, deviceId, available, baseMidiNote, pads,
             available ? List.of (new DrumMachineSnapshot (deviceId, baseMidiNote, pads)) : List.of (), false);
     }
 
-    private static final DrumContextSnapshot EMPTY = new DrumContextSnapshot (0, 0, "", "", false, false, 0, List.of ());
+    private static final DrumContextSnapshot EMPTY = new DrumContextSnapshot (0, 0, "", "", false, 0, List.of ());
 
 
     /**

@@ -43,6 +43,7 @@ final class RetainedCursorHost implements RetainedCursorPool.Host, RetainedTrack
 {
     static final int CAPACITY = 64;
     private static final String MIX_NAMESPACE = "parameters";
+    private static final int RESUBMIT_AFTER = 64;
 
     private final TrackBank discovery;
     private final List<Track> discoveredTracks;
@@ -144,7 +145,10 @@ final class RetainedCursorHost implements RetainedCursorPool.Host, RetainedTrack
         }
         this.captureCatalog ();
         for (final Resource resource: this.resources)
+        {
+            this.navigate (resource);
             this.confirmProperties (resource);
+        }
         this.pool.refresh ();
         this.mixes.keySet ().removeIf (handle -> !this.pool.valid (handle));
         if (SelectionDebug.recording ())
@@ -174,11 +178,11 @@ final class RetainedCursorHost implements RetainedCursorPool.Host, RetainedTrack
         resource.matchingSamples = 0;
         resource.propertiesGeneration = 0;
         resource.invalidateSends ();
-        // The pool suppresses unchanged requests. Reused cursors still undergo an explicit
-        // selection transaction, even when Bitwig happens to report the same UUID already.
-        resource.track.isPinned ().set (false);
-        resource.track.selectChannel (target);
-        resource.track.isPinned ().set (true);
+        // The pool suppresses unchanged requests. Reused cursors are still moved explicitly, even
+        // when Bitwig happens to report the same UUID already.
+        resource.navigating = true;
+        resource.submitted = null;
+        this.navigate (resource);
         if (SelectionDebug.recording ())
             SelectionDebug.record ("CURSOR_REQUEST", "slot=" + handle.slot () + " target=" + handle.trackId () + " generation=" + handle.assignmentGeneration ());
         return true;
@@ -199,6 +203,7 @@ final class RetainedCursorHost implements RetainedCursorPool.Host, RetainedTrack
         if (!handle.equals (resource.handle))
             return;
         resource.handle = null;
+        resource.navigating = false;
         resource.propertiesGeneration = 0;
         this.mixes.remove (handle);
         // Keep the now-idle physical cursor pinned. Unpinning would follow unrelated selection;
@@ -289,6 +294,43 @@ final class RetainedCursorHost implements RetainedCursorPool.Host, RetainedTrack
         }
     }
 
+    /**
+     * Submits the next step that brings an assigned cursor onto its target, and never unpins it.
+     * A cursor that has been unpinned is the editor's selection: it sits on the selected track,
+     * and moving it then selects its target in Bitwig. A pinned cursor moves alone. So does one
+     * that Bitwig still has on no track, as it creates it; that one is pinned with its move,
+     * because a pin alone does not take there. A cursor shown unpinned on a track is pinned first
+     * and moved once the host shows the pin. A step the host does not answer is submitted again.
+     */
+    private void navigate (final Resource resource)
+    {
+        final Handle handle = resource.handle;
+        if (!resource.navigating || handle == null || handle.projectGeneration () != this.projectGeneration)
+            return;
+        final CursorTrack cursor = resource.track;
+        final boolean exists = cursor.exists ().get ();
+        final boolean pinned = cursor.isPinned ().get ();
+        if (resource.submitted != null && exists && pinned && handle.trackId ().equals (cursor.channelId ().get ()))
+        {
+            resource.navigating = false;
+            return;
+        }
+        final Track target = this.catalogTracks.get (handle.trackId ());
+        if (target == null || !target.exists ().get () || !handle.trackId ().equals (target.channelId ().get ()))
+            return;
+        final Step step = exists && !pinned ? Step.PIN : Step.MOVE;
+        if (step == resource.submitted && ++resource.waited < RESUBMIT_AFTER)
+            return;
+        resource.submitted = step;
+        resource.waited = 0;
+        if (step == Step.MOVE)
+            cursor.selectChannel (target);
+        if (!pinned)
+            cursor.isPinned ().set (true);
+        if (SelectionDebug.recording ())
+            SelectionDebug.record ("CURSOR_STEP", "slot=" + handle.slot () + " step=" + step + " target=" + handle.trackId () + " cursor=" + (exists ? cursor.channelId ().get () : "none") + " pinned=" + pinned);
+    }
+
     private void confirmProperties (final Resource resource)
     {
         final Handle handle = resource.handle;
@@ -348,6 +390,8 @@ final class RetainedCursorHost implements RetainedCursorPool.Host, RetainedTrack
         return value == null ? "" : value;
     }
 
+    private enum Step { MOVE, PIN }
+
     private static final class Resource
     {
         private final Profile profile;
@@ -361,6 +405,9 @@ final class RetainedCursorHost implements RetainedCursorPool.Host, RetainedTrack
         private long confirmedSendRevision;
         private int sendMatchingSamples;
         private Handle handle;
+        private boolean navigating;
+        private Step submitted;
+        private int waited;
         private long assignedAfter;
         private int matchingSamples;
         private long propertiesGeneration;

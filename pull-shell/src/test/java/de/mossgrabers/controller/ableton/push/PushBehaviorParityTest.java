@@ -114,7 +114,7 @@ class PushBehaviorParityTest
             default -> relaxedValue (method.getReturnType ());
         });
         final IModel model = proxy (IModel.class, (proxy, method, arguments) -> "getCursorTrack".equals (method.getName ()) ? cursorTrack : relaxedValue (method.getReturnType ()));
-        final PushControlSurface surface = createSurface (valueChanger, relaxedProxy (ISelectedTrackNoteTarget.class), cursorTrack);
+        final PushControlSurface surface = createSurface (valueChanger, relaxedProxy (ISelectedTrackNoteTarget.class));
         final AtomicInteger noteMappingUpdates = new AtomicInteger ();
         final IView play = proxy (IView.class, (proxy, method, arguments) -> {
             if ("updateNoteMapping".equals (method.getName ()))
@@ -145,7 +145,7 @@ class PushBehaviorParityTest
         final AtomicBoolean shiftPressed = new AtomicBoolean ();
         final IValueChanger valueChanger = new TwosComplementValueChanger (128, 1);
         final ICursorTrack cursorTrack = relaxedProxy (ICursorTrack.class);
-        final PushControlSurface surface = createSurface (valueChanger, relaxedProxy (ISelectedTrackNoteTarget.class), cursorTrack, shiftPressed::get);
+        final PushControlSurface surface = createSurface (valueChanger, relaxedProxy (ISelectedTrackNoteTarget.class), shiftPressed::get);
         surface.createButton (ButtonID.SHIFT, "Shift");
 
         final List<String> operations = new ArrayList<> ();
@@ -233,7 +233,7 @@ class PushBehaviorParityTest
             case "getProject" -> project;
             default -> relaxedValue (method.getReturnType ());
         });
-        final PushControlSurface surface = createSurface (valueChanger, relaxedProxy (ISelectedTrackNoteTarget.class), relaxedProxy (ICursorTrack.class));
+        final PushControlSurface surface = createSurface (valueChanger, relaxedProxy (ISelectedTrackNoteTarget.class));
         for (int index = 1; index <= 8; index++)
             surface.createAbsoluteKnob (de.mossgrabers.framework.controller.ContinuousID.valueOf ("KNOB" + index), "Knob " + index);
         surface.getModeManager ().register (Modes.USER, relaxedProxy (IMode.class));
@@ -265,7 +265,7 @@ class PushBehaviorParityTest
             case "getMasterTrack" -> master;
             default -> relaxedValue (method.getReturnType ());
         });
-        final var surface = createSurface (new TwosComplementValueChanger (128, 1), relaxedProxy (ISelectedTrackNoteTarget.class), relaxedProxy (ICursorTrack.class));
+        final var surface = createSurface (new TwosComplementValueChanger (128, 1), relaxedProxy (ISelectedTrackNoteTarget.class));
         final var pages = surface.getModeManager ();
         final var command = new de.mossgrabers.controller.ableton.push.command.continuous.MastertrackTouchCommand (model, surface);
         command.execute (ButtonEvent.DOWN, 127);
@@ -309,7 +309,7 @@ class PushBehaviorParityTest
             case "getColorManager" -> new PushColorManager ();
             default -> relaxedValue (method.getReturnType ());
         });
-        final PushControlSurface surface = createSurface (new TwosComplementValueChanger (128, 1), relaxedProxy (ISelectedTrackNoteTarget.class), relaxedProxy (ICursorTrack.class));
+        final PushControlSurface surface = createSurface (new TwosComplementValueChanger (128, 1), relaxedProxy (ISelectedTrackNoteTarget.class));
         final var mode = new de.mossgrabers.controller.ableton.push.mode.device.DeviceBrowserMode (surface, model);
         surface.getModeManager ().register (Modes.BROWSER, mode);
         surface.getModeManager ().apply (new de.mossgrabers.pull.core.api.DesiredControllerPageState (1, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("BROWSER"), de.mossgrabers.pull.core.api.ControllerPageRef.core ("track", "TRACK"), Optional.empty (), 0, Set.of ()));
@@ -326,18 +326,18 @@ class PushBehaviorParityTest
         assertTrue (after.items ().get (2).name ().endsWith ("full observed detail"));
         active.set (false);
         assertTrue (de.mossgrabers.pull.shell.runtime.PushOptionPageObserver.capture (surface, model) instanceof de.mossgrabers.pull.core.api.OptionPageState.Empty);
-        final PushControlSurface unsupported = createSurface (new TwosComplementValueChanger (128, 1), relaxedProxy (ISelectedTrackNoteTarget.class), relaxedProxy (ICursorTrack.class));
+        final PushControlSurface unsupported = createSurface (new TwosComplementValueChanger (128, 1), relaxedProxy (ISelectedTrackNoteTarget.class));
         assertTrue (de.mossgrabers.pull.shell.runtime.PushOptionPageObserver.capture (unsupported, model) instanceof de.mossgrabers.pull.core.api.OptionPageState.Empty);
     }
 
 
-    private static PushControlSurface createSurface (final IValueChanger valueChanger, final ISelectedTrackNoteTarget selectedTarget, final ITrack drumModelTrack)
+    private static PushControlSurface createSurface (final IValueChanger valueChanger, final ISelectedTrackNoteTarget selectedTarget)
     {
-        return createSurface (valueChanger, selectedTarget, drumModelTrack, () -> false);
+        return createSurface (valueChanger, selectedTarget, () -> false);
     }
 
 
-    private static PushControlSurface createSurface (final IValueChanger valueChanger, final ISelectedTrackNoteTarget selectedTarget, final ITrack drumModelTrack, final BooleanSupplier buttonPressed)
+    private static PushControlSurface createSurface (final IValueChanger valueChanger, final ISelectedTrackNoteTarget selectedTarget, final BooleanSupplier buttonPressed)
     {
         final IHwButton button = proxy (IHwButton.class, (proxy, method, arguments) -> "isPressed".equals (method.getName ()) ? Boolean.valueOf (buttonPressed.getAsBoolean ()) : relaxedValue (method.getReturnType ()));
         final IHwLight light = relaxedProxy (IHwLight.class);
@@ -355,7 +355,6 @@ class PushBehaviorParityTest
             relaxedProxy (IMidiOutput.class),
             relaxedProxy (IMidiInput.class),
             selectedTarget,
-            drumModelTrack,
             () -> false,
             null);
         surface.addGraphicsDisplay (relaxedProxy (IGraphicDisplay.class));

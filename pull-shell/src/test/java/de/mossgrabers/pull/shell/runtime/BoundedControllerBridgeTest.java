@@ -110,7 +110,6 @@ import static de.mossgrabers.pull.shell.testing.TestProxies.proxy;
 import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedProxy;
 import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -1075,6 +1074,73 @@ class BoundedControllerBridgeTest
 
 
     @Test
+    void drumStateAndDrumEffectsFollowTheGroupChildOnlyWhileItIsEngaged ()
+    {
+        final BridgeFixture fixture = new BridgeFixture ();
+        fixture.selected.group = true;
+        fixture.selected.children = List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true));
+        final DesiredBridgeSubscriptions wanted = new DesiredBridgeSubscriptions (Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.NOTE_VIEW, BridgeSubscription.DRUM_PADS),
+            de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (1, "track-a", "child-a"));
+
+        fixture.bridge.refresh (1, wanted, DesiredParameterBanks.empty ());
+        assertEquals (List.of ("track-a/child-a"), fixture.selected.padsRequests);
+        assertEquals (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot (1, "track-a", List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true))),
+            fixture.bridge.snapshot ().noteView ().groupChildren ());
+        assertEquals ("track-a", fixture.bridge.snapshot ().noteView ().padsTrack ().channelId (), "a requested child is not the pads track until the host shows it");
+        assertEquals ("track-a", fixture.bridge.snapshot ().drum ().targetChannelId ());
+
+        fixture.selected.pads.engage ("child-a", 5);
+        fixture.bridge.refresh (2, wanted, DesiredParameterBanks.empty ());
+        final DrumContextSnapshot drum = fixture.bridge.snapshot ().drum ();
+        assertEquals ("child-a", drum.targetChannelId ());
+        assertEquals (5, drum.targetGeneration ());
+        assertEquals ("child-a", fixture.bridge.snapshot ().noteView ().padsTrack ().channelId ());
+        assertEquals (5, fixture.bridge.snapshot ().noteView ().padsTrack ().generation ());
+        assertEquals ("track-a", fixture.bridge.snapshot ().selectedTrack ().channelId (), "selection stays on the group");
+
+        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SetDrumBankPositionEffect (drum.generation (), drum.targetChannelId (), 52, false));
+        fixture.selected.pads.disengage ();
+        fixture.bridge.apply (prepared);
+        assertEquals (List.of (), fixture.drum.scrollRequests, "an effect prepared for the child is dropped once the child is not engaged");
+        fixture.selected.pads.engage ("child-a", 5);
+        fixture.bridge.apply (prepared);
+        assertEquals (List.of (Integer.valueOf (52)), fixture.drum.scrollRequests);
+    }
+
+
+    @Test
+    void aLearnedMappingBelongsToThePadsTrackAndNotToTheGroupAroundIt ()
+    {
+        final BridgeFixture fixture = new BridgeFixture ();
+        fixture.selected.group = true;
+        final ControllerMappingContext group = fixture.mappingContext ();
+        final ControllerMappingContext child = new ControllerMappingContext (5, "child-a", group.storageRevision (), group.documentId ());
+        assertTrue (fixture.bridge.controllerMappingContextMatches (group));
+        assertFalse (fixture.bridge.controllerMappingContextMatches (child));
+
+        fixture.selected.pads.engage ("child-a", 5);
+
+        assertTrue (fixture.bridge.controllerMappingContextMatches (child));
+        assertFalse (fixture.bridge.controllerMappingContextMatches (group), "a context captured before the child was engaged is stale");
+    }
+
+
+    @Test
+    void aPadsRequestMadeUnderAnotherSelectionIsNotForwarded ()
+    {
+        final BridgeFixture fixture = new BridgeFixture ();
+        fixture.selected.group = true;
+        final Set<BridgeSubscription> domains = Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.NOTE_VIEW);
+
+        fixture.bridge.refresh (1, new DesiredBridgeSubscriptions (domains, de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (9, "track-a", "child-a")), DesiredParameterBanks.empty ());
+        fixture.bridge.refresh (2, new DesiredBridgeSubscriptions (domains, de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (1, "other-group", "child-a")), DesiredParameterBanks.empty ());
+        fixture.bridge.refresh (3, new DesiredBridgeSubscriptions (domains), DesiredParameterBanks.empty ());
+
+        assertEquals (List.of ("/"), fixture.selected.padsRequests, "each refresh asked for the selected track itself");
+    }
+
+
+    @Test
     void drumWindowMovementRechecksLiveIdentityAndDoesNotInventBankReadBack ()
     {
         final BridgeFixture fixture = new BridgeFixture ();
@@ -1593,7 +1659,7 @@ class BoundedControllerBridgeTest
                 }
                 default -> relaxedValue (method.getReturnType ());
             });
-            this.surface = createSurface (this.selected, cursorTrack, this.valueChanger, this.noteRepeat, manualRepeatActive, this.hardwareInquiry);
+            this.surface = createSurface (this.selected, () -> drumDevice.doesExist () && drumDevice.hasDrumPads (), this.valueChanger, this.noteRepeat, manualRepeatActive, this.hardwareInquiry);
             final SessionBankShape fullSession = new SessionBankShape (8, 8);
             this.surface.setSessionBankRegistry (new SessionBankRegistry (model, Set.of (fullSession, new SessionBankShape (8, 4)), fullSession));
             this.configuration = (ManualRepeatConfiguration) this.surface.getConfiguration ();
@@ -1924,6 +1990,84 @@ class BoundedControllerBridgeTest
         private boolean armed;
         private boolean noteInputRouteActive;
         private int snapshotCount;
+        private boolean group;
+        private List<de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child> children = List.of ();
+        /** Distinct consecutive pads requests, as "group/child". */
+        private final List<String> padsRequests = new ArrayList<> ();
+        private final Pads pads = new Pads ();
+
+
+        @Override
+        public ISelectedTrackNoteTarget padsTarget ()
+        {
+            return this.pads;
+        }
+
+
+        @Override
+        public List<de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child> groupChildren ()
+        {
+            return this.children;
+        }
+
+
+        @Override
+        public void aimPadsAtGroupChild (final String groupChannelId, final String childChannelId)
+        {
+            final String request = groupChannelId + "/" + childChannelId;
+            if (this.padsRequests.isEmpty () || !this.padsRequests.get (this.padsRequests.size () - 1).equals (request))
+                this.padsRequests.add (request);
+        }
+
+
+        /** The pads target: this selected target until a test engages a child, as the host would. */
+        private final class Pads extends SelectedTrackNoteTargetAdapter
+        {
+            private String childId;
+
+
+            private void engage (final String id, final long childGeneration)
+            {
+                this.childId = id;
+                this.switchTo (childGeneration, id);
+            }
+
+
+            private void disengage ()
+            {
+                this.childId = null;
+            }
+
+
+            @Override
+            public long getGeneration ()
+            {
+                return this.childId == null ? MutableSelectedTarget.this.getGeneration () : super.getGeneration ();
+            }
+
+
+            @Override
+            public String getChannelID ()
+            {
+                return this.childId == null ? MutableSelectedTarget.this.getChannelID () : super.getChannelID ();
+            }
+
+
+            @Override
+            public void submitNoteInputRoute (final boolean active)
+            {
+                MutableSelectedTarget.this.submitNoteInputRoute (active);
+            }
+
+
+            @Override
+            public SelectedTrackNoteTargetSnapshot snapshot ()
+            {
+                if (this.childId == null)
+                    return MutableSelectedTarget.this.snapshot ();
+                return new SelectedTrackNoteTargetSnapshot (this.generation, this.channelID, true, "Kit", 0.0, 0.0, 0.0, "Instrument", 3, true, false, false, false, true, false, SelectedTrackMonitorMode.AUTO, false, false, false, false, true, 0.75, 0.5);
+            }
+        }
         private int armedWriteCount;
         private int stopCount;
         private int immediateStopCount;
@@ -1950,9 +2094,9 @@ class BoundedControllerBridgeTest
                 this.observedColor.blue () / 255.0,
                 "Instrument",
                 2,
-                true,
+                !this.group,
                 false,
-                false,
+                this.group,
                 false,
                 true,
                 this.armed,
@@ -1964,13 +2108,6 @@ class BoundedControllerBridgeTest
                 true,
                 0.75,
                 0.5);
-        }
-
-
-        @Override
-        public boolean hasDrumDevice ()
-        {
-            return true;
         }
 
 
@@ -2083,7 +2220,7 @@ class BoundedControllerBridgeTest
 
 
     @SuppressWarnings("unchecked")
-    private static PushControlSurface createSurface (final ISelectedTrackNoteTarget selectedTarget, final ITrack drumModelTrack, final IValueChanger valueChanger, final MutableNoteRepeat noteRepeat, final boolean manualRepeatActive, final HardwareInquiry hardwareInquiry)
+    private static PushControlSurface createSurface (final ISelectedTrackNoteTarget selectedTarget, final java.util.function.BooleanSupplier drumMachineReady, final IValueChanger valueChanger, final MutableNoteRepeat noteRepeat, final boolean manualRepeatActive, final HardwareInquiry hardwareInquiry)
     {
         final IHwButton button = relaxedProxy (IHwButton.class);
         final IHwLight light = relaxedProxy (IHwLight.class);
@@ -2106,7 +2243,7 @@ class BoundedControllerBridgeTest
         });
         final IMidiOutput output = relaxedProxy (IMidiOutput.class);
         final PushConfiguration configuration = new ManualRepeatConfiguration (host, valueChanger, manualRepeatActive, noteRepeat);
-        final PushControlSurface surface = new PushControlSurface (host, new PushColorManager (), configuration, output, input, selectedTarget, drumModelTrack, () -> true, null)
+        final PushControlSurface surface = new PushControlSurface (host, new PushColorManager (), configuration, output, input, selectedTarget, drumMachineReady, null)
         {
             @Override public int getMajorVersion () { return hardwareInquiry.sample (super.getMajorVersion ()); }
             @Override public int getMinorVersion () { return hardwareInquiry.sample (super.getMinorVersion ()); }

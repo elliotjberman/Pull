@@ -11,7 +11,7 @@ Copy `target/Pull.bwextension` into Bitwig Studio's extensions directory with Bi
 start Bitwig. For shared development, hold `tools/with-pull-live --owner LABEL` through installation,
 activation and the complete live test. Checkpoint source before a restart.
 
-[TESTING](TESTING.md) defines offline checks and the opt-in full Push debugger. [ARCH](ARCH.md) records current API versions, activation status and exact live evidence. Passing a build does not establish controller behavior.
+[TESTING](TESTING.md) defines offline checks and the opt-in full Push debugger. [ARCH](ARCH.md) records current API versions, ownership and capacities. Passing a build does not establish controller behavior.
 
 ## Core development
 
@@ -46,12 +46,14 @@ disappears cancels; its remaining physical motion/release cannot act on a replac
 While Note is selected, Pull resolves Drum Controller, the stored melodic layout or Clip Length
 from the selected track's observed capabilities. The private selection-following cursor must agree
 with the display/device cursor; pinning that cursor elsewhere makes affected controls blank/inert.
-Drum detection follows a [bounded device tree](docs/drum-device-tree.md) and combines up to eight machines.
+Drum Machines are read from [fixed positions](docs/drum-machines.md): up to eight kits in the layers
+of the track's Instrument Layer or FX Layer, or else the first Drum Machine in its chain. Selecting
+a group plays its first child track that has a kit, among its first eight; selection stays on the group.
 
 The permanent Pads input is excluded from `All Inputs` and attaches directly to the selected
-note-capable track while its musical view is active. This routing never changes track arm or monitor
-mode; those settings still determine audibility. A track explicitly configured for the named `Pads`
-input remains outside this selected-only guarantee.
+note-capable track, or to that child of a selected group, while its musical view is active. This
+routing never changes track arm or monitor mode; those settings still determine audibility. A track
+explicitly configured for the named `Pads` input remains outside this selected-only guarantee.
 
 **Drum Controller → Automatic arp / roll** defaults to On. It owns roll while Drum Controller is
 engaged; leaving retires Repeat and restores the user's manual repeat parameters. Record toggles

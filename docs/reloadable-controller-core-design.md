@@ -3,9 +3,7 @@
 This is the runtime and packaging contract for the Core API version recorded in [ARCH](../ARCH.md),
 checkpoint schema 6 and Bitwig controller API 25. These are three separate versions. [ARCH](../ARCH.md) explains how
 controller behavior is assembled; [the views contract](views-api-design.md) explains authoring;
-[the lifecycle contract](interaction-lifecycle.md) explains target-bound input. Installed-build
-identities and tested coverage belong in [the live record](migrations/interaction-lifecycle-live-smoke.md),
-not in this design document.
+[the lifecycle contract](interaction-lifecycle.md) explains target-bound input.
 
 ## Runtime boundary
 

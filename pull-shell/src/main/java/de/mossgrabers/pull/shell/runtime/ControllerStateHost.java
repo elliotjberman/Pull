@@ -4,7 +4,7 @@
 package de.mossgrabers.pull.shell.runtime;
 
 import de.mossgrabers.controller.ableton.push.workspace.ControllerWorkspaceHost;
-import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
+import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.pull.core.api.DesiredControllerLayout;
 import de.mossgrabers.pull.core.api.DesiredControllerState;
 import de.mossgrabers.pull.core.api.DesiredControllerWorkspace;
@@ -19,7 +19,7 @@ import java.util.function.BooleanSupplier;
 /** Realizes one composed view state through the shared workspace, layout, and Note-route actuators. */
 final class ControllerStateHost
 {
-    private final ISelectedTrackNoteTarget selectedTarget;
+    private final IPadsNoteTarget padsTarget;
     private final Surface surface;
     private final Runnable routeNeutralizer;
 
@@ -34,15 +34,15 @@ final class ControllerStateHost
     private boolean detaching;
 
 
-    ControllerStateHost (final ISelectedTrackNoteTarget selectedTarget, final ControllerWorkspaceHost workspaceHost, final Runnable routeNeutralizer)
+    ControllerStateHost (final IPadsNoteTarget padsTarget, final ControllerWorkspaceHost workspaceHost, final Runnable routeNeutralizer)
     {
-        this (selectedTarget, new WorkspaceSurface (workspaceHost), routeNeutralizer);
+        this (padsTarget, new WorkspaceSurface (workspaceHost), routeNeutralizer);
     }
 
 
-    ControllerStateHost (final ISelectedTrackNoteTarget selectedTarget, final Surface surface, final Runnable routeNeutralizer)
+    ControllerStateHost (final IPadsNoteTarget padsTarget, final Surface surface, final Runnable routeNeutralizer)
     {
-        this.selectedTarget = Objects.requireNonNull (selectedTarget, "selectedTarget");
+        this.padsTarget = Objects.requireNonNull (padsTarget, "padsTarget");
         this.surface = Objects.requireNonNull (surface, "surface");
         this.routeNeutralizer = Objects.requireNonNull (routeNeutralizer, "routeNeutralizer");
     }
@@ -137,7 +137,7 @@ final class ControllerStateHost
             final boolean submitting = !requested.equals (this.submittedRoute);
             if (submitting)
             {
-                this.selectedTarget.submitNoteInputRoute (true);
+                this.padsTarget.submitNoteInputRoute (true);
                 this.submittedRoute = requested;
             }
             try
@@ -197,7 +197,7 @@ final class ControllerStateHost
 
     private boolean liveTargetMatches (final DesiredNoteInputRoute route)
     {
-        return route.active () && route.targetGeneration () == this.selectedTarget.getGeneration () && route.targetChannelId ().equals (this.selectedTarget.getChannelID ()) && this.selectedTarget.doesExist () && this.selectedTarget.canHoldNotes ();
+        return route.active () && route.targetGeneration () == this.padsTarget.getGeneration () && route.targetChannelId ().equals (this.padsTarget.getChannelID ()) && this.padsTarget.doesExist () && this.padsTarget.canHoldNotes ();
     }
 
 
@@ -269,7 +269,7 @@ final class ControllerStateHost
         {
             try
             {
-                this.selectedTarget.submitNoteInputRoute (false);
+                this.padsTarget.submitNoteInputRoute (false);
             }
             finally
             {

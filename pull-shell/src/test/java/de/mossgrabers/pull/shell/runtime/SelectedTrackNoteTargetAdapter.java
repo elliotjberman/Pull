@@ -50,13 +50,6 @@ abstract class SelectedTrackNoteTargetAdapter implements ISelectedTrackNoteTarge
 
 
     @Override
-    public boolean hasDrumDevice ()
-    {
-        return false;
-    }
-
-
-    @Override
     public int getPlayingVelocity (final int note)
     {
         return 0;

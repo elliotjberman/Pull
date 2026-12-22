@@ -3,7 +3,11 @@
 package de.mossgrabers.pull.shell.testing;
 
 import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
 
 /** Shared inert proxies; tests supply their own observations and mutation handling. */
 public final class TestProxies
@@ -34,7 +38,42 @@ public final class TestProxies
 
     public static <T> T relaxedProxy (final Class<T> type)
     {
-        return proxy (type, (proxy, method, arguments) -> relaxedValue (method.getReturnType ()));
+        return proxy (type, (proxy, method, arguments) -> relaxedValue (returnType (type, method)));
+    }
+
+    /**
+     * The return type as the proxied interface declares it. A bank's {@code getItemAt} is erased
+     * to its bound, so a track bank would otherwise hand out items that are not tracks.
+     */
+    private static Class<?> returnType (final Class<?> proxied, final Method method)
+    {
+        if (method.getGenericReturnType () instanceof final TypeVariable<?> variable && variable.getGenericDeclaration () instanceof final Class<?> declaring &&
+            binding (proxied, declaring, variable) instanceof final Class<?> bound)
+            return bound;
+        return method.getReturnType ();
+    }
+
+    private static Type binding (final Type from, final Class<?> declaring, final TypeVariable<?> variable)
+    {
+        final Class<?> raw = from instanceof final ParameterizedType parameterized ? (Class<?>) parameterized.getRawType () : (Class<?>) from;
+        if (raw == declaring)
+            return argument (from, raw, variable);
+        for (final Type parent: raw.getGenericInterfaces ())
+        {
+            final Type found = binding (parent, declaring, variable);
+            if (found != null)
+                return found instanceof final TypeVariable<?> outer ? argument (from, raw, outer) : found;
+        }
+        return null;
+    }
+
+    private static Type argument (final Type from, final Class<?> raw, final TypeVariable<?> variable)
+    {
+        final TypeVariable<?> [] parameters = raw.getTypeParameters ();
+        for (int index = 0; index < parameters.length; index++)
+            if (parameters[index].equals (variable) && from instanceof final ParameterizedType parameterized)
+                return parameterized.getActualTypeArguments ()[index];
+        return variable;
     }
 
     public static Object relaxedValue (final Class<?> type)

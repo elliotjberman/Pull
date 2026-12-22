@@ -84,6 +84,72 @@ class RetainedCursorHostTest
     }
 
     @Test
+    void aReusedCursorIsMovedWhilePinnedAndNeverUnpinned ()
+    {
+        final FakeHost host = new FakeHost (2);
+        final RetainedCursorHost retained = host.service ();
+        retained.tick ();
+        retained.requestTracks (Set.of ("track-0"));
+        host.applyIdentities ();
+        host.applyParameters ();
+        retained.tick ();
+        retained.tick ();
+        assertNotNull (retained.lookup ("track-0"));
+        final CursorNode cursor = host.cursors.stream ().filter (item -> item.target != null).findFirst ().orElseThrow ();
+        assertEquals (List.of ("move track-0", "pin"), cursor.steps, "a cursor on no track is pinned with its move");
+
+        retained.requestTracks (Set.of ());
+        retained.requestTracks (Set.of ("track-1"));
+        assertEquals (List.of ("move track-0", "pin", "move track-1"), cursor.steps, "the fake fails on any unpin");
+        assertNull (retained.lookup ("track-1"), "a submitted move is not the cursor on its target");
+        host.applyIdentities ();
+        host.applyParameters ();
+        retained.tick ();
+        retained.tick ();
+        assertNotNull (retained.lookup ("track-1"));
+        assertEquals (3, cursor.steps.size ());
+    }
+
+    @Test
+    void aCursorShownUnpinnedOnATrackIsPinnedBeforeItIsMoved ()
+    {
+        final FakeHost host = new FakeHost (2);
+        final RetainedCursorHost retained = host.service ();
+        retained.tick ();
+        host.cursors.forEach (item -> item.observed = host.tracks.get (1));
+        retained.requestTracks (Set.of ("track-0"));
+        final CursorNode assigned = host.cursors.stream ().filter (item -> !item.steps.isEmpty ()).findFirst ().orElseThrow ();
+        assertEquals (List.of ("pin"), assigned.steps, "moving it now would select the target in the editor");
+        retained.tick ();
+        assertEquals (List.of ("pin"), assigned.steps, "the move waits for the host to show the pin");
+        assigned.pinned = true;
+        retained.tick ();
+        assertEquals (List.of ("pin", "move track-0"), assigned.steps);
+        assertEquals (1, host.cursors.stream ().filter (item -> !item.steps.isEmpty ()).count (), "cursors without an assignment are left alone");
+        host.applyIdentities ();
+        host.applyParameters ();
+        retained.tick ();
+        retained.tick ();
+        retained.tick ();
+        assertNotNull (retained.lookup ("track-0"));
+        assertEquals (2, assigned.steps.size ());
+    }
+
+    @Test
+    void aStepTheHostDoesNotAnswerIsSubmittedAgain ()
+    {
+        final FakeHost host = new FakeHost (2);
+        final RetainedCursorHost retained = host.service ();
+        retained.tick ();
+        retained.requestTracks (Set.of ("track-0"));
+        final CursorNode cursor = host.cursors.stream ().filter (item -> item.target != null).findFirst ().orElseThrow ();
+        for (int index = 0; index < 63; index++) retained.tick ();
+        assertEquals (List.of ("move track-0", "pin"), cursor.steps);
+        retained.tick ();
+        assertEquals (List.of ("move track-0", "pin", "move track-0", "pin"), cursor.steps);
+    }
+
+    @Test
     void sendCountChangesRetireOldSendGenerationAndReuseTheFixedWindow ()
     {
         final FakeHost host = new FakeHost (1);
@@ -251,19 +317,29 @@ class RetainedCursorHostTest
         private TrackState parameters = TrackState.EMPTY;
         private boolean pinned;
         private boolean requestedPin;
+        private final List<String> steps = new ArrayList<> ();
 
         private CursorNode (final FakeHost host, final int scenes)
         {
             this.proxy = nativeProxy (CursorTrack.class, (method, args) -> switch (method)
             {
                 case "isPinned" -> nativeProxy (SettableBooleanValue.class, (name, arguments) -> {
-                    if (name.equals ("set")) { this.requestedPin = (Boolean) arguments[0]; return null; }
+                    if (name.equals ("set"))
+                    {
+                        // An unpinned cursor is the editor's selection, so the next move would select its target.
+                        assertEquals (Boolean.TRUE, arguments[0], "a retained cursor is never unpinned");
+                        this.requestedPin = true;
+                        this.steps.add ("pin");
+                        return null;
+                    }
                     if (name.equals ("get")) return this.pinned;
                     throw new AssertionError (name);
                 });
                 case "selectChannel" -> {
                     final String id = ((Track) args[0]).channelId ().get ();
+                    assertTrue (this.pinned || this.observed.id.isEmpty (), "moving an unpinned cursor that is on a track selects the target in the editor");
                     this.target = host.tracks.stream ().filter (track -> track.id.equals (id)).findFirst ().orElseThrow ();
+                    this.steps.add ("move " + id);
                     host.assignments++;
                     yield null;
                 }
