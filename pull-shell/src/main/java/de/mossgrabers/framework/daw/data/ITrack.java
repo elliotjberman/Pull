@@ -6,6 +6,7 @@ package de.mossgrabers.framework.daw.data;
 
 import de.mossgrabers.framework.daw.constants.RecordQuantization;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
+import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.framework.parameter.IParameter;
 
 import java.util.Arrays;
@@ -101,20 +102,6 @@ public interface ITrack extends IChannel
 
 
     /**
-     * Turn on/off track monitoring.
-     *
-     * @param value True to turn on track monitoring, otherwise off
-     */
-    void setMonitor (boolean value);
-
-
-    /**
-     * Toggle monitor.
-     */
-    void toggleMonitor ();
-
-
-    /**
      * True if auto monitoring is on.
      *
      * @return True if auto monitoring is on
@@ -123,17 +110,19 @@ public interface ITrack extends IChannel
 
 
     /**
-     * Turn on/off auto track monitoring.
+     * Get the configured monitor mode, which is independent of whether the track currently monitors.
      *
-     * @param value True to turn on auto track monitoring, otherwise off
+     * @return The monitor mode
      */
-    void setAutoMonitor (boolean value);
+    SelectedTrackMonitorMode getMonitorMode ();
 
 
     /**
-     * Toggle auto monitor.
+     * Set the monitor mode.
+     *
+     * @param mode The monitor mode
      */
-    void toggleAutoMonitor ();
+    void setMonitorMode (SelectedTrackMonitorMode mode);
 
 
     /**

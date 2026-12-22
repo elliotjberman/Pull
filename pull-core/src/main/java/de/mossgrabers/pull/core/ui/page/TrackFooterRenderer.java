@@ -23,7 +23,7 @@ import static de.mossgrabers.pull.core.ui.page.TrackFooterStyle.*;
 import static de.mossgrabers.pull.core.ui.page.MixerPageStyle.dim;
 
 
-/** Pure footer drawing and lights shared by current-bank and Session selection views. */
+/** Pure footer drawing and lights for the current-bank footer. */
 public final class TrackFooterRenderer
 {
     private TrackFooterRenderer ()

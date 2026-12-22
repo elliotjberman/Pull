@@ -147,6 +147,6 @@ class ProjectMacroTouchTest
     private static final class Fixture
     {
 
-        private final RoutedWorkspace project = new RoutedWorkspace (CompiledWorkspace.compile ("project", List.of (new ProjectMacroControlsView (), new TrackSelectionStripView ())));
+        private final RoutedWorkspace project = new RoutedWorkspace (CompiledWorkspace.compile ("project", List.of (new ProjectMacroControlsView (), new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), PageNavigation.defaults ()))));
     }
 }

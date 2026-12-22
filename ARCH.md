@@ -1,8 +1,11 @@
 # Pull architecture
 
-Working source: Core API 61, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 62, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
+
+API 62 publishes each visible current-bank track's configured monitor mode and effective monitoring,
+and adds one target-fenced monitor-mode write. It requires a matched shell installation and restart.
 
 API 59 adds bounded tree discovery and composite Drum pad observations. Core combines populated
 notes across up to eight machines and aligns their windows before enabling the native note map.
@@ -155,6 +158,11 @@ and lower Drum controls. Views declare their fixed footprints and musical/output
 Global Tempo/Master `DIRECT_INPUT` parameter bindings support parameter interaction; they do not
 establish exclusive ownership of the complete knob gesture. Trace permanent commands and feedback
 as well as core claims when auditing a migration.
+
+Every Session, VS, Drum and Note page that shows the track footer uses the same
+`CurrentTrackFooterView`. Record + track toggles that track's arm and Shift + track toggles its
+monitoring, both without selecting it; held Shift lights observed monitoring in green. Groups,
+returns and Master have no monitor chord and keep their existing Shift behavior.
 
 Selected-track Mute/Solo is page-independent. Stop normally targets the private selected track;
 its supported chords target the exact Session bank/track and consume the plain release action.

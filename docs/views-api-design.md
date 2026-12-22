@@ -54,7 +54,7 @@ is assembled from a parameter body and current-bank footer:
 
 ```java
 new Page(PageId.TRACK,
-    List.of(new TrackMixerControlsView(trackState, true), normalFooter),
+    List.of(new TrackMixerControlsView(trackState, true), footer),
     mixerNavigation);
 ```
 

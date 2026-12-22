@@ -1728,6 +1728,7 @@ class BoundedControllerBridgeTest
                     case "getName" -> "Track " + slot;
                     case "getVolumeParameter" -> volume;
                     case "getColor" -> ColorEx.GRAY;
+                    case "getMonitorMode" -> de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode.OFF;
                     default -> relaxedValue (method.getReturnType ());
                 }));
             }

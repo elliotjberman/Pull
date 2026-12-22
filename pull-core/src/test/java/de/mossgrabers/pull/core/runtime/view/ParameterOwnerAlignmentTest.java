@@ -162,7 +162,7 @@ class ParameterOwnerAlignmentTest
                 case PROJECT -> new ProjectMacroControlsView ();
                 case MASTER -> new MasterControlView ();
             };
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (page.name (), page == Page.MASTER ? List.of (view) : List.of (view, new TrackSelectionStripView ())));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (page.name (), page == Page.MASTER ? List.of (view) : List.of (view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), PageNavigation.defaults ()))));
         }
     }
 }

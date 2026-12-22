@@ -28,6 +28,7 @@ import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.constants.RecordQuantization;
 import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
+import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.framework.daw.resource.ChannelType;
 import de.mossgrabers.framework.observer.INoteObserver;
 import de.mossgrabers.framework.parameter.IParameter;
@@ -43,10 +44,6 @@ public class TrackImpl extends ChannelImpl implements ITrack
     protected static final int       NOTE_OFF          = 0;
     protected static final int       NOTE_ON           = 1;
     protected static final int       NOTE_ON_NEW       = 2;
-
-    private static final String      MONITOR_MODE_OFF  = "OFF";
-    private static final String      MONITOR_MODE_ON   = "ON";
-    private static final String      MONITOR_MODE_AUTO = "AUTO";
 
     protected final Track            track;
     protected final CursorTrack      cursorTrack;
@@ -295,41 +292,31 @@ public class TrackImpl extends ChannelImpl implements ITrack
 
     /** {@inheritDoc} */
     @Override
-    public void setMonitor (final boolean value)
-    {
-        this.track.monitorMode ().set (MONITOR_MODE_ON);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleMonitor ()
-    {
-        this.track.monitorMode ().set (this.isMonitor () ? MONITOR_MODE_OFF : MONITOR_MODE_ON);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isAutoMonitor ()
     {
-        return MONITOR_MODE_AUTO.equalsIgnoreCase (this.track.monitorMode ().get ());
+        return this.getMonitorMode () == SelectedTrackMonitorMode.AUTO;
     }
 
 
     /** {@inheritDoc} */
     @Override
-    public void setAutoMonitor (final boolean value)
+    public SelectedTrackMonitorMode getMonitorMode ()
     {
-        this.track.monitorMode ().set (value ? MONITOR_MODE_AUTO : MONITOR_MODE_OFF);
+        final String value = this.track.monitorMode ().get ();
+        for (final SelectedTrackMonitorMode mode: SelectedTrackMonitorMode.values ())
+        {
+            if (mode.name ().equalsIgnoreCase (value))
+                return mode;
+        }
+        return SelectedTrackMonitorMode.OFF;
     }
 
 
     /** {@inheritDoc} */
     @Override
-    public void toggleAutoMonitor ()
+    public void setMonitorMode (final SelectedTrackMonitorMode mode)
     {
-        this.setAutoMonitor (!this.isAutoMonitor ());
+        this.track.monitorMode ().set (mode.name ());
     }
 
 

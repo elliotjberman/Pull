@@ -9,6 +9,7 @@ import de.mossgrabers.pull.core.api.output.*;
 import de.mossgrabers.pull.core.view.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -17,6 +18,8 @@ class CurrentTrackFooterViewTest
 {
     private static final ControlId ROW = PushControlIds.button ("ROW1_1");
     private static final RgbColor BLUE = new RgbColor (0, 80, 255);
+    private static final RgbColor MONITORING = new RgbColor (0, 255, 0);
+    private static final RgbColor NOT_MONITORING = new RgbColor (0, 64, 0);
 
     @Test
     void selectsAllEightTracksOnReleaseAndNeverOptimisticallyChangesFeedback ()
@@ -232,6 +235,93 @@ class CurrentTrackFooterViewTest
         assertFalse (f.view.executionRequirements ().ticksRequested ());
     }
 
+    @ParameterizedTest
+    @ValueSource (booleans = { false, true })
+    void heldShiftTogglesMonitoringWithoutNavigatingAndLightsWaitForReadback (final boolean selected)
+    {
+        final Fixture f = new Fixture ();
+        f.selected = selected;
+        f.press ("SHIFT");
+        assertEquals (NOT_MONITORING, f.light ());
+        f.begin (false);
+        assertEquals (List.of (new SetCurrentTrackMonitorEffect (f.target (0), TrackMonitorMode.ON)), f.edge (InputPhase.END));
+        assertEquals (NOT_MONITORING, f.light ());
+        f.begin (false);
+        assertTrue (f.edge (InputPhase.END).isEmpty (), "a second press waits for the first write to be observed");
+        assertTrue (f.tick ().isEmpty ());
+        f.monitoring = true;
+        assertEquals (MONITORING, f.light ());
+        assertEquals (List.of (new SetCurrentTrackMonitorEffect (f.target (0), TrackMonitorMode.OFF)), f.tick ());
+        f.monitoring = false;
+        assertTrue (f.tick ().isEmpty ());
+        assertFalse (f.view.executionRequirements ().ticksRequested ());
+        assertNotEquals ("DEVICE_PARAMS", f.pages.legacyAlias ());
+        f.pressed.clear ();
+        assertEquals (BLUE, f.light ());
+    }
+
+    @ParameterizedTest
+    @ValueSource (booleans = { false, true })
+    void automaticMonitoringTogglesFromWhatTheTrackIsActuallyDoing (final boolean monitoring)
+    {
+        final Fixture f = new Fixture ();
+        f.monitorMode = TrackMonitorMode.AUTO;
+        f.monitoring = monitoring;
+        f.press ("SHIFT");
+        assertEquals (monitoring ? MONITORING : NOT_MONITORING, f.light ());
+        f.begin (false);
+        assertEquals (List.of (new SetCurrentTrackMonitorEffect (f.target (0), monitoring ? TrackMonitorMode.OFF : TrackMonitorMode.ON)), f.edge (InputPhase.END));
+    }
+
+    @ParameterizedTest
+    @EnumSource (value = SessionTrackType.class, names = { "GROUP", "EFFECT", "MASTER" })
+    void shiftKeepsPlainSelectionAndLightsForTracksWithoutTheirOwnMonitor (final SessionTrackType type)
+    {
+        final Fixture f = new Fixture ();
+        f.type = type;
+        f.press ("SHIFT");
+        assertEquals (BLUE, f.light ());
+        f.begin (false);
+        assertEquals (List.of (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.END));
+    }
+
+    @Test
+    void departureRetiresAQueuedMonitorToggle ()
+    {
+        final Fixture f = new Fixture ();
+        f.press ("SHIFT");
+        for (int press = 0; press < 2; press++)
+        {
+            f.begin (false);
+            f.edge (InputPhase.END);
+        }
+        f.view.deactivate ();
+        f.monitoring = true;
+        assertTrue (f.tick ().isEmpty ());
+        assertFalse (f.view.executionRequirements ().ticksRequested ());
+    }
+
+    @Test
+    void heldStopCapturesTheExactSessionTrackAndCancelsWhenItsBankLeavesView ()
+    {
+        final Fixture f = new Fixture ();
+        final SessionBankShape shape = new SessionBankShape (8, 4);
+        f.press ("STOP_CLIP");
+        f.session = session (7, shape, "track-a");
+        f.begin (true);
+        f.session = session (8, shape, "track-b");
+        assertTrue (f.dispatch ().isEmpty ());
+        assertTrue (f.edge (InputPhase.END).isEmpty ());
+        assertEquals (List.of (new ConsumeControllerButtonEffect (ROW), new StopSessionTrackEffect (8, shape, 0, "track-b", true)), f.begin (false));
+    }
+
+    private static SessionBankSnapshot session (final long generation, final SessionBankShape shape, final String channel)
+    {
+        final List<SessionTrackSnapshot> tracks = new ArrayList<> (Collections.nCopies (shape.tracks (), SessionTrackSnapshot.empty ()));
+        tracks.set (0, new SessionTrackSnapshot (channel, 0, channel, true, false, true, false, false, false, false, SessionTrackType.INSTRUMENT, BLUE));
+        return new SessionBankSnapshot (generation, shape, 0, 0, tracks);
+    }
+
     @Test
     void footerPreservesPinGroupInactiveAndBoundedNameFeedback ()
     {
@@ -247,7 +337,10 @@ class CurrentTrackFooterViewTest
         f.expanded = true;
         assertTrue (f.view.render (f.snapshot ()).display ().commands ().stream ().anyMatch (command -> command instanceof DisplayCommand.Icon icon && icon.icon () == DisplayIcon.GROUP_TRACK_OPEN));
         f.active = false;
-        assertEquals (new RgbColor (0, 0, 0), f.view.render (f.snapshot ()).lights ().get (ROW));
+        assertEquals (new RgbColor (0, 0, 0), f.light ());
+        f.group = false;
+        f.press ("SHIFT");
+        assertEquals (new RgbColor (0, 0, 0), f.light ());
         f.exists = false;
         assertFalse (f.view.render (f.snapshot ()).display ().commands ().stream ().anyMatch (command -> command instanceof DisplayCommand.TextBox text && text.text ().equals ("A very long ")));
     }
@@ -284,6 +377,9 @@ class CurrentTrackFooterViewTest
         boolean expanded;
         boolean pinned;
         boolean parent;
+        boolean monitoring;
+        TrackMonitorMode monitorMode = TrackMonitorMode.OFF;
+        SessionTrackType type = SessionTrackType.INSTRUMENT;
         ResolvedControllerAction deferred;
         ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (4, "PLAY", "TRACK", false, false, 36, GridPressureConfiguration.OFF);
 
@@ -322,6 +418,7 @@ class CurrentTrackFooterViewTest
             this.sequence++;
             return new ControllerInputEvent (this.sequence, this.sequence, this.row, InputKind.BUTTON, phase, phase == InputPhase.END ? 0 : 127);
         }
+        RgbColor light () { return this.view.render (this.snapshot ()).lights ().get (ROW); }
         CurrentTrackTarget target (final int index) { return new CurrentTrackTarget (this.bankGeneration, "bank-a", index, index == 0 ? this.channel : "track-" + index); }
         ControllerSnapshot snapshot ()
         {
@@ -329,11 +426,11 @@ class CurrentTrackFooterViewTest
             for (int index = 0; index < 8; index++)
             {
                 if (index == 0 && !this.exists) tracks.add (CurrentTrackSnapshot.empty ());
-                else tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot (index == 0 ? this.channel : "track-" + index, index, index == 0 ? this.name : "Track " + index, true, index == 0 && this.selected, this.active, index == 0 && this.armed, false, false, false, this.group ? SessionTrackType.GROUP : SessionTrackType.INSTRUMENT, BLUE), this.group && this.expanded, 0, 0));
+                else tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot (index == 0 ? this.channel : "track-" + index, index, index == 0 ? this.name : "Track " + index, true, index == 0 && this.selected, this.active, index == 0 && this.armed, false, false, false, this.group ? SessionTrackType.GROUP : this.type, BLUE), this.group && this.expanded, 0, 0, index == 0 ? this.monitorMode : TrackMonitorMode.OFF, index == 0 && this.monitoring));
             }
             final var bank = new CurrentTrackBankSnapshot (this.bankGeneration, "bank-a", 0, tracks, this.cursor, this.pinned, 8, this.parent);
             final var empty = ControllerBridgeSnapshot.empty ();
-            final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), SessionBankSnapshot.empty (), this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
+            final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), this.session, this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
             return new ControllerSnapshot (this.sequence, this.sequence, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());
         }
     }
