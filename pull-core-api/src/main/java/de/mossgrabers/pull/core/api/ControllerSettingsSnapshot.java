@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** Observed controller preferences and existing model-cursor send metadata, sampled only on request. */
-public record ControllerSettingsSnapshot (boolean available, boolean vuMetersEnabled, String globalMixMode, int mixSendOffset, CursorSendBankSnapshot cursorSends, boolean accentEnabled, int accentVelocity, SessionSettingsSnapshot session, ControllerHardwareSettingsSnapshot hardware, RibbonSettingsSnapshot ribbon, int parameterReturnMillis, String parameterReturnCurve, List<RgbColor> trackPalette)
+public record ControllerSettingsSnapshot (boolean available, boolean vuMetersEnabled, String globalMixMode, int mixSendOffset, CursorSendBankSnapshot cursorSends, boolean accentEnabled, int accentVelocity, SessionSettingsSnapshot session, ControllerHardwareSettingsSnapshot hardware, RibbonSettingsSnapshot ribbon, int parameterReturnMillis, String parameterReturnCurve, List<RgbColor> trackPalette, ScaleSettingsSnapshot scales)
 {
     public ControllerSettingsSnapshot
     {
@@ -19,13 +19,14 @@ public record ControllerSettingsSnapshot (boolean available, boolean vuMetersEna
         cursorSends = Objects.requireNonNull (cursorSends, "cursorSends");
         hardware = Objects.requireNonNull (hardware, "hardware");
         ribbon = Objects.requireNonNull (ribbon, "ribbon");
-        if (parameterReturnMillis < 0 || parameterReturnMillis > 10000 || mixSendOffset < 0 || mixSendOffset > 4 || available && (globalMixMode.isBlank () || accentVelocity < 1 || accentVelocity > 127) || !available && (accentEnabled || accentVelocity != 0 || hardware.available () || ribbon.available ()))
+        scales = Objects.requireNonNull (scales, "scales");
+        if (parameterReturnMillis < 0 || parameterReturnMillis > 10000 || mixSendOffset < 0 || mixSendOffset > 4 || available && (globalMixMode.isBlank () || accentVelocity < 1 || accentVelocity > 127) || !available && (accentEnabled || accentVelocity != 0 || hardware.available () || ribbon.available () || scales.available ()))
             throw new IllegalArgumentException ("invalid controller settings");
     }
 
     public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final ControllerHardwareSettingsSnapshot hardware, final RibbonSettingsSnapshot ribbon, final int parameterReturnMillis, final String parameterReturnCurve)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, hardware, ribbon, parameterReturnMillis, parameterReturnCurve, List.of ());
+        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, hardware, ribbon, parameterReturnMillis, parameterReturnCurve, List.of (), ScaleSettingsSnapshot.empty ());
     }
 
     public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final int parameterReturnMillis, final String parameterReturnCurve)

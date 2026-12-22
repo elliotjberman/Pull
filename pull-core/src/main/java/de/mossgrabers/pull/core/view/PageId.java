@@ -19,6 +19,7 @@ public record PageId (String value)
     public static final PageId RIBBON = new PageId ("ribbon");
     public static final PageId INFO = new PageId ("info");
     public static final PageId FRAME = new PageId ("frame");
+    public static final PageId SCALES = new PageId ("scales");
 
     public PageId
     {

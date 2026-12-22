@@ -22,7 +22,6 @@ import de.mossgrabers.controller.ableton.push.command.trigger.PushAddEffectComma
 import de.mossgrabers.controller.ableton.push.command.trigger.PushCursorCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.PushQuantizeCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.RasteredKnobCommand;
-import de.mossgrabers.controller.ableton.push.command.trigger.ScalesCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.SelectCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.ShiftCommand;
 import de.mossgrabers.controller.ableton.push.controller.Push2Display;
@@ -34,8 +33,6 @@ import de.mossgrabers.controller.ableton.push.mode.GrooveMode;
 import de.mossgrabers.controller.ableton.push.mode.NoteMode;
 import de.mossgrabers.controller.ableton.push.mode.NoteRepeatMode;
 import de.mossgrabers.controller.ableton.push.mode.QuantizeMode;
-import de.mossgrabers.controller.ableton.push.mode.ScaleLayoutMode;
-import de.mossgrabers.controller.ableton.push.mode.ScalesMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceBrowserMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceChainsMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceLayerDetailsMode;
@@ -286,8 +283,7 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
         modeManager.register (Modes.REC_ARM, new QuantizeMode (surface, this.model));
         modeManager.register (Modes.ACCENT, corePageAdapter);
 
-        modeManager.register (Modes.SCALES, new ScalesMode (surface, this.model));
-        modeManager.register (Modes.SCALE_LAYOUT, new ScaleLayoutMode (surface, this.model));
+        modeManager.register (Modes.SCALES, corePageAdapter);
         modeManager.register (Modes.FIXED, new FixedMode (surface, this.model));
         modeManager.register (Modes.RIBBON, corePageAdapter);
 
@@ -434,7 +430,7 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
 
         this.addButton (ButtonID.MUTE, "Mute", CORE_OWNED_BUTTON_COMMAND, PushControlSurface.PUSH_BUTTON_MUTE, () -> controllerLightColor (this.colorManager, this.reloadableRuntime.lightColor (PushControlIds.button ("MUTE"))));
         this.addButton (ButtonID.SOLO, "Solo", CORE_OWNED_BUTTON_COMMAND, PushControlSurface.PUSH_BUTTON_SOLO, () -> controllerLightColor (this.colorManager, this.reloadableRuntime.lightColor (PushControlIds.button ("SOLO"))));
-        this.addButton (ButtonID.SCALES, "Scale", new ScalesCommand (this.model, surface), PushControlSurface.PUSH_BUTTON_SCALES, () -> modeManager.isActive (Modes.SCALES));
+        this.addButton (ButtonID.SCALES, "Scale", CORE_OWNED_BUTTON_COMMAND, PushControlSurface.PUSH_BUTTON_SCALES, () -> PushColorManager.resolveCoreButtonColor (this.colorManager, ButtonID.SCALES, this.reloadableRuntime.lightColor (PushControlIds.button ("SCALES"))));
         this.addButton (ButtonID.ACCENT, "Accent", CORE_OWNED_BUTTON_COMMAND, PushControlSurface.PUSH_BUTTON_ACCENT, () -> PushColorManager.resolveCoreButtonColor (this.colorManager, ButtonID.ACCENT, this.reloadableRuntime.lightColor (PushControlIds.button ("ACCENT"))));
         this.addButton (ButtonID.ADD_EFFECT, "Add Device", new PushAddEffectCommand (this.model, surface), PushControlSurface.PUSH_BUTTON_ADD_EFFECT);
         this.addButton (ButtonID.ADD_TRACK, "Add Track", new de.mossgrabers.controller.ableton.push.command.trigger.PushModeSelectCommand (this.model, surface, Modes.ADD_TRACK), PushControlSurface.PUSH_BUTTON_ADD_TRACK);

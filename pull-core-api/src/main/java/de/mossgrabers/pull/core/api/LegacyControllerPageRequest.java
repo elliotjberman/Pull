@@ -13,7 +13,7 @@ public record LegacyControllerPageRequest (long sequence, long originPageRevisio
         operation = Objects.requireNonNull (operation, "operation");
         legacyModeId = Objects.requireNonNull (legacyModeId, "legacyModeId");
         capturedTarget = Objects.requireNonNull (capturedTarget, "capturedTarget");
-        if (operation == Operation.SELECT_CAPTURED ? !capturedTarget.isPresent () : operation != Operation.BEGIN_TEMPORARY && capturedTarget.isPresent ()) throw new IllegalArgumentException ("Captured page is only valid for selection or a temporary-entry precondition");
+        if ((operation == Operation.SELECT_CAPTURED) != capturedTarget.isPresent ()) throw new IllegalArgumentException ("A captured page belongs only to selecting that page");
         if ((operation == Operation.END_TEMPORARY || operation == Operation.CANCEL_TEMPORARY) ? temporaryRequestSequence <= 0 || temporaryRequestSequence >= sequence : temporaryRequestSequence != 0) throw new IllegalArgumentException ("Temporary return requires an earlier entry request");
         if (sequence <= 0 || originPageRevision < 0 || originTemporaryToken < 0) throw new IllegalArgumentException ("Invalid compatibility request sequence or origin");
         if (legacyModeId.length () > 128 || legacyModeId.chars ().anyMatch (Character::isISOControl)) throw new IllegalArgumentException ("Legacy mode ID must be bounded and printable");

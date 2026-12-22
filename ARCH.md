@@ -1,6 +1,6 @@
 # Pull architecture
 
-Working source: Core API 65, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 66, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
@@ -90,8 +90,8 @@ are migration debt, not extension points.
 
 The [UI component library](docs/ui-component-library.md) supplies shared choices, lists, toggles,
 meters, sliders, parameter values and pure page renderers with one offline component/view catalog.
-Core owns Info, Setup and Ribbon settings-page interactions and feedback. Settings writes wait for
-read-back; page departure retires unsent intent. Physical
+Core owns Info, Setup, Ribbon and Scales settings-page interactions and feedback; held Shift on Scales
+shows the pad layouts. Settings writes wait for read-back; page departure retires unsent intent. Physical
 Ribbon behavior and Shift-strip entry remain partly in frozen handlers.
 
 `CONTROLLER_PAGE_DISPLAY` samples only the active page's bounded raw Device, Option or Editing
@@ -116,11 +116,11 @@ are separate paths. The shared lifecycle does not make unmigrated shell handlers
 | Surface | Implementation |
 | --- | --- |
 | Project Macros (User), Track, Volume/Pan, eight Sends, Master/Cue | Core page controls, touches/reset, menus, display and lights. The physical Master encoder is separately listed below. |
-| Transport/global pages | Core Play/Record, Mute/Solo, Tap, Undo/Redo, Track/Mix, Master/Frame, Accent/Info/Setup, Ribbon settings, Metronome/Automation and migrated arrows, including feedback. |
+| Transport/global pages | Core Play/Record, Mute/Solo, Tap, Undo/Redo, Track/Mix, Master/Frame, Accent/Info/Setup, Ribbon settings, Scales, Metronome/Automation and migrated arrows, including feedback. |
 | Drum / selected Note | Core applicability, Note/Layout, playable-pad pressure/lights, rates/roll, fills, octave/native maps and raw strip policy within installed geometry. |
 | Session | Core grid, scene keys, bank/page/octave navigation, Stop chords, modifiers, create/record/copy/browse and observed blinking lights. Within the Session navigation slice, legacy parameter pages retain horizontal parameter navigation. |
 | Device/Chains, layers/drum-pad mix, Crossfade, Note and Groove parameters | Core owns encoder actions, modifiers, reset and parameter feedback through named targets and the shared gesture/Snapback lifecycle. Distinct menu rows, navigation, feature toggles and their lights remain frozen. |
-| Browser, Scales/Layout, Repeat, Fixed Length, Add Track, Layer Details, Clip/Quantize | Core components render ordinary displays from raw observations; remaining actions and hardware lights are frozen stable behavior. |
+| Browser, Repeat, Fixed Length, Add Track, Layer Details, Clip/Quantize | Core components render ordinary displays from raw observations; remaining actions and hardware lights are frozen stable behavior. |
 | Track Details | Core selected-track switches, lights, display and track Color. Cursor pin and MIDI Edit Channel retain their existing controller-setting bindings. |
 | Layer and Clip Color | Physical pad drawing, target selection and click/return remain frozen. |
 | Optional Clip piano roll | Specialized rendering is deferred unchanged. |

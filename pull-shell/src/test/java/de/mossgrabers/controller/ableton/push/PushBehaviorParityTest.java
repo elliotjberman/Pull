@@ -79,7 +79,7 @@ class PushBehaviorParityTest
     @Test
     void drumControlPadsRemainControllerOnlyInTheNoteTranslationTable ()
     {
-        final Scales scales = new Scales (new TwosComplementValueChanger (128, 1), 36, 100, 8, 8);
+        final Scales scales = new Scales (36, 100, 8, 8);
         final int [] drumMatrix = scales.getDrumMatrix ();
 
         assertEquals (36, drumMatrix[36]);

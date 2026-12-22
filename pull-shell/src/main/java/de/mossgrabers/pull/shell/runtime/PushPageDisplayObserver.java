@@ -21,7 +21,7 @@ final class PushPageDisplayObserver
         final var mode = surface.getModeManager ().getActiveID ();
         final ControllerPageDisplayState state = mode == null ? new ControllerPageDisplayState.Empty () : switch (mode)
         {
-            case BROWSER, SCALES, SCALE_LAYOUT, FIXED, REPEAT_NOTE, ADD_TRACK -> PushOptionPageObserver.capture (surface, model);
+            case BROWSER, FIXED, REPEAT_NOTE, ADD_TRACK -> PushOptionPageObserver.capture (surface, model);
             case DEVICE_PARAMS, DEVICE_CHAINS, DEVICE_LAYER, DEVICE_LAYER_VOLUME, DEVICE_LAYER_PAN,
                 DEVICE_LAYER_SEND1, DEVICE_LAYER_SEND2, DEVICE_LAYER_SEND3, DEVICE_LAYER_SEND4,
                 DEVICE_LAYER_SEND5, DEVICE_LAYER_SEND6, DEVICE_LAYER_SEND7, DEVICE_LAYER_SEND8,

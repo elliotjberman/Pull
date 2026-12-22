@@ -196,7 +196,7 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
      */
     protected void createScales ()
     {
-        this.scales = new Scales (this.valueChanger, 36, 100, 8, 8);
+        this.scales = new Scales (36, 100, 8, 8);
     }
 
 

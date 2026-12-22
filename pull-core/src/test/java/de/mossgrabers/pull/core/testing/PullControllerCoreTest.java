@@ -2757,7 +2757,7 @@ class PullControllerCoreTest
         final NoteViewSnapshot preference = new NoteViewSnapshot (8, "juno", 5, ControllerNoteView.PLAY, false);
 
         long generation = 1;
-        for (final String mode: List.of ("DEVICE", "BROWSER", "SCALES"))
+        for (final String mode: List.of ("DEVICE", "BROWSER", "FIXED"))
         {
             host.bridge (noteBridge (generation++, "PLAY", mode, juno, preference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
             assertEquals (ControllerNoteView.PLAY, host.effects ().desiredControllerLayout ().noteView ());

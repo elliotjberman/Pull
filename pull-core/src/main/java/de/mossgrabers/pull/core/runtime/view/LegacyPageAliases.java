@@ -47,6 +47,7 @@ public final class LegacyPageAliases
         result.put ("INFO", PageId.INFO);
         result.put ("SETUP", PageId.SETUP);
         result.put ("RIBBON", PageId.RIBBON);
+        result.put ("SCALES", PageId.SCALES);
         for (int index = 0; index < 8; index++)
             result.put ("SEND" + (index + 1), PageId.send (index));
         return java.util.Collections.unmodifiableMap (result);

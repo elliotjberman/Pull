@@ -138,7 +138,7 @@ class SessionLegacyNavigationTest
                 case "selectPreviousPage", "selectNextPage" -> this.request ("tracks:" + method.getName ());
                 default -> defaultValue (method.getReturnType ());
             });
-            final Scales scales = new Scales (new TwosComplementValueChanger (128, 1), 36, 100, 8, 8);
+            final Scales scales = new Scales (36, 100, 8, 8);
             this.model = proxy (IModel.class, (ignored, method, args) -> switch (method.getName ())
             {
                 case "getScales" -> scales;
