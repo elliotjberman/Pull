@@ -5,8 +5,7 @@ core owns ordinary Push display pages and migrated controls; the inventory below
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
 API 62 publishes each visible current-bank track's configured monitor mode and effective monitoring,
-and adds one target-fenced monitor-mode write. It requires a matched shell installation and restart;
-live Bitwig/Push verification is pending.
+and adds one target-fenced monitor-mode write. It requires a matched shell installation and restart.
 
 API 59 adds bounded tree discovery and composite Drum pad observations. Core combines populated
 notes across up to eight machines and aligns their windows before enabling the native note map.
