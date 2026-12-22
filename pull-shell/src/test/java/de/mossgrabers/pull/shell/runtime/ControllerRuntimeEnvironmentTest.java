@@ -272,6 +272,7 @@ class ControllerRuntimeEnvironmentTest
         final List<CoreEffect> effects = List.of (
             new de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect (target, de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect.Action.SELECT),
             new de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect (target, de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true),
+            new de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect (target, de.mossgrabers.pull.core.api.TrackMonitorMode.ON),
             new de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect (1, "track-a"),
             new de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect (1, "main", de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect.Operation.TRACK_PAGE_NEXT),
             new de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect.Setting.VU_METERS, true),

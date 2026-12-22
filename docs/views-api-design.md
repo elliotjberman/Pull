@@ -54,7 +54,7 @@ is assembled from a parameter body and current-bank footer:
 
 ```java
 new Page(PageId.TRACK,
-    List.of(new TrackMixerControlsView(trackState, true), normalFooter),
+    List.of(new TrackMixerControlsView(trackState, true), footer),
     mixerNavigation);
 ```
 
@@ -89,6 +89,8 @@ modifier filtering and cleanup observation; it does not create missing host capa
 Deferred semantic actions capture intent at BEGIN. A LONG-triggered navigation control may enter
 the parameter barrier at BEGIN, so its short tap can wait too. Physical modifier consumption must
 remain immediate and separate from deferred host effects.
+Button views keep unfinished presses in `ButtonPresses`: each edge adds what it means on arrival,
+and those steps run in order once the press is admitted.
 
 ## Parameters and native music
 

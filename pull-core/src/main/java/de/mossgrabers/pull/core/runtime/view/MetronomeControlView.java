@@ -18,7 +18,6 @@ import de.mossgrabers.pull.core.api.effect.TransportState;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
-import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
@@ -45,12 +44,8 @@ public final class MetronomeControlView implements ControllerView
     private final AuthoritativeBooleanToggle<String> ticks = new AuthoritativeBooleanToggle<> ();
     private static final Set<ControllerActionBinding> ACTIONS = Set.of (new ControllerActionBinding (BUTTON, InputKind.BUTTON,
         ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)));
-    private final DeferredButtonAdmission admission = new DeferredButtonAdmission ();
-    private final List<Gesture> pending = new ArrayList<> ();
-    private Gesture held;
-    private ControllerSnapshot latest;
+    private final ButtonPresses presses = new ButtonPresses ();
     private final ControllerPageTransitions pages;
-    private ControllerPageTransitions.Request lastEntry;
 
     MetronomeControlView (final AuthoritativeBooleanToggle<String> metronome, final ControllerPageTransitions pages)
     {
@@ -60,9 +55,7 @@ public final class MetronomeControlView implements ControllerView
     @Override public String id () { return "metronome-control"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
-    @Override public void start (final ControllerSnapshot snapshot) { this.deactivate (); this.latest = snapshot; }
-    @Override public void deactivate () { this.pending.forEach (gesture -> this.pages.cancel (gesture.page)); this.pages.cancel (this.lastEntry); this.admission.clear (); this.pending.clear (); this.held = null; this.lastEntry = null; this.ticks.clear (); }
-    @Override public void reconcile (final ControllerSnapshot snapshot) { this.latest = snapshot; this.pages.observe (); }
+    @Override public void deactivate () { this.presses.clear (); this.ticks.clear (); }
 
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
@@ -73,77 +66,24 @@ public final class MetronomeControlView implements ControllerView
     @Override
     public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget target, final ControllerSnapshot snapshot)
     {
-        return BUTTON.equals (control) && this.held != null ? this.cancelGesture (this.held) : List.of ();
-    }
-
-    private List<CoreEffect> cancelGesture (final Gesture gesture)
-    {
-        this.pages.relinquish (gesture.page);
-        this.pending.remove (gesture);
-        this.admission.finish (gesture.ticket);
-        if (this.held == gesture) this.held = null;
-        if (this.lastEntry == gesture.page) this.lastEntry = null;
+        this.presses.cancel (control);
         return List.of ();
     }
 
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
-        final Gesture gesture = new Gesture (this.admission.begin ());
-        this.pending.add (gesture);
-        this.held = gesture;
-        return this.admission.action (gesture.ticket, binding.intent (), () -> this.advance (gesture, this.latest)).onCancellation (() -> this.cancelGesture (gesture));
+        return this.presses.begin (BUTTON, binding.intent (), new Press ());
     }
+
     @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.PROJECT, BridgeSubscription.TRANSPORT, BridgeSubscription.TRANSPORT_SETTINGS); }
     @Override public CoreExecutionRequirements executionRequirements () { return new CoreExecutionRequirements (this.metronome.pending () || this.ticks.pending ()); }
 
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        final List<CoreEffect> effects = new ArrayList<> ();
-        this.reconcile (snapshot);
-        if (event instanceof final ControllerInputEvent input && BUTTON.equals (input.controlId ()) && input.kind () == InputKind.BUTTON && this.held != null)
-        {
-            final Gesture gesture = this.held;
-            final boolean shifted = snapshot.pressedControls ().contains (SHIFT);
-            final var origin = this.pages.origin ();
-            if (input.phase () == InputPhase.LONG && !shifted && !gesture.consumed)
-            {
-                gesture.consumed = true;
-                gesture.page = this.pages.temporary (origin, "TRANSPORT");
-                this.lastEntry = gesture.page;
-            }
-            else if (input.phase () == InputPhase.END)
-            {
-                gesture.ended = true;
-                this.held = null;
-                if (!gesture.consumed)
-                {
-                    if (shifted) gesture.tickProject = snapshot.bridge ().transportSettings ().projectIdentity ();
-                    else if ("TRANSPORT".equals (this.pages.visibleAlias ())) gesture.page = this.pages.restore (origin);
-                    else gesture.metronomeProject = snapshot.bridge ().project ().projectIdentity ();
-                }
-            }
-        }
-        for (final Gesture gesture: List.copyOf (this.pending)) effects.addAll (this.advance (gesture, snapshot));
+        final List<CoreEffect> effects = new ArrayList<> (this.presses.handle (event, snapshot));
         effects.addAll (this.advanceToggles (snapshot, false, false));
-        return List.copyOf (effects);
-    }
-
-    private List<CoreEffect> advance (final Gesture gesture, final ControllerSnapshot snapshot)
-    {
-        if (!gesture.ticket.admitted ()) return List.of ();
-        final List<CoreEffect> effects = new ArrayList<> ();
-        if (gesture.ended && gesture.consumed) this.pages.release (gesture.page, false);
-        this.pages.advance (gesture.page);
-        if (gesture.ended)
-        {
-            effects.addAll (this.advanceToggles (snapshot,
-                !gesture.metronomeProject.isEmpty () && gesture.metronomeProject.equals (snapshot.bridge ().project ().projectIdentity ()),
-                !gesture.tickProject.isEmpty () && gesture.tickProject.equals (snapshot.bridge ().transportSettings ().projectIdentity ())));
-            this.pending.remove (gesture);
-            this.admission.finish (gesture.ticket);
-        }
         return List.copyOf (effects);
     }
 
@@ -162,15 +102,39 @@ public final class MetronomeControlView implements ControllerView
         return List.copyOf (effects);
     }
 
-    private static final class Gesture
+    /** Holding opens the page and leaves it open; a later tap closes it. */
+    private final class Press extends ControllerPageTransitions.PagePress
     {
-        private final DeferredButtonAdmission.Ticket ticket;
-        private boolean consumed;
-        private boolean ended;
-        private ControllerPageTransitions.Request page;
-        private String metronomeProject = "";
-        private String tickProject = "";
-        private Gesture (final DeferredButtonAdmission.Ticket ticket) { this.ticket = ticket; }
+        private boolean opened;
+        private Press () { super (MetronomeControlView.this.pages, null); }
+
+        @Override
+        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        {
+            if (snapshot.pressedControls ().contains (SHIFT)) return List.of ();
+            this.opened = true;
+            this.open (MetronomeControlView.this.pages.temporary (MetronomeControlView.this.pages.origin (), "TRANSPORT"));
+            return List.of ();
+        }
+
+        @Override
+        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        {
+            final ControllerPageTransitions pages = MetronomeControlView.this.pages;
+            if (this.opened) return List.of ();
+            if (snapshot.pressedControls ().contains (SHIFT))
+            {
+                final String project = snapshot.bridge ().transportSettings ().projectIdentity ();
+                this.then (latest -> MetronomeControlView.this.advanceToggles (latest, false, project.equals (latest.bridge ().transportSettings ().projectIdentity ())));
+            }
+            else if ("TRANSPORT".equals (pages.visibleAlias ())) this.open (pages.restore (pages.origin ()));
+            else
+            {
+                final String project = snapshot.bridge ().project ().projectIdentity ();
+                this.then (latest -> MetronomeControlView.this.advanceToggles (latest, project.equals (latest.bridge ().project ().projectIdentity ()), false));
+            }
+            return List.of ();
+        }
     }
 
     @Override

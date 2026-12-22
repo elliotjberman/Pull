@@ -1,16 +1,19 @@
 # Pull architecture
 
-Working source: Core API 63, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 65, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
+
+API 62 publishes each visible current-bank track's configured monitor mode and effective monitoring,
+and adds one target-fenced monitor-mode write. It requires a matched shell installation and restart.
 
 Drum Machines are read from fixed bank positions on the pads track: the instruments of the first
 eight layers of its Instrument Layer or FX Layer, or else the first Drum Machine in its chain.
 The pads track is the private selection-following track, or, while a group is selected, the child
-core aims the pads at: its first child with a Drum Machine. Core combines populated notes across up to eight machines and
-aligns their windows before enabling the native note map. The model withholds drum devices while
-its pinnable cursor is not on the selected track. See the [contract](docs/drum-machines.md) for
-bounds and coverage limits.
+core aims the pads at: its first child with a Drum Machine. Core combines populated notes across up
+to eight machines and aligns their windows before enabling the native note map. The model withholds
+drum devices while its pinnable cursor is not on the selected track. See the
+[contract](docs/drum-machines.md) for bounds and coverage limits.
 
 The shared [retained cursor pool](docs/track-cursor-pool/README.md) supplies named track mix/sends,
 Crossfade, fill scanner/actuators, Device/Chains remotes, layer/drum-pad mix and exact note attributes.
@@ -129,6 +132,11 @@ and lower Drum controls. Views declare their fixed footprints and musical/output
 Global Tempo/Master `DIRECT_INPUT` parameter bindings support parameter interaction; they do not
 establish exclusive ownership of the complete knob gesture. Trace permanent commands and feedback
 as well as core claims when auditing a migration.
+
+Every Session, VS, Drum and Note page that shows the track footer uses the same
+`CurrentTrackFooterView`. Record + track toggles that track's arm and Shift + track toggles its
+monitoring, both without selecting it; held Shift lights observed monitoring in green. Groups,
+returns and Master have no monitor chord and keep their existing Shift behavior.
 
 Selected-track Mute/Solo is page-independent. Stop normally targets the private selected track;
 its supported chords target the exact Session bank/track and consume the plain release action.

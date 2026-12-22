@@ -131,7 +131,7 @@ Bitwig publishes it; the controller adds no acknowledgement of its own.
 
 ## Capability audit
 
-This is a bounded capability replacement, Core API 63 / Bitwig API 25. It removes
+This is a bounded capability replacement, Core API 65 / Bitwig API 25. It removes
 `DrumContextSnapshot.modelAligned` and the per-tree retained cursors, and installs the banks
 above, the child bank and the group-child proxy. `NoteViewSnapshot` gains the pads track and the
 selected group's children; `DesiredBridgeSubscriptions` gains the requested pads target.

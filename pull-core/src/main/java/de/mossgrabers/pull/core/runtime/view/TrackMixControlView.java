@@ -9,7 +9,6 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.*;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,9 +28,7 @@ public final class TrackMixControlView implements ControllerView
         new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)),
         new ControllerActionIntent (ControllerActionId.SET_CONTROLLER_PREFERENCE, Set.of (ControllerStateScope.CONTROLLER_SETTINGS)))));
     private final AuthoritativeBooleanToggle<String> vuToggle = new AuthoritativeBooleanToggle<> ();
-    // Value-only continuations, bounded by the semantic-action queue plus the currently held edge.
-    private final List<Gesture> continuations = new ArrayList<> ();
-    private Gesture held;
+    private final ButtonPresses presses = new ButtonPresses ();
     private final PageNavigation navigation;
 
     public TrackMixControlView (final PageNavigation navigation) { this.navigation = java.util.Objects.requireNonNull (navigation, "navigation"); }
@@ -40,9 +37,8 @@ public final class TrackMixControlView implements ControllerView
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
     @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.CONTROLLER_SETTINGS, BridgeSubscription.CURRENT_TRACK_BANK); }
-    @Override public CoreExecutionRequirements executionRequirements () { return new CoreExecutionRequirements (this.vuToggle.pending () || !this.continuations.isEmpty ()); }
-    @Override public void start (final ControllerSnapshot snapshot) { this.deactivate (); }
-    @Override public void deactivate () { this.held = null; this.continuations.clear (); this.vuToggle.clear (); }
+    @Override public CoreExecutionRequirements executionRequirements () { return new CoreExecutionRequirements (this.vuToggle.pending ()); }
+    @Override public void deactivate () { this.presses.clear (); this.vuToggle.clear (); }
 
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
@@ -59,76 +55,24 @@ public final class TrackMixControlView implements ControllerView
     @Override
     public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget target, final ControllerSnapshot snapshot)
     {
-        return BUTTON.equals (control) && this.held != null ? this.cancelGesture (this.held) : List.of ();
-    }
-
-    private List<CoreEffect> cancelGesture (final Gesture gesture)
-    {
-        this.continuations.remove (gesture);
-        if (this.held == gesture) this.held = null;
+        this.presses.cancel (control);
         return List.of ();
     }
 
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
-        final boolean shift = snapshot.pressedControls ().contains (SHIFT);
-        final String visible = this.navigation.legacyAlias ();
-        final var settings = snapshot.bridge ().controllerSettings ();
-        final String destination = "TRACK".equals (visible) ? settings.globalMixMode () : "TRACK";
-        final ControllerPageRef previous = !"TRACK".equals (visible) && !GLOBAL_MODES.contains (visible) ? this.navigation.state ().selected () : ControllerPageRef.none ();
-        final Gesture gesture = new Gesture (shift, this.navigation.origin (), destination, previous, firstUnselectedTrack (snapshot));
-        this.held = gesture;
-        // Capture the variant and every target before Snapback can defer dispatch. LONG and END
-        // mutate only this gesture's lifetime; a later modifier or selection cannot retarget it.
-        final var intent = binding.intent (shift ? ControllerActionId.SET_CONTROLLER_PREFERENCE : ControllerActionId.SWITCH_PARAMETER_CONTEXT);
-        return ResolvedControllerAction.of (intent, () -> this.dispatch (gesture, snapshot)).onCancellation (() -> this.cancelGesture (gesture));
-    }
-
-    private List<CoreEffect> dispatch (final Gesture gesture, final ControllerSnapshot origin)
-    {
-        if (gesture.dispatched)
-            return List.of ();
-        gesture.dispatched = true;
-        if (gesture.preference)
-            return this.updateVu (origin, true);
-        // A deferred entry whose exact page has already changed is no longer applicable.
-        if (gesture.destination.isBlank () || !this.navigation.select (gesture.origin, this.navigation.resolve (gesture.destination)))
-            return List.of ();
-        final List<CoreEffect> effects = new ArrayList<> ();
-        if (gesture.firstTrack != null)
-            effects.add (new CurrentTrackActionEffect (gesture.firstTrack, CurrentTrackActionEffect.Action.SELECT));
-        if (gesture.previous.isPresent () && !(gesture.ended && !gesture.longPress))
-        {
-            if (this.continuations.size () >= DesiredParameterInteraction.PENDING_ACTION_CAPACITY + 1)
-                throw new IllegalStateException ("Mix-button continuation capacity exhausted");
-            this.continuations.add (gesture);
-        }
-        return List.copyOf (effects);
+        // The variant and every target are fixed here; a later modifier or selection cannot retarget them.
+        if (snapshot.pressedControls ().contains (SHIFT))
+            return this.presses.begin (BUTTON, binding.intent (ControllerActionId.SET_CONTROLLER_PREFERENCE), new ButtonPresses.Press ().then (latest -> this.updateVu (latest, true)));
+        return this.presses.begin (BUTTON, binding.intent (ControllerActionId.SWITCH_PARAMETER_CONTEXT), new PagePress (snapshot));
     }
 
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        this.reconcile (snapshot);
-        if (event instanceof final ControllerInputEvent input && BUTTON.equals (input.controlId ()) && input.kind () == InputKind.BUTTON && this.held != null)
-        {
-            if (input.phase () == InputPhase.LONG) this.held.longPress = true;
-            else if (input.phase () == InputPhase.END)
-            {
-                this.held.ended = true;
-                this.held = null;
-            }
-        }
         final List<CoreEffect> effects = new ArrayList<> (this.updateVu (snapshot, false));
-        for (final Iterator<Gesture> iterator = this.continuations.iterator (); iterator.hasNext ();)
-        {
-            final Gesture gesture = iterator.next ();
-            if (!gesture.ended) continue;
-            // Mix deliberately returns its captured prior page even after an intervening page.
-            if (gesture.longPress) this.navigation.select (gesture.previous);
-            iterator.remove ();
-        }
+        effects.addAll (this.presses.handle (event, snapshot));
         return List.copyOf (effects);
     }
 
@@ -156,24 +100,34 @@ public final class TrackMixControlView implements ControllerView
         return first.exists () ? new CurrentTrackTarget (bank.generation (), bank.bankId (), 0, first.channelId ()) : null;
     }
 
-    private static final class Gesture
+    /** Enters the page on press. Releasing a long press returns to the captured page, even after an intervening one. */
+    private final class PagePress extends ButtonPresses.Press
     {
-        private final boolean preference;
-        private final PageNavigation.Origin origin;
-        private final String destination;
         private final ControllerPageRef previous;
-        private final CurrentTrackTarget firstTrack;
-        private boolean dispatched;
-        private boolean longPress;
-        private boolean ended;
+        private boolean entered;
 
-        private Gesture (final boolean preference, final PageNavigation.Origin origin, final String destination, final ControllerPageRef previous, final CurrentTrackTarget firstTrack)
+        private PagePress (final ControllerSnapshot snapshot)
         {
-            this.preference = preference;
-            this.origin = origin;
-            this.destination = destination;
-            this.previous = previous;
-            this.firstTrack = firstTrack;
+            final PageNavigation navigation = TrackMixControlView.this.navigation;
+            final String visible = navigation.legacyAlias ();
+            final PageNavigation.Origin origin = navigation.origin ();
+            final String destination = "TRACK".equals (visible) ? snapshot.bridge ().controllerSettings ().globalMixMode () : "TRACK";
+            final CurrentTrackTarget firstTrack = firstUnselectedTrack (snapshot);
+            this.previous = !"TRACK".equals (visible) && !GLOBAL_MODES.contains (visible) ? navigation.state ().selected () : ControllerPageRef.none ();
+            this.then (latest -> {
+                this.entered = !destination.isBlank () && navigation.select (origin, navigation.resolve (destination));
+                return !this.entered || firstTrack == null ? List.of () : List.of (new CurrentTrackActionEffect (firstTrack, CurrentTrackActionEffect.Action.SELECT));
+            });
+        }
+
+        @Override
+        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        {
+            if (this.longSeen () && this.previous.isPresent ()) this.then (latest -> {
+                if (this.entered) TrackMixControlView.this.navigation.select (this.previous);
+                return List.of ();
+            });
+            return List.of ();
         }
     }
 }

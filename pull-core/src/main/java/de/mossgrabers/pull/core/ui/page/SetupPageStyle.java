@@ -12,7 +12,7 @@ final class SetupPageStyle
     static final double LABEL_TOP = 42;
     static final double LABEL_HEIGHT = 18;
     static final double VALUE_TOP = 61;
-    static final double RING_CENTER_Y = 121;
+    static final double RING_CENTER_Y = 116;
     static final ParameterValue.Style VALUE = new ParameterValue.Style (MacroPageStyle.CONTENT_WIDTH, 28, 26, 12, 64, 2, 14, 24, DisplayTextFit.SHRINK_ELLIPSIS);
     static final double CURVE_LEFT = 380;
     static final double CURVE_TOP = 84;

@@ -710,6 +710,7 @@ class SessionClipWindowHostTest
                     case "getPosition" -> 3 + trackIndex;
                     case "getName" -> "Track " + trackIndex;
                     case "getType" -> ChannelType.INSTRUMENT;
+                    case "getMonitorMode" -> de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode.OFF;
                     case "getColor" -> ColorEx.BLUE;
                     case "getSlotBank" -> slotBank;
                     case "isSelected" -> trackIndex == this.selectedTrack;

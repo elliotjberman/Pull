@@ -2,9 +2,10 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.runtime.view;
 
+import java.util.List;
 import java.util.Objects;
 
-/** Latest deferred global page intent and its exact core-owned temporary return token. */
+/** The latest page a button asked for. A newer request from any button replaces it, even before either has run. */
 final class ControllerPageTransitions
 {
     private final PageNavigation navigation;
@@ -17,14 +18,14 @@ final class ControllerPageTransitions
     Request select (final PageNavigation.Origin origin, final String page) { return this.replace (new Request (origin, Operation.SELECT, page)); }
     Request restore (final PageNavigation.Origin origin) { return this.replace (new Request (origin, Operation.RESTORE, "")); }
 
-    /** Transfer an inherited return flag only while its original temporary owner remains current. */
-    Request adopt (final Request previous)
+    /** Take over a temporary page an earlier press left open, or null when it is gone. */
+    Request adopt (final String page)
     {
-        this.observe ();
-        if (!this.current (previous) || previous.operation != Operation.TEMPORARY) return null;
-        final Request next = new Request (previous.origin, previous.operation, previous.page);
-        next.submitted = previous.submitted;
-        next.temporaryToken = previous.temporaryToken;
+        final Request previous = this.current;
+        if (previous == null || previous.operation != Operation.TEMPORARY || !previous.page.equals (page)) return null;
+        if (previous.token != 0 && previous.token != this.navigation.state ().temporaryToken ()) return null;
+        final Request next = new Request (previous.origin, previous.operation, page);
+        next.token = previous.token;
         return this.replace (next);
     }
 
@@ -34,66 +35,62 @@ final class ControllerPageTransitions
         return next;
     }
 
-    void observe ()
+    private void submit (final Request request)
     {
-        final Request request = this.current;
-        if (request != null && request.submitted && request.temporaryToken != this.navigation.state ().temporaryToken ()) this.cancel (request);
+        if (this.current != request || request.token != 0) return;
+        switch (request.operation)
+        {
+            case SELECT -> this.navigation.select (request.origin, this.navigation.resolve (request.page));
+            case RESTORE -> this.navigation.restore (request.origin);
+            case TEMPORARY -> request.token = this.navigation.temporary (request.origin, this.navigation.resolve (request.page));
+        }
+        if (request.token == 0) this.current = null;
     }
 
-    /** Called only after semantic admission. Controller-local state needs no synthetic host ack. */
-    void advance (final Request request)
+    /** Drop a request, closing only the exact temporary page it opened. */
+    private void relinquish (final Request request)
     {
-        this.observe ();
-        if (!this.current (request)) return;
-        if (!request.submitted)
-        {
-            request.submitted = true;
-            switch (request.operation)
-            {
-                case SELECT -> this.navigation.select (request.origin, this.navigation.resolve (request.page));
-                case RESTORE -> this.navigation.restore (request.origin);
-                case TEMPORARY -> request.temporaryToken = this.navigation.temporary (request.origin, this.navigation.resolve (request.page));
-            }
-            if (request.operation != Operation.TEMPORARY || request.temporaryToken == 0) this.cancel (request);
-        }
-        if (this.current (request) && request.released && request.restoreOnRelease)
-        {
-            this.navigation.releaseTemporary (request.temporaryToken);
-            this.cancel (request);
-        }
+        if (request == null || this.current != request) return;
+        this.navigation.releaseTemporary (request.token);
+        this.current = null;
     }
 
-    void release (final Request request, final boolean restore)
-    {
-        if (!this.current (request)) return;
-        request.released = true;
-        request.restoreOnRelease = restore;
-    }
-    boolean complete (final Request request) { return !this.current (request) || request.submitted && request.released && !request.restoreOnRelease; }
-    void cancel (final Request request)
-    {
-        if (request == null) return;
-        if (this.current == request) this.current = null;
-    }
-    /** Cancel pending intent, or relinquish only the exact temporary page already acquired. */
-    void relinquish (final Request request)
-    {
-        if (!this.current (request)) return;
-        if (request.submitted && request.operation == Operation.TEMPORARY && request.temporaryToken != 0)
-            this.navigation.releaseTemporary (request.temporaryToken);
-        this.cancel (request);
-    }
-    private boolean current (final Request request) { return request != null && request == this.current; }
     private enum Operation { SELECT, TEMPORARY, RESTORE }
+
     static final class Request
     {
         private final PageNavigation.Origin origin;
         private final Operation operation;
         private final String page;
-        private boolean submitted;
-        private long temporaryToken;
-        private boolean released;
-        private boolean restoreOnRelease;
+        private long token;
         private Request (final PageNavigation.Origin origin, final Operation operation, final String page) { this.origin = origin; this.operation = operation; this.page = page; }
+    }
+
+    /** A press that can open a page. Losing the button closes the page again. */
+    static class PagePress extends ButtonPresses.Press
+    {
+        private final ControllerPageTransitions pages;
+        private Request request;
+
+        /** @param adopted A page this press already owns, or null */
+        PagePress (final ControllerPageTransitions pages, final Request adopted)
+        {
+            this.pages = pages;
+            if (adopted != null) this.open (adopted);
+        }
+
+        final void open (final Request page)
+        {
+            this.request = page;
+            this.then (latest -> { this.pages.submit (page); return List.of (); });
+        }
+
+        final void close ()
+        {
+            this.then (latest -> { this.pages.relinquish (this.request); return List.of (); });
+        }
+
+        @Override
+        void onCancel () { this.pages.relinquish (this.request); }
     }
 }

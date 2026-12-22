@@ -5,7 +5,7 @@ package de.mossgrabers.framework.daw.midi;
 
 
 /**
- * Monitor mode of the private selection-following track target.
+ * Monitor mode of an observed track.
  */
 public enum SelectedTrackMonitorMode
 {

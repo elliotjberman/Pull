@@ -68,22 +68,6 @@ public interface ISelectedTrackNoteTarget extends IPadsNoteTarget
 
 
     /**
-     * Set the selected target volume.
-     *
-     * @param normalizedVolume Normalized volume in the range 0..1
-     */
-    void setVolume (double normalizedVolume);
-
-
-    /**
-     * Set the selected target pan.
-     *
-     * @param normalizedPan Normalized pan in the range 0..1, with 0.5 at center
-     */
-    void setPan (double normalizedPan);
-
-
-    /**
      * Stop launcher playback on the selected target.
      */
     void stop ();

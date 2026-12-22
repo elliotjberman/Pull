@@ -327,26 +327,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
 
     /** {@inheritDoc} */
     @Override
-    public void setVolume (final double normalizedVolume)
-    {
-        requireNormalized (normalizedVolume, "normalizedVolume");
-        if (this.doesExist ())
-            this.targetVolume.set (normalizedVolume);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPan (final double normalizedPan)
-    {
-        requireNormalized (normalizedPan, "normalizedPan");
-        if (this.doesExist ())
-            this.targetPan.set (normalizedPan);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void stop ()
     {
         if (this.doesExist ())
@@ -430,14 +410,4 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     {
         return value == null ? "" : value;
     }
-
-
-    private static void requireNormalized (final double value, final String name)
-    {
-        if (!Double.isFinite (value) || value < 0.0 || value > 1.0)
-            throw new IllegalArgumentException (name + " must be finite and normalized");
-    }
-
-
-
 }

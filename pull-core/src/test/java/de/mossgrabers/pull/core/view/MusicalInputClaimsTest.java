@@ -7,6 +7,7 @@ import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ControllerNoteView;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.ControllerViewFacet;
+import de.mossgrabers.pull.core.api.CoreResult;
 import de.mossgrabers.pull.core.api.DesiredControllerLayout;
 import de.mossgrabers.pull.core.api.DesiredNoteInputRoute;
 import de.mossgrabers.pull.core.api.DesiredNoteInputTranslation;
@@ -48,7 +49,7 @@ class MusicalInputClaimsTest
         {
             final ControllerView unclaimed = view ("unclaimed", Set.of (), table, false);
             final var compiled = CompiledWorkspace.compile ("invalid", List.of (unclaimed, otherOwner));
-            final var error = assertThrows (IllegalStateException.class, () -> compiled.start (snapshot ()));
+            final var error = assertThrows (IllegalStateException.class, () -> start (compiled));
             assertTrue (error.getMessage ().contains ("without a musical-input claim"));
         }
     }
@@ -60,7 +61,7 @@ class MusicalInputClaimsTest
         for (final SurfaceClaim.Kind kind: List.of (SurfaceClaim.Kind.OBSERVE_INPUT, SurfaceClaim.Kind.EXCLUSIVE_INPUT, SurfaceClaim.Kind.OUTPUT))
         {
             final ControllerView owner = view ("invalid", Set.of (new SurfaceClaim (SurfaceArea.DRUM_PLAY_PADS, kind)), map (36), false);
-            assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("invalid", List.of (owner)).start (snapshot ()));
+            assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("invalid", List.of (owner))));
         }
     }
 
@@ -69,7 +70,7 @@ class MusicalInputClaimsTest
     void musicalOwnershipDoesNotCreateControllerRoutesOrActionReceivers ()
     {
         final ControllerView owner = view ("native", Set.of (LOWER), map (36), false);
-        final var compiled = CompiledWorkspace.compile ("native", List.of (owner));
+        final var compiled = new RoutedWorkspace (CompiledWorkspace.compile ("native", List.of (owner)));
         final var result = compiled.start (snapshot ());
         assertTrue (result.desiredInputRoutes ().routes ().isEmpty ());
         assertTrue (compiled.handle (new ControllerInputEvent (1, 1, PushControlIds.pad (1), InputKind.PAD, InputPhase.BEGIN, 100), snapshot ()).effects ().isEmpty ());
@@ -80,7 +81,7 @@ class MusicalInputClaimsTest
     void enabledKeysMustStayWithinTheSameViewsPhysicalFootprint ()
     {
         final ControllerView owner = view ("lower", Set.of (LOWER), map (68), false);
-        final var error = assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("invalid", List.of (owner)).start (snapshot ()));
+        final var error = assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("invalid", List.of (owner))));
         assertTrue (error.getMessage ().contains ("outside its musical-input footprint"));
     }
 
@@ -99,11 +100,11 @@ class MusicalInputClaimsTest
     {
         final ControllerView nativeUpper = view ("native", Set.of (new SurfaceClaim (SurfaceArea.GRID_UPPER, SurfaceClaim.Kind.MUSICAL_INPUT)), map (68), true);
         final var upper = CompiledWorkspace.compile ("overlap", new SessionBankShape (8, 4), List.of (nativeUpper, SessionView.upper (false)));
-        assertTrue (assertThrows (IllegalStateException.class, () -> upper.start (snapshot ())).getMessage ().contains ("controller pad"));
+        assertTrue (assertThrows (IllegalStateException.class, () -> start (upper)).getMessage ().contains ("controller pad"));
 
         final ControllerView nativeFill = view ("native", Set.of (new SurfaceClaim (SurfaceArea.GRID_LOWER, SurfaceClaim.Kind.MUSICAL_INPUT)), map (48), false);
         final ControllerView fill = view ("fill", Set.of (new SurfaceClaim (SurfaceArea.DRUM_FILL_PADS, SurfaceClaim.Kind.DIRECT_INPUT)), DesiredNoteInputTranslation.unowned (), false);
-        assertTrue (assertThrows (IllegalStateException.class, () -> CompiledWorkspace.compile ("overlap", List.of (nativeFill, fill)).start (snapshot ())).getMessage ().contains ("controller pad"));
+        assertTrue (assertThrows (IllegalStateException.class, () -> start (CompiledWorkspace.compile ("overlap", List.of (nativeFill, fill)))).getMessage ().contains ("controller pad"));
     }
 
 
@@ -112,10 +113,14 @@ class MusicalInputClaimsTest
     {
         final ControllerView nativeLower = view ("native", Set.of (LOWER), map (36, 63), true);
         final ControllerView observer = view ("observer", Set.of (new SurfaceClaim (SurfaceArea.DRUM_PLAY_PADS, SurfaceClaim.Kind.OBSERVE_INPUT)), DesiredNoteInputTranslation.unowned (), false);
-        final var result = CompiledWorkspace.compile ("composite", new SessionBankShape (8, 4), List.of (nativeLower, observer, SessionView.upper (false))).start (snapshot ());
+        final var result = start (CompiledWorkspace.compile ("composite", new SessionBankShape (8, 4), List.of (nativeLower, observer, SessionView.upper (false))));
         assertEquals (map (36, 63), result.desiredControllerState ().notePerformance ().translation ());
         assertTrue (result.desiredControllerState ().notePerformance ().inputRoute ().active ());
     }
+
+
+    /** Activate through the production input router. */
+    private static CoreResult start (final CompiledWorkspace workspace) { return new RoutedWorkspace (workspace).start (snapshot ()); }
 
 
     private static ControllerView view (final String id, final Set<SurfaceClaim> claims, final DesiredNoteInputTranslation translation, final boolean composite)

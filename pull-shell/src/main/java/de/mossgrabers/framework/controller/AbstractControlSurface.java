@@ -12,11 +12,9 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 
 import de.mossgrabers.framework.configuration.Configuration;
 import de.mossgrabers.framework.controller.color.ColorEx;
@@ -31,7 +29,6 @@ import de.mossgrabers.framework.controller.hardware.IHwButton;
 import de.mossgrabers.framework.controller.hardware.IHwContinuousControl;
 import de.mossgrabers.framework.controller.hardware.IHwFader;
 import de.mossgrabers.framework.controller.hardware.IHwLight;
-import de.mossgrabers.framework.controller.hardware.IHwPianoKeyboard;
 import de.mossgrabers.framework.controller.hardware.IHwRelativeKnob;
 import de.mossgrabers.framework.controller.hardware.IHwSurfaceFactory;
 import de.mossgrabers.framework.controller.valuechanger.ISensitivityCallback;
@@ -89,7 +86,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 
     private int []                                        keyTranslationTable;
 
-    private IHwPianoKeyboard                              pianoKeyboard;
 
     private final Object                                  updateCounterLock              = new Object ();
     private int                                           updateCounter                  = 0;
@@ -321,32 +317,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 
     /** {@inheritDoc} */
     @Override
-    public void addPianoKeyboard (final int numKeys, final IMidiInput keyboardInput, final boolean addWheels)
-    {
-        this.pianoKeyboard = this.surfaceFactory.createPianoKeyboard (this.surfaceID, numKeys);
-        this.pianoKeyboard.bind (keyboardInput);
-
-        if (!addWheels)
-            return;
-
-        final IHwFader modulationWheel = this.createFader (ContinuousID.MODULATION_WHEEL, "Modulation", true);
-        modulationWheel.bind (keyboardInput, BindType.CC, 1);
-
-        final IHwFader pitchbendWheel = this.createFader (ContinuousID.PITCHBEND_WHEEL, "Pitchbend", true);
-        pitchbendWheel.bind (keyboardInput, BindType.PITCHBEND, 0);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IHwPianoKeyboard getPianoKeyboard ()
-    {
-        return this.pianoKeyboard;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IPadGrid getPadGrid ()
     {
         return this.padGrid;
@@ -552,17 +522,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
         final IHwButton button = this.surfaceFactory.createButton (this.surfaceID, buttonID, label);
         this.buttons.put (buttonID, button);
         return button;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IHwLight createLight (final OutputID outputID, final Supplier<ColorEx> supplier, final Consumer<ColorEx> sendConsumer)
-    {
-        final IHwLight light = this.surfaceFactory.createLight (this.surfaceID, outputID, supplier, sendConsumer);
-        if (outputID != null)
-            this.lights.put (outputID, light);
-        return light;
     }
 
 

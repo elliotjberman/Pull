@@ -42,7 +42,6 @@ import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
-import de.mossgrabers.pull.core.api.effect.SetTransportValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
@@ -680,7 +679,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
             throw new IllegalArgumentException ("A history effect requires authoritative project state");
         if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.SESSION_BANK) && result.effects ().stream ().anyMatch (ControllerRuntimeEnvironment::isSessionBankEffect))
             throw new IllegalArgumentException ("A Session-bank effect requires the Session-bank snapshot subscription");
-        if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.CURRENT_TRACK_BANK) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect || effect instanceof de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect))
+        if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.CURRENT_TRACK_BANK) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect || effect instanceof de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect))
             throw new IllegalArgumentException ("A current-track effect requires its current-bank snapshot subscription");
         if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.CONTROLLER_SETTINGS) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetControllerModeSettingEffect))
             throw new IllegalArgumentException ("A controller-setting effect requires its snapshot subscription");
@@ -992,8 +991,6 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
     {
         if (effect instanceof final SetTransportStateEffect state)
             return new BridgeEffectTarget (BridgeEffectDomain.TRANSPORT_STATE, state.state ());
-        if (effect instanceof final SetTransportValueEffect value)
-            return new BridgeEffectTarget (BridgeEffectDomain.TRANSPORT_VALUE, value.value ());
         if (effect instanceof final de.mossgrabers.pull.core.api.effect.SetCurrentParameterValueEffect parameter)
             return new BridgeEffectTarget (BridgeEffectDomain.PARAMETER, parameter.target ());
         if (effect instanceof final SetParameterValueEffect parameter)
@@ -1620,7 +1617,6 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
     private enum BridgeEffectDomain
     {
         TRANSPORT_STATE,
-        TRANSPORT_VALUE,
         PARAMETER
     }
 

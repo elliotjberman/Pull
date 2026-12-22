@@ -25,15 +25,6 @@ final class TrackInputTargets
             new InputTarget.Context (control, "session-track-slot", sessionChannel, session.generation ())));
     }
 
-    static InputTarget sessionRow (final ControlId control, final int index, final ControllerSnapshot snapshot)
-    {
-        final SessionBankSnapshot bank = snapshot.bridge ().sessionBank ();
-        final String channel = index < bank.tracks ().size () ? bank.tracks ().get (index).channelId () : "";
-        return new InputTarget.Composite (List.of (
-            new InputTarget.SessionBank (control, bank.generation (), bank.shape ()),
-            new InputTarget.Context (control, "session-track-slot", channel, bank.generation ())));
-    }
-
     static InputTarget stop (final ControlId control, final ControllerSnapshot snapshot)
     {
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();

@@ -79,11 +79,7 @@ class PageRendererTest
         final RgbColor black = new RgbColor (0, 0, 0);
         assertEquals (new RgbColor (255, 255, 255), output.lights ().get (PushControlIds.button ("ROW2_2")));
         assertNotEquals (black, output.lights ().get (PushControlIds.button ("ROW2_1")));
-        for (int index = 1; index <= 8; index++)
-        {
-            assertEquals (black, output.lights ().get (PushControlIds.button ("ROW1_" + index)));
-            if (index > 2) assertEquals (black, output.lights ().get (PushControlIds.button ("ROW2_" + index)));
-        }
+        for (int index = 3; index <= 8; index++) assertEquals (black, output.lights ().get (PushControlIds.button ("ROW2_" + index)));
     }
 
     @Test

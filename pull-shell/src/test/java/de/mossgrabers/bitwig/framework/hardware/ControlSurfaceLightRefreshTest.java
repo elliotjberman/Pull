@@ -24,7 +24,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -34,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /** Exercises refresh through the real surface, factory, and light. */
 class ControlSurfaceLightRefreshTest
 {
+    private static final int OFF = 0;
+    private static final int RED = 1;
+    private static final int BLUE = 2;
+
     private Supplier<InternalHardwareLightState> supplier;
     private Consumer<InternalHardwareLightState> updater;
     private InternalHardwareLightState lastSent;
@@ -45,33 +49,33 @@ class ControlSurfaceLightRefreshTest
     void refreshResendsCurrentStateAndPreservesLaterTurnOff ()
     {
         final AbstractControlSurface<Configuration> surface = this.createSurface ();
-        final AtomicReference<ColorEx> desired = new AtomicReference<> (ColorEx.RED);
-        final List<ColorEx> output = new ArrayList<> ();
-        final IHwLight light = surface.createLight (OutputID.LED1, desired::get, output::add);
+        final AtomicInteger desired = new AtomicInteger (RED);
+        final List<Integer> output = new ArrayList<> ();
+        final IHwLight light = surface.createLight (OutputID.LED1, desired::get, output::add, state -> state == OFF ? ColorEx.BLACK : state == RED ? ColorEx.RED : ColorEx.BLUE, null);
         final Runnable update = surface.getSurfaceFactory ()::flush;
 
         update.run ();
         update.run ();
-        assertEquals (List.of (ColorEx.RED), output, "Unchanged output is normally suppressed");
+        assertEquals (List.of (RED), output, "Unchanged output is normally suppressed");
 
         surface.forceFlush ();
-        assertEquals (List.of (ColorEx.RED), output, "Refresh waits for the next hardware update");
+        assertEquals (List.of (RED), output, "Refresh waits for the next hardware update");
         update.run ();
         update.run ();
-        assertEquals (List.of (ColorEx.RED, ColorEx.RED), output);
+        assertEquals (List.of (RED, RED), output);
 
         surface.forceFlush ();
-        desired.set (ColorEx.BLUE);
+        desired.set (BLUE);
         update.run ();
-        assertEquals (List.of (ColorEx.RED, ColorEx.RED, ColorEx.BLUE), output);
+        assertEquals (List.of (RED, RED, BLUE), output);
 
         surface.forceFlush ();
         light.turnOff ();
         update.run ();
-        assertEquals (List.of (ColorEx.RED, ColorEx.RED, ColorEx.BLUE, ColorEx.BLACK), output);
+        assertEquals (List.of (RED, RED, BLUE, OFF), output);
         List.copyOf (this.scheduled).forEach (Runnable::run);
         update.run ();
-        assertEquals (List.of (ColorEx.RED, ColorEx.RED, ColorEx.BLUE, ColorEx.BLACK), output,
+        assertEquals (List.of (RED, RED, BLUE, OFF), output,
             "Queued refresh work must not undo a later turn-off");
     }
 

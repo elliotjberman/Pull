@@ -11,8 +11,6 @@ public enum ControllerActionId
 {
     /** Select an item which can change the active parameter target. */
     SELECT_PARAMETER_CONTEXT,
-    /** Select one exact track in a bounded visible bank. */
-    SELECT_VISIBLE_TRACK,
     /** Stop one exact track in a bounded visible Session bank. */
     STOP_VISIBLE_SESSION_TRACK,
     /** Select another active parameter page. */

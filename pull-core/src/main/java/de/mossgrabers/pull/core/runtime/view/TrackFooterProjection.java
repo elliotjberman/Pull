@@ -31,17 +31,6 @@ final class TrackFooterProjection
         return new TrackFooterPresentation (cells);
     }
 
-    static TrackFooterPresentation sessionBank (final List<SessionTrackSnapshot> tracks)
-    {
-        final List<TrackFooterPresentation.Cell> cells = new ArrayList<> (8);
-        for (int column = 0; column < Math.min (8, tracks.size ()); column++)
-        {
-            final SessionTrackSnapshot track = tracks.get (column);
-            if (track.exists ()) cells.add (cell (column, track, track.name (), icon (track.type ())));
-        }
-        return new TrackFooterPresentation (cells);
-    }
-
     private static TrackFooterPresentation.Cell cell (final int column, final SessionTrackSnapshot track, final String name, final DisplayIcon icon)
     {
         return new TrackFooterPresentation.Cell (column, name, icon, track.color (), track.selected (), track.activated (), track.recordArmed ());

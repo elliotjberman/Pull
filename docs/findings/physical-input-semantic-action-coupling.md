@@ -59,8 +59,8 @@ This removes the core-side physical navigation table. It does not yet satisfy th
   those contributions rather than reimplementing routing beside them. This prevents the inherited
   stable command from activating a musical surface before its selected-target route is validated.
 - Layout is also core-exclusive and resolved by the Note controller as `SELECT_NOTE_LAYOUT` with an
-  exact target-fenced preference effect. Track selection is a separate `SELECT_VISIBLE_TRACK`
-  action which captures its Session-bank identity at `BEGIN`; it cannot invoke the inherited
+  exact target-fenced preference effect. Track selection is a separate footer
+  action which captures its current-bank identity at `BEGIN`; it cannot invoke the inherited
   preferred-view actuator. Stable retains only bounded preference storage and mechanical view
   activation through the composed controller-state host.
 - Controller mappings now use permanent semantic `ControllerMappingId` endpoints independently of

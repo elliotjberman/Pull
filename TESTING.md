@@ -240,8 +240,8 @@ tools/push-debug-surface
 It opens a local SVG surface following the [official Push 2 control overview](https://ableton-production.imgix.net/live-manual/12/Push2Overview.png).
 Keep proportions, printed legends, glyphs and illumination placement consistent with that reference.
 The eight printed beat divisions retain their `SCENE1`–`SCENE8` addresses; Octave/Page legends retain
-their existing directional addresses. Printed labels do not introduce controller behavior. Font,
-pad diffusion and the touch-strip dot marker are browser approximations of physical materials.
+their existing directional addresses. Printed labels do not introduce controller behavior. The
+debugger uses solid colors for the LEDs and a separate outline for input feedback.
 All 64 pads, physical buttons, continuous controls, and the display have the same canonical
 `push.*` identifiers used by the input bridge. The local server polls the opt-in debugger's bounded
 `surface-state.json`: every successful button-light send and complete successful pad-light send is
@@ -271,9 +271,18 @@ only a change notification; state fetches and PNG decoding coalesce to the newes
 slow browser skips intermediate frames instead of accumulating display latency. A one-second poll
 remains only as recovery if the event stream reconnects.
 
-`file://` remains a static preview because it has no local process bridge. **Demo lights** exercises
-RGB rendering without Bitwig. Set `PUSH_DEBUG_SURFACE_NO_OPEN=true` to run the server without opening
-a browser, or `PUSH_DEBUG_SURFACE_PORT` to select another local port.
+Open [the debugger HTML](tools/push-debug-surface-app/index.html) directly in a browser for an
+offline preview. It starts with a sample mixer, matching clip colors and a centered strip marker.
+**Reset** clears the preview and **Demo** restores it. The file preview never connects to
+Bitwig. On the server, the next live output replaces the demo.
+
+Hover over a control or focus it with Tab to inspect its address and base LED color below the
+surface. The readout disappears when neither hover nor focus is active. An off LED reads
+`#000000`, and a control without a reported color has no swatch. Hovering an encoder still sends
+touch input when connected. Hover over the live status to see the output revision and light count.
+
+Set `PUSH_DEBUG_SURFACE_NO_OPEN=true` to run the server without opening a browser, or
+`PUSH_DEBUG_SURFACE_PORT` to select another local port.
 
 #### Agent handoff: build, bring up, and prove the browser path
 

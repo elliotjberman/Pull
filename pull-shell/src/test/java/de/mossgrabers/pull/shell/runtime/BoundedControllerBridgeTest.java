@@ -69,7 +69,6 @@ import de.mossgrabers.pull.core.api.ParameterTargetRef;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.effect.SetSelectedTrackColorEffect;
-import de.mossgrabers.pull.core.api.effect.SelectDrumPadEffect;
 import de.mossgrabers.pull.core.api.effect.TapTempoEffect;
 import de.mossgrabers.pull.core.api.effect.ProjectHistoryEffect;
 import de.mossgrabers.pull.core.api.effect.ProjectHistoryAction;
@@ -1100,13 +1099,13 @@ class BoundedControllerBridgeTest
         assertEquals (5, fixture.bridge.snapshot ().noteView ().padsTrack ().generation ());
         assertEquals ("track-a", fixture.bridge.snapshot ().selectedTrack ().channelId (), "selection stays on the group");
 
-        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SelectDrumPadEffect (drum.generation (), drum.targetChannelId (), 0));
+        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SetDrumBankPositionEffect (drum.generation (), drum.targetChannelId (), 52, false));
         fixture.selected.pads.disengage ();
         fixture.bridge.apply (prepared);
-        assertEquals (0, fixture.drum.selectionCount, "an effect prepared for the child is dropped once the child is not engaged");
+        assertEquals (List.of (), fixture.drum.scrollRequests, "an effect prepared for the child is dropped once the child is not engaged");
         fixture.selected.pads.engage ("child-a", 5);
         fixture.bridge.apply (prepared);
-        assertEquals (1, fixture.drum.selectionCount);
+        assertEquals (List.of (Integer.valueOf (52)), fixture.drum.scrollRequests);
     }
 
 
@@ -1139,31 +1138,6 @@ class BoundedControllerBridgeTest
         fixture.bridge.refresh (3, new DesiredBridgeSubscriptions (domains), DesiredParameterBanks.empty ());
 
         assertEquals (List.of ("/"), fixture.selected.padsRequests, "each refresh asked for the selected track itself");
-    }
-
-
-    @Test
-    void rechecksDrumDeviceBankAndPadIdentityAtApplyTime ()
-    {
-        final BridgeFixture fixture = new BridgeFixture ();
-        fixture.bridge.refresh (1, subscriptions (BridgeSubscription.DRUM_PADS), DesiredParameterBanks.empty ());
-        final DrumContextSnapshot drum = fixture.bridge.snapshot ().drum ();
-        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (
-            new SelectDrumPadEffect (drum.generation (), drum.targetChannelId (), 0));
-
-        fixture.drum.deviceID = "device-b";
-        fixture.bridge.apply (prepared);
-        fixture.drum.deviceID = "device-a";
-        fixture.drum.baseMidiNote = 48;
-        fixture.bridge.apply (prepared);
-        fixture.drum.baseMidiNote = 36;
-        fixture.drum.padChannelID = "pad-b";
-        fixture.bridge.apply (prepared);
-        assertEquals (0, fixture.drum.selectionCount);
-
-        fixture.drum.padChannelID = "pad-a";
-        fixture.bridge.apply (prepared);
-        assertEquals (1, fixture.drum.selectionCount);
     }
 
 
@@ -1252,7 +1226,6 @@ class BoundedControllerBridgeTest
         assertEquals ("device-a", drum.deviceId ());
         assertEquals (36, drum.baseMidiNote ());
         assertEquals (1, drum.pads ().size ());
-        assertEquals (0, fixture.legacyDrum.selectionCount);
     }
 
     @Test
@@ -1795,6 +1768,7 @@ class BoundedControllerBridgeTest
                     case "getName" -> "Track " + slot;
                     case "getVolumeParameter" -> volume;
                     case "getColor" -> ColorEx.GRAY;
+                    case "getMonitorMode" -> de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode.OFF;
                     default -> relaxedValue (method.getReturnType ());
                 }));
             }
@@ -1971,10 +1945,6 @@ class BoundedControllerBridgeTest
                     case "getDenominator":
                         this.snapshotReadCount++;
                         return Integer.valueOf (4);
-                    case "getMinimumTempo":
-                        return Double.valueOf (20.0);
-                    case "getMaximumTempo":
-                        return Double.valueOf (666.0);
                     case "setRecording":
                         this.recording = ((Boolean) arguments[0]).booleanValue ();
                         this.writes.add ("setRecording:" + this.recording);
@@ -2174,7 +2144,6 @@ class BoundedControllerBridgeTest
         private String padChannelID = "pad-a";
         private int baseMidiNote = 36;
         private boolean exists = true;
-        private int selectionCount;
         private final List<Integer> scrollRequests = new ArrayList<> ();
 
 
@@ -2225,9 +2194,6 @@ class BoundedControllerBridgeTest
                     case "getVolume":
                     case "getPan":
                         return Integer.valueOf (64);
-                    case "select":
-                        this.selectionCount++;
-                        return null;
                     default:
                         return relaxedValue (method.getReturnType ());
                 }

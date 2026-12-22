@@ -94,8 +94,7 @@ class MasterButtonViewTest
     {
         private final PageNavigation navigation = PageNavigation.defaults ();
         private final MasterButtonView view = new MasterButtonView (new ControllerPageTransitions (this.navigation));
-        private final ControllerView retained = this.view;
-        private final CompiledWorkspace workspace = CompiledWorkspace.compile ("master-button", List.of (this.retained));
+        private final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("master-button", List.of (this.view)));
         private String mode = "TRACK";
         private boolean temporary;
         private long generation = 1;
@@ -107,7 +106,7 @@ class MasterButtonViewTest
         private ControllerInputEvent input (final InputPhase phase) { this.sequence++; this.time++; return new ControllerInputEvent (this.sequence, this.time, BUTTON, InputKind.BUTTON, phase, phase == InputPhase.END ? 0 : 127); }
         private ResolvedControllerAction resolve () { return this.workspace.resolveAction (this.input (InputPhase.BEGIN), this.snapshot ()); }
         private CoreResult dispatch (final ResolvedControllerAction action) { return this.workspace.handleAction (action, this.snapshot ()); }
-        private CoreResult edge (final InputPhase phase) { return phase == InputPhase.BEGIN ? this.dispatch (this.resolve ()) : this.workspace.handle (this.input (phase), this.snapshot ()); }
+        private CoreResult edge (final InputPhase phase) { return this.workspace.handle (this.input (phase), this.snapshot ()); }
         private CoreResult tick () { this.sequence++; this.time++; return this.workspace.handle (new ControllerTickEvent (this.sequence, this.time), this.snapshot ()); }
         private ControllerSnapshot snapshot ()
         {

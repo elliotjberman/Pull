@@ -7,7 +7,6 @@ import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.*;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,11 +20,8 @@ public final class MasterButtonView implements ControllerView
         new SurfaceClaim (SurfaceArea.MASTER_BUTTON, SurfaceClaim.Kind.OUTPUT)), Set.of ());
     private static final Set<ControllerActionBinding> ACTIONS = Set.of (new ControllerActionBinding (BUTTON, InputKind.BUTTON,
         ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)));
-    private final List<Gesture> pending = new ArrayList<> ();
-    private Gesture held;
-    private final DeferredButtonAdmission admission = new DeferredButtonAdmission ();
+    private final ButtonPresses presses = new ButtonPresses ();
     private final ControllerPageTransitions pages;
-    private ControllerPageTransitions.Request lastEntry;
     private boolean returnOnRelease;
 
     MasterButtonView (final ControllerPageTransitions pages) { this.pages = java.util.Objects.requireNonNull (pages, "pages"); }
@@ -33,72 +29,23 @@ public final class MasterButtonView implements ControllerView
     @Override public String id () { return "master-button"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
-    @Override public void start (final ControllerSnapshot snapshot) { this.deactivate (); }
-    @Override public void deactivate () { this.pending.forEach (gesture -> this.pages.cancel (gesture.page)); this.pages.cancel (this.lastEntry); this.admission.clear (); this.pending.clear (); this.held = null; this.returnOnRelease = false; this.lastEntry = null; }
+    @Override public void deactivate () { this.presses.clear (); this.returnOnRelease = false; }
 
     @Override
-    public void reconcile (final ControllerSnapshot snapshot)
+    public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget target, final ControllerSnapshot snapshot)
     {
-
-        this.pages.observe ();
+        this.presses.cancel (control);
+        return List.of ();
     }
 
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
         if (!this.browser ()) this.returnOnRelease = false;
-        final Gesture gesture = new Gesture (this.admission.begin (), this.returnOnRelease);
-        if (gesture.returnOnRelease)
-        {
-            gesture.page = this.pages.adopt (this.lastEntry);
-            if (gesture.page != null) this.lastEntry = gesture.page;
-        }
-        this.pending.add (gesture);
-        this.held = gesture;
-        return this.admission.action (gesture.ticket, binding.intent (), () -> this.advance (gesture));
+        return this.presses.begin (BUTTON, binding.intent (), new Press ());
     }
 
-    @Override
-    public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
-    {
-        this.reconcile (snapshot);
-        if (event instanceof final ControllerInputEvent input && BUTTON.equals (input.controlId ()) && input.kind () == InputKind.BUTTON && this.held != null)
-        {
-            final Gesture gesture = this.held;
-            final var origin = this.pages.origin ();
-            if (input.phase () == InputPhase.LONG && !this.browser ())
-            {
-                this.returnOnRelease = true;
-                gesture.returnOnRelease = true;
-                gesture.page = this.pages.temporary (origin, "FRAME");
-                this.lastEntry = gesture.page;
-            }
-            else if (input.phase () == InputPhase.END)
-            {
-                gesture.ended = true;
-                this.held = null;
-                gesture.releaseSuppressed = this.browser ();
-                if (!gesture.releaseSuppressed && !gesture.returnOnRelease)
-                    gesture.page = "MASTER".equals (this.pages.visibleAlias ()) ? this.pages.restore (origin) : this.pages.select (origin, "MASTER");
-            }
-        }
-        final List<CoreEffect> effects = new ArrayList<> ();
-        for (final Gesture gesture: List.copyOf (this.pending)) effects.addAll (this.advance (gesture));
-        return List.copyOf (effects);
-    }
-
-    private List<CoreEffect> advance (final Gesture gesture)
-    {
-        if (!gesture.ticket.admitted ()) return List.of ();
-        if (gesture.ended && gesture.returnOnRelease) this.pages.release (gesture.page, !gesture.releaseSuppressed);
-        this.pages.advance (gesture.page);
-        if (gesture.ended && this.pages.complete (gesture.page))
-        {
-            this.pending.remove (gesture);
-            this.admission.finish (gesture.ticket);
-        }
-        return List.of ();
-    }
+    @Override public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot) { return this.presses.handle (event, snapshot); }
 
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)
@@ -110,14 +57,30 @@ public final class MasterButtonView implements ControllerView
 
     private boolean browser () { return "BROWSER".equals (this.pages.visibleAlias ()); }
 
-    private static final class Gesture
+    /** A tap toggles Master; holding shows Frame until release. The browser leaves the page alone. */
+    private final class Press extends ControllerPageTransitions.PagePress
     {
-        private final DeferredButtonAdmission.Ticket ticket;
-        private boolean returnOnRelease;
-        private boolean ended;
-        private boolean releaseSuppressed;
-        private ControllerPageTransitions.Request page;
+        private boolean returning = MasterButtonView.this.returnOnRelease;
+        private Press () { super (MasterButtonView.this.pages, MasterButtonView.this.returnOnRelease ? MasterButtonView.this.pages.adopt ("FRAME") : null); }
 
-        private Gesture (final DeferredButtonAdmission.Ticket ticket, final boolean returnOnRelease) { this.ticket = ticket; this.returnOnRelease = returnOnRelease; }
+        @Override
+        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        {
+            if (MasterButtonView.this.browser ()) return List.of ();
+            this.returning = true;
+            MasterButtonView.this.returnOnRelease = true;
+            this.open (MasterButtonView.this.pages.temporary (MasterButtonView.this.pages.origin (), "FRAME"));
+            return List.of ();
+        }
+
+        @Override
+        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        {
+            final ControllerPageTransitions pages = MasterButtonView.this.pages;
+            if (MasterButtonView.this.browser ()) return List.of ();
+            if (this.returning) this.close ();
+            else this.open ("MASTER".equals (pages.visibleAlias ()) ? pages.restore (pages.origin ()) : pages.select (pages.origin (), "MASTER"));
+            return List.of ();
+        }
     }
 }

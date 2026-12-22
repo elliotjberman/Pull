@@ -167,8 +167,6 @@ class SelectedTrackTargetStateTest
         state.setMonitorMode (SelectedTrackMonitorMode.ON);
         state.setMuted (true);
         state.setSoloed (false);
-        state.setVolume (0.5);
-        state.setPan (0.6);
         state.stop ();
         state.stopImmediately ();
         state.returnToArrangement ();
@@ -178,8 +176,6 @@ class SelectedTrackTargetStateTest
         assertEquals ("ON", monitorMode.get ());
         assertTrue (muted.get ());
         assertFalse (soloed.get ());
-        assertEquals (0.5, volume.get ().doubleValue ());
-        assertEquals (0.6, pan.get ().doubleValue ());
         assertEquals (1, stopCalls.get ());
         assertEquals (1, immediateStopCalls.get ());
         assertEquals (1, returnCalls.get ());
@@ -196,8 +192,6 @@ class SelectedTrackTargetStateTest
         assertEquals (2, state.getGeneration ());
         targetExists.set (false);
         assertEquals (3, state.getGeneration ());
-        assertThrows (IllegalArgumentException.class, () -> state.setVolume (-0.1));
-        assertThrows (IllegalArgumentException.class, () -> state.setPan (Double.NaN));
         assertThrows (IllegalArgumentException.class, () -> state.getPlayingVelocity (128));
     }
 

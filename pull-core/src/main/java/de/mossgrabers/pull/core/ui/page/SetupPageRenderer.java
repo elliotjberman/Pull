@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import static de.mossgrabers.pull.core.ui.PageStyle.*;
+import static de.mossgrabers.pull.core.ui.page.MixerPageStyle.PARAMETER_HEIGHT;
 
 /** Pure Setup output from observed settings; touch changes brightness, never the displayed value. */
 public final class SetupPageRenderer
@@ -22,7 +23,7 @@ public final class SetupPageRenderer
     {
         final Map<ControlId, RgbColor> lights = new LinkedHashMap<> ();
         final List<DisplayCommand> commands = new ArrayList<> ();
-        commands.add (new DisplayCommand.Rectangle (0, 0, WIDTH, HEIGHT, BLACK));
+        commands.add (new DisplayCommand.Rectangle (0, 0, WIDTH, PARAMETER_HEIGHT, BLACK));
         ConfigurationTabs.append (commands, lights, true);
         if (state.available ())
         {
@@ -39,7 +40,7 @@ public final class SetupPageRenderer
         else
             commands.add (new DisplayCommand.TextBox ("Waiting for Push settings", 12, 70, WIDTH - 24, 42,
                 DisplayTextAlignment.LEFT, WHITE, 20, 12, DisplayTextFit.SHRINK_ELLIPSIS));
-        return new PageVisuals (lights, new ControllerDisplayScene (WIDTH, HEIGHT, commands));
+        return new PageVisuals (lights, new ControllerDisplayScene (WIDTH, PARAMETER_HEIGHT, commands));
     }
 
     private static void parameter (final List<DisplayCommand> commands, final SetupPagePresentation state, final int column, final String name, final int value, final int maximum, final String unit)

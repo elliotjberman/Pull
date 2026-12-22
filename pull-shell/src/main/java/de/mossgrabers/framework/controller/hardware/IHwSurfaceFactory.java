@@ -12,11 +12,9 @@ import de.mossgrabers.framework.controller.valuechanger.RelativeEncoding;
 import de.mossgrabers.framework.graphics.IBitmap;
 
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 
 
 /**
@@ -35,18 +33,6 @@ public interface IHwSurfaceFactory
      * @return The created button
      */
     IHwButton createButton (int surfaceID, ButtonID buttonID, String label);
-
-
-    /**
-     * Create a proxy to a hardware light.
-     *
-     * @param surfaceID The ID of the surface
-     * @param outputID The ID of the light, may be null
-     * @param supplier Callback for getting the color of the light
-     * @param sendValueConsumer Callback for sending the state to the controller device
-     * @return The created light
-     */
-    IHwLight createLight (int surfaceID, OutputID outputID, Supplier<ColorEx> supplier, Consumer<ColorEx> sendValueConsumer);
 
 
     /**
@@ -141,16 +127,6 @@ public interface IHwSurfaceFactory
      * @return The created display
      */
     IHwGraphicsDisplay createGraphicsDisplay (int surfaceID, OutputID outputID, IBitmap bitmap);
-
-
-    /**
-     * Create a proxy to a piano keyboard.
-     *
-     * @param surfaceID The ID of the surface
-     * @param numKeys The number of keys, e.g. 25 or 88
-     * @return The created keyboard
-     */
-    IHwPianoKeyboard createPianoKeyboard (int surfaceID, int numKeys);
 
 
     /**
