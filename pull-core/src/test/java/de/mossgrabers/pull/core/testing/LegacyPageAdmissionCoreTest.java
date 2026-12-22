@@ -44,28 +44,6 @@ class LegacyPageAdmissionCoreTest
     }
 
     @Test
-    void ordinaryShiftDoesNotRestoreParametersForItsRejectedScaleLayoutRequest ()
-    {
-        final var host = capturedShift ();
-        final var page = host.effects ().desiredControllerPage ();
-        final var request = new LegacyControllerPageRequest (1, page.revision (), page.temporaryToken (), BEGIN_TEMPORARY, "SCALE_LAYOUT", ControllerPageRef.legacy ("SCALES"));
-        host.bridge (bridge (40, List.of (request)));
-        assertEquals ("TRACK", host.effects ().desiredControllerPage ().effectivePage ().legacyAlias ());
-        assertEquals (1, host.effects ().desiredControllerPage ().acknowledgedRequestSequence ());
-        assertEquals (0, host.effects ().desiredParameterInteraction ().pendingActionCount ());
-        assertTrue (host.effects ().desiredParameterInteraction ().acceptsMutations ());
-        assertEquals (Map.of (TARGET, 100.0), host.effects ().desiredParameterInteraction ().baselines ());
-        final var release = new LegacyControllerPageRequest (2, page.revision (), page.temporaryToken (), END_TEMPORARY, "", ControllerPageRef.none (), 1);
-        host.bridge (bridge (40, List.of (request, release)));
-        assertEquals (2, host.effects ().desiredControllerPage ().acknowledgedRequestSequence ());
-        assertEquals (0, host.effects ().desiredParameterInteraction ().pendingActionCount (), "release of the rejected Scale Layout cannot force instant restoration");
-        host.controllerTick ();
-        host.controllerTick ();
-        assertTrue (host.effects ().desiredParameterInteraction ().acceptsMutations ());
-        assertEquals (Map.of (TARGET, 100.0), host.effects ().desiredParameterInteraction ().baselines ());
-    }
-
-    @Test
     void actualTemporaryReturnStillWaitsForParameterRestoration ()
     {
         final var host = capturedShift ();
@@ -85,28 +63,6 @@ class LegacyPageAdmissionCoreTest
         host.controllerTick ();
         host.controllerTick ();
         assertEquals ("TRACK", host.effects ().desiredControllerPage ().effectivePage ().legacyAlias ());
-    }
-
-    @Test
-    void conditionalLayoutWaitsBehindTheScalesEntryWhichMakesItApplicable ()
-    {
-        final var host = capturedShift ();
-        final var page = host.effects ().desiredControllerPage ();
-        final var requests = List.of (
-            new LegacyControllerPageRequest (1, page.revision (), page.temporaryToken (), TOGGLE_TEMPORARY, "SCALES"),
-            new LegacyControllerPageRequest (2, page.revision (), page.temporaryToken (), BEGIN_TEMPORARY, "SCALE_LAYOUT", ControllerPageRef.legacy ("SCALES")));
-        host.bridge (bridge (40, requests));
-        assertEquals ("TRACK", host.effects ().desiredControllerPage ().effectivePage ().legacyAlias ());
-        assertEquals (0, host.effects ().desiredControllerPage ().acknowledgedRequestSequence ());
-        assertEquals (2, host.effects ().desiredParameterInteraction ().pendingActionCount ());
-        host.controllerTick ();
-        host.controllerTick ();
-        host.bridge (bridge (100, requests));
-        host.controllerTick ();
-        host.controllerTick ();
-        assertEquals ("SCALE_LAYOUT", host.effects ().desiredControllerPage ().effectivePage ().legacyAlias ());
-        assertEquals (2, host.effects ().desiredControllerPage ().acknowledgedRequestSequence ());
-        assertEquals (0, host.effects ().desiredParameterInteraction ().pendingActionCount ());
     }
 
     private static FakeCoreHost capturedShift ()

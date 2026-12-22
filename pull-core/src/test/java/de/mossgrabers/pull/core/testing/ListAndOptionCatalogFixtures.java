@@ -27,16 +27,11 @@ public final class ListAndOptionCatalogFixtures
             new OptionPageState.BrowserColumn (true, "Device Type", true, "Instrument", "*"), new OptionPageState.BrowserColumn (true, "Category", true, "Synthesizer", "*"),
             new OptionPageState.BrowserColumn (true, "Creator", true, "*", "*"), new OptionPageState.BrowserColumn (false, "", false, "", ""));
         final List<OptionPageState.BrowserItem> items = IntStream.range (0, 48).mapToObj (index -> new OptionPageState.BrowserItem (true, index == 13 ? "A very long device or preset name with a distinctive ending" : "Preset " + (index + 1), index == 13, 17 + index)).toList ();
-        final List<String> roots = List.of ("C", "G", "D", "A", "E", "B", "F", "Bb", "Eb", "Ab", "Db", "Gb");
-        final List<String> scales = List.of ("Major", "Minor", "Dorian", "Mixolydian", "Lydian", "Phrygian", "Locrian", "Harmonic Minor", "Melodic Minor");
-        final List<String> layouts = List.of ("4th ^", "4th >", "3rd ^", "3rd >", "Seqent ^", "Seqent >", "8th ^", "8th >", "8th ^ centered", "8th > centered", "Staggered ^", "Staggered >");
         return List.of (
             new State ("browser-overview", "Browser", "Browser · overview and active filters", new OptionPageState.Browser (true, 0, 1, "Browse instruments and presets", "Warm analog lead", "Presets", true, columns, List.of ())),
             new State ("browser-results", "Browser", "Browser · 48 preset results", new OptionPageState.Browser (true, 1, -1, "", "", "Presets", false, columns, items)),
             new State ("browser-filter", "Browser", "Browser · filter hit counts", new OptionPageState.Browser (true, 2, 1, "", "", "Presets", false, columns, items)),
             new State ("browser-empty", "Browser", "Browser · no results", new OptionPageState.Browser (true, 1, -1, "", "", "Presets", false, columns, List.of ())),
-            new State ("scales", "Scales", "Scales · root, range and selected scale", new OptionPageState.Scales (scales, 7, roots, 8, false, "C1 – G8")),
-            new State ("scale-layout", "Scales", "Scales · layout and orientation", new OptionPageState.ScaleLayout (layouts, 9)),
             new State ("fixed-length", "Fixed length", "Fixed length · create and stored length", new OptionPageState.FixedLength (3)),
             new State ("note-repeat", "Note repeat", "Note repeat · timing, latch, pressure and groove", new OptionPageState.NoteRepeat (true, 0.25, 1.0 / 6, true, true, false, true,
                 List.of ("All", "Up", "Down", "Random"), 3, "Random", 2, true, false, new OptionPageState.Parameter ("Shuffle Amount", 512, 1024, "50.0 %", true), new OptionPageState.Parameter ("Groove", 1023, 1024, "On", false))),

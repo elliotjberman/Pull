@@ -92,7 +92,8 @@ class PushControllerInputBridgeTest
         assertTrue (PushControllerInputBridge.isCoreOwnedInput (PushControlIds.button ("OCTAVE_DOWN"), InputKind.BUTTON));
         assertTrue (PushControllerInputBridge.isCoreOwnedInput (PushControlIds.button ("OCTAVE_UP"), InputKind.BUTTON));
         assertFalse (PushControllerInputBridge.isCoreOwnedInput (PushControlIds.button ("OCTAVE_UP"), InputKind.PAD));
-        assertFalse (PushControllerInputBridge.isCoreOwnedInput (PushControlIds.button ("SCALES"), InputKind.BUTTON));
+        assertTrue (PushControllerInputBridge.isCoreOwnedInput (PushControlIds.button ("SCALES"), InputKind.BUTTON));
+        assertFalse (PushControllerInputBridge.isCoreOwnedInput (PushControlIds.button ("DEVICE"), InputKind.BUTTON));
         for (final String arrow: List.of ("ARROW_UP", "ARROW_DOWN", "ARROW_LEFT", "ARROW_RIGHT"))
         {
             assertTrue (PushControllerInputBridge.isCoreOwnedInput (PushControlIds.button (arrow), InputKind.BUTTON));

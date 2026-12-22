@@ -7,6 +7,6 @@ import java.util.Objects;
 /** Absolute write to one installed boolean controller preference. */
 public record SetControllerBooleanSettingEffect (Setting setting, boolean enabled) implements CoreEffect
 {
-    public enum Setting { VU_METERS, ACCENT_ENABLED }
+    public enum Setting { VU_METERS, ACCENT_ENABLED, SCALE_CHROMATIC }
     public SetControllerBooleanSettingEffect { setting = Objects.requireNonNull (setting, "setting"); }
 }

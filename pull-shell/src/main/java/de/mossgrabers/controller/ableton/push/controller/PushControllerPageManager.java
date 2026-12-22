@@ -71,16 +71,13 @@ public final class PushControllerPageManager extends ModeManager
     /** Reduce a frozen legacy toggle in core, including repeated presses before projection. */
     public void toggleTemporary (final Modes mode) { this.request (LegacyControllerPageRequest.Operation.TOGGLE_TEMPORARY, Objects.requireNonNull (mode, "mode")); }
 
-    public TemporaryRequest beginTemporary (final Modes mode) { return this.beginTemporary (mode, null); }
-
-    /** The optional visible-page precondition is checked by core after earlier queued requests. */
-    public TemporaryRequest beginTemporary (final Modes mode, final Modes requiredVisible)
+    public TemporaryRequest beginTemporary (final Modes mode)
     {
         final TemporaryRequest handle = new TemporaryRequest (this.lifecycleEpoch);
         if (!this.consumerHealthy || this.invalidating) return handle;
         if (this.temporaryRequests.size () == LegacyControllerPageRequests.CAPACITY) throw new IllegalStateException ("Temporary page handle capacity exhausted");
         if (this.get (Objects.requireNonNull (mode, "mode")) == null) throw new IllegalArgumentException ("Legacy page is not installed: " + mode);
-        this.enqueue (LegacyControllerPageRequest.Operation.BEGIN_TEMPORARY, mode.name (), requiredVisible == null ? ControllerPageRef.none () : ControllerPageRef.legacy (requiredVisible.name ()));
+        this.enqueue (LegacyControllerPageRequest.Operation.BEGIN_TEMPORARY, mode.name (), ControllerPageRef.none ());
         handle.entrySequence = this.requestSequence;
         this.temporaryRequests.add (handle);
         return handle;

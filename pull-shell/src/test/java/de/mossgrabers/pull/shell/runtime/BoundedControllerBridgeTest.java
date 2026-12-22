@@ -1547,7 +1547,7 @@ class BoundedControllerBridgeTest
             final ICursorTrack cursorTrack = this.drum.cursorTrack ();
             final IDrumDevice drumDevice = this.drum.device ();
             final IDrumDevice legacyDrumDevice = this.legacyDrum.device ();
-            final Scales scales = new Scales (this.valueChanger, 36, 100, 8, 8);
+            final Scales scales = new Scales (36, 100, 8, 8);
             final IHost host = proxy (IHost.class, (ignored, method, arguments) -> {
                 if ("showNotification".equals (method.getName ()))
                     this.notifications.add ((String) arguments[0]);

@@ -66,6 +66,7 @@ public final class ControllerPages
         shared.add (new Page (PageId.INFO, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.INFO, stopGesture, navigation), footer), otherNavigation));
         shared.add (new Page (PageId.SETUP, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.SETUP, stopGesture, navigation), footer), otherNavigation));
         shared.add (new Page (PageId.RIBBON, List.of (new RibbonPageView (navigation)), otherNavigation));
+        shared.add (new Page (PageId.SCALES, List.of (new ScalesPageView (navigation)), otherNavigation));
         shared.add (new Page (PageId.METRONOME, controls.metronomePage (), otherNavigation));
         shared.add (new Page (PageId.AUTOMATION, controls.automationPage (), otherNavigation));
         shared.add (new Page (PageId.VOLUME, List.of (new GlobalMixerControlsView (GlobalMixerControlsView.Role.VOLUME, navigation), footer), mixerNavigation));

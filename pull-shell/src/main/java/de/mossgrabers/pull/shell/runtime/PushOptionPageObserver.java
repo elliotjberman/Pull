@@ -11,12 +11,8 @@ import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.framework.daw.data.IBrowserColumnItem;
 import de.mossgrabers.framework.daw.midi.ArpeggiatorMode;
 import de.mossgrabers.framework.parameter.IParameter;
-import de.mossgrabers.framework.scale.Scale;
-import de.mossgrabers.framework.scale.ScaleLayout;
-import de.mossgrabers.framework.scale.Scales;
 import de.mossgrabers.pull.core.api.OptionPageState;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /** Read-only capture of installed, bounded proxies and existing legacy local selections. */
@@ -26,12 +22,6 @@ public final class PushOptionPageObserver
     public static OptionPageState capture (final PushControlSurface surface, final IModel model)
     {
         final var mode = surface.getModeManager ().getActive ();
-        if (mode instanceof ScalesMode)
-        {
-            final var scales = model.getScales ();
-            return new OptionPageState.Scales (Arrays.asList (Scale.getNames ()), scales.getScale ().ordinal (), Scales.BASES, scales.getScaleOffsetIndex (), scales.isChromatic (), text (scales.getRangeText ()));
-        }
-        if (mode instanceof ScaleLayoutMode) return new OptionPageState.ScaleLayout (Arrays.asList (ScaleLayout.getNames ()), model.getScales ().getScaleLayout ().ordinal ());
         if (mode instanceof FixedMode) return new OptionPageState.FixedLength (surface.getConfiguration ().getNewClipLength ());
         if (mode instanceof final AddTrackMode add)
         {

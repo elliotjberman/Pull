@@ -9,11 +9,15 @@ import de.mossgrabers.framework.daw.data.ISend;
 import de.mossgrabers.framework.daw.data.bank.ISendBank;
 import de.mossgrabers.framework.featuregroup.ModeManager;
 import de.mossgrabers.framework.mode.Modes;
+import de.mossgrabers.framework.scale.Scale;
+import de.mossgrabers.framework.scale.ScaleLayout;
+import de.mossgrabers.framework.scale.Scales;
 import de.mossgrabers.pull.core.api.ControllerHardwareSettingsSnapshot;
 import de.mossgrabers.pull.core.api.ControllerSettingsSnapshot;
 import de.mossgrabers.pull.core.api.SessionSettingsSnapshot;
 import de.mossgrabers.pull.core.api.CursorSendBankSnapshot;
 import de.mossgrabers.pull.core.api.RibbonSettingsSnapshot;
+import de.mossgrabers.pull.core.api.ScaleSettingsSnapshot;
 import de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect;
 import de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect;
 import de.mossgrabers.pull.core.api.effect.SetControllerModeSettingEffect;
@@ -32,6 +36,8 @@ final class ControllerSettingsHost
 {
     private static final List<RgbColor> TRACK_PALETTE = Arrays.stream (DAWColor.values ())
         .map (color -> SessionBankHost.toRgb (color.getColor ())).toList ();
+    private static final List<String> SCALE_NAMES = List.of (Scale.getNames ());
+    private static final List<String> SCALE_LAYOUTS = List.of (ScaleLayout.getNames ());
     private final PushConfiguration configuration;
     private final IModel model;
     private final ModeManager modes;
@@ -51,8 +57,10 @@ final class ControllerSettingsHost
     ControllerSettingsSnapshot snapshot ()
     {
         final SessionSettingsSnapshot session = new SessionSettingsSnapshot (true, this.configuration.isSelectClipOnLaunch (), this.configuration.getActionForRecArmedPad (), this.configuration.getNewClipLenghthInBeats (this.model.getTransport ().getQuartersPerMeasure ()), this.configuration.isDrawRecordStripe ());
+        final Scales scales = this.model.getScales ();
+        final ScaleSettingsSnapshot scaleSettings = new ScaleSettingsSnapshot (true, SCALE_NAMES, scales.getScale ().ordinal (), Scales.BASES, scales.getScaleOffsetIndex (), scales.isChromatic (), scales.getRangeText (), SCALE_LAYOUTS, scales.getScaleLayout ().ordinal ());
         final RibbonSettingsSnapshot ribbon = new RibbonSettingsSnapshot (true, this.configuration.getRibbonMode (), this.configuration.getRibbonModeCCVal (), this.configuration.getRibbonNoteRepeat ());
-        return new ControllerSettingsSnapshot (true, this.configuration.isEnableVUMeters (), this.configuration.getGlobalMixMode ().name (), this.configuration.getMixSendOffset (), this.cursorSends (), this.configuration.isAccentActive (), this.configuration.getFixedAccentValue (), session, this.hardwareSettings (), ribbon, this.configuration.getParameterReturnMillis (), this.configuration.getParameterReturnCurve (), TRACK_PALETTE);
+        return new ControllerSettingsSnapshot (true, this.configuration.isEnableVUMeters (), this.configuration.getGlobalMixMode ().name (), this.configuration.getMixSendOffset (), this.cursorSends (), this.configuration.isAccentActive (), this.configuration.getFixedAccentValue (), session, this.hardwareSettings (), ribbon, this.configuration.getParameterReturnMillis (), this.configuration.getParameterReturnCurve (), TRACK_PALETTE, scaleSettings);
     }
 
     private ControllerHardwareSettingsSnapshot hardwareSettings ()
@@ -99,7 +107,12 @@ final class ControllerSettingsHost
     }
 
     PreparedBoolean prepare (final SetControllerBooleanSettingEffect effect) { return new PreparedBoolean (effect); }
-    PreparedInteger prepare (final SetControllerIntegerSettingEffect effect) { return new PreparedInteger (effect); }
+    PreparedInteger prepare (final SetControllerIntegerSettingEffect effect)
+    {
+        if (effect.setting () == SetControllerIntegerSettingEffect.Setting.SCALE && effect.value () >= SCALE_NAMES.size ())
+            throw new IllegalArgumentException ("Unknown scale: " + effect.value ());
+        return new PreparedInteger (effect);
+    }
     PreparedMode prepare (final SetControllerModeSettingEffect effect)
     {
         this.requireInstalledMode (effect.modeId ());
@@ -112,6 +125,7 @@ final class ControllerSettingsHost
         {
             case VU_METERS -> this.configuration.setVUMetersEnabled (prepared.effect ().enabled ());
             case ACCENT_ENABLED -> this.configuration.setAccentEnabled (prepared.effect ().enabled ());
+            case SCALE_CHROMATIC -> this.configuration.setScaleInKey (!prepared.effect ().enabled ());
         }
     }
 
@@ -129,6 +143,9 @@ final class ControllerSettingsHost
             case RIBBON_FUNCTION -> this.configuration.setRibbonMode (prepared.effect ().value ());
             case RIBBON_CC -> this.configuration.setRibbonModeCC (prepared.effect ().value ());
             case RIBBON_NOTE_REPEAT -> this.configuration.setRibbonNoteRepeat (prepared.effect ().value ());
+            case SCALE -> this.configuration.setScale (SCALE_NAMES.get (prepared.effect ().value ()));
+            case SCALE_ROOT -> this.configuration.setScaleBase (Scales.BASES.get (prepared.effect ().value ()));
+            case SCALE_LAYOUT -> this.configuration.setScaleLayout (SCALE_LAYOUTS.get (prepared.effect ().value ()));
         }
     }
 

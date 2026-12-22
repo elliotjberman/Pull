@@ -145,15 +145,11 @@ public final class PageNavigation
             final LegacyBatch batch = this.lastBatch;
             final long epoch = this.admissionEpoch;
             this.offeredSequence = request.sequence ();
-            // A rejected conditional entry must not initiate parameter restoration. An earlier
-            // deferred page action still keeps this request behind the same FIFO barrier; the
-            // condition is checked again after that action actually selects its page.
-            final boolean rejectedEntry = request.operation () == LegacyControllerPageRequest.Operation.BEGIN_TEMPORARY && request.capturedTarget ().isPresent () && !request.capturedTarget ().equals (this.visible ());
-            // A release for a rejected/replaced temporary owner cannot change the page. A deferred
+            // A release for a replaced temporary owner cannot change the page. A deferred
             // entry still keeps its release behind the existing FIFO barrier until dispatch.
             final boolean inertReturn = request.operation () == LegacyControllerPageRequest.Operation.CANCEL_TEMPORARY ||
                 request.operation () == LegacyControllerPageRequest.Operation.END_TEMPORARY && !Objects.equals (this.legacyTemporaryOwners.get (Long.valueOf (request.temporaryRequestSequence ())), Long.valueOf (this.state.temporaryToken ()));
-            final Set<ControllerStateScope> invalidates = rejectedEntry || inertReturn ? Set.of () : Set.of (ControllerStateScope.ACTIVE_PARAMETERS);
+            final Set<ControllerStateScope> invalidates = inertReturn ? Set.of () : Set.of (ControllerStateScope.ACTIVE_PARAMETERS);
             actions.add (ResolvedControllerAction.of (new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, invalidates), () -> {
                 if (epoch != this.admissionEpoch || request.sequence () <= this.state.acknowledgedRequestSequence ()) return List.of ();
                 if (request.sequence () != this.state.acknowledgedRequestSequence () + 1)
@@ -181,11 +177,8 @@ public final class PageNavigation
                             else this.temporary (this.origin (), target);
                         }
                         case BEGIN_TEMPORARY -> {
-                            if (!request.capturedTarget ().isPresent () || request.capturedTarget ().equals (this.visible ()))
-                            {
-                                if (this.legacyTemporaryOwners.size () == LegacyControllerPageRequests.CAPACITY) throw new IllegalStateException ("Temporary page handle capacity exhausted");
-                                this.legacyTemporaryOwners.put (Long.valueOf (request.sequence ()), Long.valueOf (this.temporary (this.origin (), this.resolve (request.legacyModeId ()))));
-                            }
+                            if (this.legacyTemporaryOwners.size () == LegacyControllerPageRequests.CAPACITY) throw new IllegalStateException ("Temporary page handle capacity exhausted");
+                            this.legacyTemporaryOwners.put (Long.valueOf (request.sequence ()), Long.valueOf (this.temporary (this.origin (), this.resolve (request.legacyModeId ()))));
                         }
                         case END_TEMPORARY, CANCEL_TEMPORARY -> throw new IllegalStateException ("Temporary return must use its captured owner");
                         case RESTORE -> this.restore (this.origin ());

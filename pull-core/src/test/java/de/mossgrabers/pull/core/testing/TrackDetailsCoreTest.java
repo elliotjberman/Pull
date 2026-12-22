@@ -128,7 +128,7 @@ class TrackDetailsCoreTest
     private static ControllerBridgeSnapshot bridge (final SelectedTrackSnapshot selected, final DesiredNoteInputTranslation translation, final MasterSnapshot master)
     {
         final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127,
-            SessionSettingsSnapshot.empty (), ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), 0, "Linear", List.of (COLOR));
+            SessionSettingsSnapshot.empty (), ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), 0, "Linear", List.of (COLOR), ScaleSettingsSnapshot.empty ());
         final var layout = new ControllerLayoutSnapshot (1, "WORKSPACE", "TRACK_DETAILS", false, false, 36, GridPressureConfiguration.OFF, translation);
         final var pinned = DevicePageGallery.sample (DevicePageState.Kind.TRACK_DETAILS);
         final var note = selected.exists () ? new NoteViewSnapshot (selected.generation (), selected.channelId (), selected.position (), ControllerNoteView.DRUM_PAD, true) : NoteViewSnapshot.empty ();

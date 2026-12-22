@@ -128,7 +128,7 @@ class PageNavigationTest
     void heldTemporaryEntryAndReleaseBeforeProjectionHaveOneExactOwner ()
     {
         this.apply (this.pages.resolveLegacyActions (inbox (
-            request (1, 0, 0, BEGIN_TEMPORARY, "SCALE_LAYOUT"),
+            request (1, 0, 0, BEGIN_TEMPORARY, "MASTER_TEMP"),
             new LegacyControllerPageRequest (2, 0, 0, END_TEMPORARY, "", ControllerPageRef.none (), 1))));
         assertEquals ("TRACK", this.pages.legacyAlias ());
     }
@@ -136,7 +136,7 @@ class PageNavigationTest
     @Test
     void delayedHeldReturnDoesNotDismissANewerTemporaryOwner ()
     {
-        this.apply (this.pages.resolveLegacyActions (inbox (request (1, 0, 0, BEGIN_TEMPORARY, "SCALE_LAYOUT"))));
+        this.apply (this.pages.resolveLegacyActions (inbox (request (1, 0, 0, BEGIN_TEMPORARY, "MASTER_TEMP"))));
         final long newer = this.pages.temporary (this.pages.origin (), this.pages.resolve ("ACCENT"));
         this.apply (this.pages.resolveLegacyActions (inbox (new LegacyControllerPageRequest (2, 0, 0, END_TEMPORARY, "", ControllerPageRef.none (), 1))));
         assertEquals (newer, this.pages.state ().temporaryToken ());
@@ -150,16 +150,6 @@ class PageNavigationTest
         assertEquals ("MASTER_TEMP", this.pages.legacyAlias ());
         this.apply (this.pages.resolveLegacyActions (inbox (new LegacyControllerPageRequest (3, 0, 0, END_TEMPORARY, "", ControllerPageRef.none (), 1))));
         assertEquals ("MASTER_TEMP", this.pages.legacyAlias ());
-    }
-
-    @Test
-    void conditionalHeldEntrySeesEarlierQueuedScaleToggle ()
-    {
-        this.apply (this.pages.resolveLegacyActions (inbox (request (1, 0, 0, TOGGLE_TEMPORARY, "SCALES"),
-            new LegacyControllerPageRequest (2, 0, 0, BEGIN_TEMPORARY, "SCALE_LAYOUT", ControllerPageRef.legacy ("SCALES")))));
-        assertEquals ("SCALE_LAYOUT", this.pages.legacyAlias ());
-        this.apply (this.pages.resolveLegacyActions (inbox (new LegacyControllerPageRequest (3, 0, 0, END_TEMPORARY, "", ControllerPageRef.none (), 2))));
-        assertEquals ("TRACK", this.pages.legacyAlias ());
     }
 
     @Test

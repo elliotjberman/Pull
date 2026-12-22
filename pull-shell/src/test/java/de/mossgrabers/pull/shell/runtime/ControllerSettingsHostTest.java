@@ -13,6 +13,7 @@ import de.mossgrabers.framework.daw.data.bank.ISendBank;
 import de.mossgrabers.framework.featuregroup.IMode;
 import de.mossgrabers.framework.featuregroup.ModeManager;
 import de.mossgrabers.framework.mode.Modes;
+import de.mossgrabers.framework.scale.Scales;
 import de.mossgrabers.pull.core.api.ControllerHardwareSettingsSnapshot;
 import de.mossgrabers.pull.core.api.RibbonSettingsSnapshot;
 import de.mossgrabers.pull.core.api.effect.*;
@@ -176,6 +177,30 @@ class ControllerSettingsHostTest
         assertEquals (1, fixture.curveSamples, "strip preferences do not resample unrelated hardware calibration");
     }
 
+    @Test
+    void scaleChoicesAreWrittenAsPreferencesAndPublishedOnlyAfterReadback ()
+    {
+        final Fixture fixture = new Fixture ();
+        final var before = fixture.host.snapshot ();
+        assertTrue (before.scales ().available ());
+        assertEquals ("Major", before.scales ().scales ().get (before.scales ().scale ()));
+        fixture.host.apply (fixture.host.prepare (new SetControllerIntegerSettingEffect (SetControllerIntegerSettingEffect.Setting.SCALE, 1)));
+        fixture.host.apply (fixture.host.prepare (new SetControllerIntegerSettingEffect (SetControllerIntegerSettingEffect.Setting.SCALE_ROOT, 8)));
+        fixture.host.apply (fixture.host.prepare (new SetControllerIntegerSettingEffect (SetControllerIntegerSettingEffect.Setting.SCALE_LAYOUT, 3)));
+        fixture.host.apply (fixture.host.prepare (new SetControllerBooleanSettingEffect (SetControllerBooleanSettingEffect.Setting.SCALE_CHROMATIC, true)));
+        assertEquals (List.of ("scale:Minor", "root:Eb", "layout:" + before.scales ().layouts ().get (3), "in-key:false"), fixture.configuration.commands);
+        assertEquals (before, fixture.host.snapshot (), "submitting a scale choice does not advance the observed value");
+
+        fixture.scales.setScaleByName ("Minor");
+        fixture.scales.setScaleOffsetByName ("Eb");
+        fixture.scales.setScaleLayoutByName (before.scales ().layouts ().get (3));
+        fixture.scales.setChromatic (true);
+        final var after = fixture.host.snapshot ().scales ();
+        assertEquals (List.of (1, 8, 3), List.of (after.scale (), after.root (), after.layout ()));
+        assertTrue (after.chromatic ());
+        assertThrows (IllegalArgumentException.class, () -> fixture.host.prepare (new SetControllerIntegerSettingEffect (SetControllerIntegerSettingEffect.Setting.SCALE, before.scales ().scales ().size ())));
+    }
+
     private static final class Fixture
     {
         private String channel = "pinned-model-cursor";
@@ -185,6 +210,7 @@ class ControllerSettingsHostTest
         private boolean curveAvailable = true;
         private int curveSamples;
         private final Configuration configuration = new Configuration ();
+        private final Scales scales = new Scales (36, 100, 8, 8);
         private final ControllerSettingsHost host;
         private Fixture ()
         {
@@ -198,7 +224,7 @@ class ControllerSettingsHostTest
             final ICursorTrack cursor = proxy (ICursorTrack.class, (method, args) -> switch (method) { case "doesExist" -> this.exists; case "getChannelID" -> this.channel; case "getSendBank" -> bank; default -> null; });
             final IProject project = proxy (IProject.class, (method, args) -> "getIdentity".equals (method) ? "project" : null);
             final de.mossgrabers.framework.daw.ITransport transport = proxy (de.mossgrabers.framework.daw.ITransport.class, (method, args) -> "getQuartersPerMeasure".equals (method) ? 4 : null);
-            final IModel model = proxy (IModel.class, (method, args) -> switch (method) { case "getCursorTrack" -> cursor; case "getProject" -> project; case "getTransport" -> transport; default -> null; });
+            final IModel model = proxy (IModel.class, (method, args) -> switch (method) { case "getCursorTrack" -> cursor; case "getProject" -> project; case "getTransport" -> transport; case "getScales" -> this.scales; default -> null; });
             final ModeManager modes = new ModeManager ();
             modes.register (Modes.VOLUME, proxy (IMode.class, (method, args) -> null));
             modes.register (Modes.PAN, proxy (IMode.class, (method, args) -> null));
@@ -251,6 +277,10 @@ class ControllerSettingsHostTest
         @Override public void setPadSensitivityPush2 (final int value) { this.commands.add ("sensitivity:" + value); }
         @Override public void setPadGainPush2 (final int value) { this.commands.add ("gain:" + value); }
         @Override public void setPadDynamicsPush2 (final int value) { this.commands.add ("dynamics:" + value); }
+        @Override public void setScale (final String value) { this.commands.add ("scale:" + value); }
+        @Override public void setScaleBase (final String value) { this.commands.add ("root:" + value); }
+        @Override public void setScaleLayout (final String value) { this.commands.add ("layout:" + value); }
+        @Override public void setScaleInKey (final boolean value) { this.commands.add ("in-key:" + value); }
         @Override public int getRibbonMode () { return this.ribbonFunction; }
         @Override public int getRibbonModeCCVal () { return this.ribbonCc; }
         @Override public int getRibbonNoteRepeat () { return this.ribbonRepeat; }

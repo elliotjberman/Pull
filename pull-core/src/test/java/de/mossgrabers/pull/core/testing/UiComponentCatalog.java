@@ -245,6 +245,13 @@ public final class UiComponentCatalog
         result.add (new Example ("ribbon-limits", "Ribbon", "Ribbon · maximum CC and final choices", "CC 127, Last Touched and Length. The numeric cell is selected on screen with its physical light off; the final two lower cells remain blank and off.", RibbonPageRenderer.render (new RibbonPagePresentation (true, 5, 127, 2))));
         result.add (new Example ("ribbon-unavailable", "Ribbon", "Ribbon · unavailable settings", "Retained function, CC and repeat values cannot render choices or lights without available read-back.", RibbonPageRenderer.render (new RibbonPagePresentation (false, 5, 127, 2))));
 
+        final List<String> roots = List.of ("C", "G", "D", "A", "E", "B", "F", "Bb", "Eb", "Ab", "Db", "Gb");
+        final List<String> scales = List.of ("Major", "Minor", "Dorian", "Mixolydian", "Lydian", "Phrygian", "Locrian", "Harmonic Minor", "Melodic Minor");
+        final List<String> layouts = List.of ("4th", "3rd", "Seqent", "8th", "8th centered", "Staggered");
+        result.add (new Example ("scales", "Scales", "Scales · root, range and selected scale", "The first column steps through the scales, the next six pick the root and the last switches chromatic.", ScalesPageRenderer.render (new ScalesPagePresentation (true, scales, 7, roots, 8, false, "C1 to G8"))));
+        result.add (new Example ("scales-chromatic", "Scales", "Scales · first scale, chromatic", "At the first scale the previous button is off.", ScalesPageRenderer.render (new ScalesPagePresentation (true, scales, 0, roots, 0, true, "C1 to G8"))));
+        result.add (new Example ("scale-layout", "Scales", "Scales · Shift held, layout and orientation", "Held Shift shows the six pad layouts and their orientation.", ScaleLayoutPageRenderer.render (new ScaleLayoutPagePresentation (layouts, 4, false))));
+
         result.add (new Example ("macros-stress", "Macros", "Project macros · text and touch", "Normal, touched, minimum and maximum rings; on/off toggles; long labels and values; an absent eighth control.", MacroPageRenderer.render (new MacroPagePresentation (List.of (
             macro (0, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, false),
             macro (1, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, true),

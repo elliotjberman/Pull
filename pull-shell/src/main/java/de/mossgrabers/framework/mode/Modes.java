@@ -94,8 +94,6 @@ public enum Modes
     ACCENT,
     /** Scale configuration. */
     SCALES,
-    /** Scale layout mode. */
-    SCALE_LAYOUT,
     /** Pick length of new clips. */
     FIXED,
     /** Edit ribbon parameters. */
