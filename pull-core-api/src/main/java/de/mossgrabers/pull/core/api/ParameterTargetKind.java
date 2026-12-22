@@ -11,6 +11,6 @@ public enum ParameterTargetKind
 {
     /** Global actuator whose identity is stable for the extension lifetime. */
     FIXED,
-    /** Bounded live parameter actuator identified by one exact target generation. */
+    /** Bounded live parameter actuator whose identity is never reused. */
     LIVE
 }

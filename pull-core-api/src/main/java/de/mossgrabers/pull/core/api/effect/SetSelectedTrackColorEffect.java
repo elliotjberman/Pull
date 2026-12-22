@@ -6,13 +6,13 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 import java.util.Objects;
 
 /** Set the color of the exact track observed as selected. */
-public record SetSelectedTrackColorEffect (long targetGeneration, String channelId, RgbColor color) implements CoreEffect
+public record SetSelectedTrackColorEffect (String channelId, RgbColor color) implements CoreEffect
 {
     public SetSelectedTrackColorEffect
     {
         Objects.requireNonNull (channelId, "channelId");
         Objects.requireNonNull (color, "color");
-        if (targetGeneration < 0 || channelId.isBlank ())
+        if (channelId.isBlank ())
             throw new IllegalArgumentException ("invalid selected-track color target");
     }
 }

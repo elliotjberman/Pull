@@ -143,7 +143,6 @@ final class BoundedControllerBridge implements ControllerBridge
 
     private final PushPageDisplayObserver pageDisplayObserver = new PushPageDisplayObserver ();
     private BrowserSnapshot browser = BrowserSnapshot.empty ();
-    private ControllerHardwareSnapshot controllerHardware = ControllerHardwareSnapshot.empty ();
     private ControllerBridgeSnapshot snapshot = ControllerBridgeSnapshot.empty ();
     private ControllerLayoutSnapshot sampledLayout = ControllerLayoutSnapshot.empty ();
     private long layoutGeneration;
@@ -153,9 +152,8 @@ final class BoundedControllerBridge implements ControllerBridge
     private long lastDrumSampleNanos = Long.MIN_VALUE;
     private long lastTransportPositionSampleNanos = Long.MIN_VALUE;
     private double sampledTransportPosition;
-    private long sampledPadsGeneration = -1;
-    private long observedSelectedGeneration = -1;
-    private long observedPadsGeneration = -1;
+    private String observedSelectedId;
+    private String observedPadsId;
     private long activeCoreGeneration;
     private Runnable inputLifecycleCleanup = () -> {
         // No debugger input is active unless the optional debugger installs one.
@@ -246,17 +244,17 @@ final class BoundedControllerBridge implements ControllerBridge
         this.reconcileNoteRepeatLease ();
         this.aimPads (requested.padsTarget ());
         this.controllerState.refresh ();
-        final long selectedGeneration = this.selectedTarget.getGeneration ();
-        final long padsGeneration = this.padsTarget.getGeneration ();
-        if (this.observedSelectedGeneration >= 0 && selectedGeneration != this.observedSelectedGeneration)
+        final String selectedId = this.selectedTarget.doesExist () ? this.selectedTarget.getChannelID () : "";
+        final String padsId = this.padsTarget.doesExist () ? this.padsTarget.getChannelID () : "";
+        if (this.observedSelectedId != null && !selectedId.equals (this.observedSelectedId))
         {
             this.resetNoteInputMidiState ();
             this.parameterTargets.releaseTouches ();
         }
-        else if (this.observedPadsGeneration >= 0 && padsGeneration != this.observedPadsGeneration)
+        else if (this.observedPadsId != null && !padsId.equals (this.observedPadsId))
             this.resetNoteInputMidiState ();
-        this.observedSelectedGeneration = selectedGeneration;
-        this.observedPadsGeneration = padsGeneration;
+        this.observedSelectedId = selectedId;
+        this.observedPadsId = padsId;
 
         final boolean selectedRequested = requested.includes (BridgeSubscription.SELECTED_TRACK);
         final boolean drumRequested = requested.includes (BridgeSubscription.DRUM_PADS);
@@ -287,17 +285,15 @@ final class BoundedControllerBridge implements ControllerBridge
         final NoteViewSnapshot noteView = noteViewRequested ? this.captureNoteView (selectedState, padsState) : NoteViewSnapshot.empty ();
         final NoteRepeatSnapshot noteRepeat = requested.includes (BridgeSubscription.NOTE_REPEAT) ? this.captureNoteRepeat () : NoteRepeatSnapshot.empty ();
 
-        if (drumRequested && (padsState.generation () != this.sampledPadsGeneration || elapsedAtLeast (monotonicTimeNanos, this.lastDrumSampleNanos, DRUM_SAMPLE_NANOS)))
+        if (drumRequested && (!padsState.trackID ().equals (this.drumSnapshot.targetChannelId ()) || elapsedAtLeast (monotonicTimeNanos, this.lastDrumSampleNanos, DRUM_SAMPLE_NANOS)))
         {
             this.drumSnapshot = this.captureDrum (padsState);
             this.lastDrumSampleNanos = monotonicTimeNanos;
-            this.sampledPadsGeneration = padsState.generation ();
         }
         else if (!drumRequested)
         {
             this.drumSnapshot = DrumContextSnapshot.empty ();
             this.lastDrumSampleNanos = Long.MIN_VALUE;
-            this.sampledPadsGeneration = -1;
             this.drumIdentity = "";
         }
 
@@ -330,10 +326,7 @@ final class BoundedControllerBridge implements ControllerBridge
         final int serial = this.surface.getSerialNumber ();
         if (major < 0 || minor < 0 || build < 0 || board < 0)
             return ControllerHardwareSnapshot.empty ();
-        final ControllerHardwareSnapshot previous = this.controllerHardware;
-        if (!previous.available () || major != previous.firmwareMajor () || minor != previous.firmwareMinor () || build != previous.firmwareBuild () || board != previous.boardRevision () || serial != previous.serialNumber ())
-            this.controllerHardware = new ControllerHardwareSnapshot (Math.incrementExact (previous.generation ()), major, minor, build, board, serial);
-        return this.controllerHardware;
+        return new ControllerHardwareSnapshot (major, minor, build, board, serial);
     }
 
 
@@ -627,23 +620,23 @@ final class BoundedControllerBridge implements ControllerBridge
             return new PreparedParameterTouch (this.parameterTargets.prepare (touch));
         if (effect instanceof final SetSelectedTrackBooleanEffect setBoolean)
         {
-            this.requireSelectedTarget (setBoolean.targetGeneration (), setBoolean.channelId ());
-            return new PreparedSelectedBoolean (setBoolean.targetGeneration (), setBoolean.channelId (), setBoolean.property (), setBoolean.enabled ());
+            this.requireSelectedTarget (setBoolean.channelId ());
+            return new PreparedSelectedBoolean (setBoolean.channelId (), setBoolean.property (), setBoolean.enabled ());
         }
         if (effect instanceof final SetSelectedTrackColorEffect color)
         {
-            this.requireSelectedTarget (color.targetGeneration (), color.channelId ());
+            this.requireSelectedTarget (color.channelId ());
             return new PreparedSelectedColor (color);
         }
         if (effect instanceof final SetSelectedTrackMonitorEffect setMonitor)
         {
-            this.requireSelectedTarget (setMonitor.targetGeneration (), setMonitor.channelId ());
-            return new PreparedSelectedMonitor (setMonitor.targetGeneration (), setMonitor.channelId (), setMonitor.mode ());
+            this.requireSelectedTarget (setMonitor.channelId ());
+            return new PreparedSelectedMonitor (setMonitor.channelId (), setMonitor.mode ());
         }
         if (effect instanceof final SelectedTrackActionEffect action)
         {
-            this.requireSelectedTarget (action.targetGeneration (), action.channelId ());
-            return new PreparedSelectedAction (action.targetGeneration (), action.channelId (), action.action ());
+            this.requireSelectedTarget (action.channelId ());
+            return new PreparedSelectedAction (action.channelId (), action.action ());
         }
         if (effect instanceof final CurrentTrackActionEffect action)
             return this.currentTrackBank.prepare (action);
@@ -727,21 +720,21 @@ final class BoundedControllerBridge implements ControllerBridge
                 throw new IllegalArgumentException ("Drum window targets stale state");
             final DrumMachineSnapshot machine = drum.machines ().stream ().filter (item -> item.deviceId ().equals (position.deviceId ())).findFirst ()
                 .orElseThrow (() -> new IllegalArgumentException ("Drum device is outside the observed tree"));
-            return new PreparedDrumWindow (position, drum.targetGeneration (), machine.baseMidiNote ());
+            return new PreparedDrumWindow (position, machine.baseMidiNote ());
         }
         if (effect instanceof final SetDrumBankPositionEffect position)
         {
             final DrumContextSnapshot drum = this.snapshot.drum ();
             if (!drum.available () || drum.generation () != position.contextGeneration () || !drum.targetChannelId ().equals (position.targetChannelId ()) || drum.deviceId ().isBlank ())
                 throw new IllegalArgumentException ("Drum bank position targets a stale window");
-            return new PreparedDrumBankPosition (position, drum.targetGeneration (), drum.deviceId (), drum.baseMidiNote ());
+            return new PreparedDrumBankPosition (position, drum.deviceId (), drum.baseMidiNote ());
         }
         if (effect instanceof final SetNoteViewPreferenceEffect preference)
         {
-            this.requireSelectedTarget (preference.targetGeneration (), preference.channelId ());
+            this.requireSelectedTarget (preference.channelId ());
             if (this.snapshot.selectedTrack ().position () != preference.trackPosition ())
                 throw new IllegalArgumentException ("Note-view preference targets a stale track position");
-            return new PreparedNoteViewPreference (preference.targetGeneration (), preference.channelId (), preference.trackPosition (), preference.view ());
+            return new PreparedNoteViewPreference (preference.channelId (), preference.trackPosition (), preference.view ());
         }
         return null;
     }
@@ -825,7 +818,7 @@ final class BoundedControllerBridge implements ControllerBridge
         else if (action instanceof final PreparedSelectedColor prepared)
         {
             final SetSelectedTrackColorEffect color = prepared.effect ();
-            if (this.selectedTargetIsCurrent (color.targetGeneration (), color.channelId ()))
+            if (this.selectedTargetIsCurrent (color.channelId ()))
                 this.selectedTarget.setColor (color.color ().red () / 255.0f, color.color ().green () / 255.0f, color.color ().blue () / 255.0f);
         }
         else if (action instanceof final PreparedSelectedMonitor monitor)
@@ -865,7 +858,7 @@ final class BoundedControllerBridge implements ControllerBridge
         else if (action instanceof final PreparedDrumWindow window)
         {
             final SetDrumWindowPositionEffect effect = window.effect ();
-            if (!this.padsTargetIsCurrent (window.targetGeneration (), effect.targetChannelId ())) return;
+            if (!this.padsTargetIsCurrent (effect.targetChannelId ())) return;
             final IDrumDevice device = this.model.getDrumDevices ().stream ().filter (item -> effect.deviceId ().equals (item.getID ())).findFirst ().orElse (null);
             if (device != null && device.doesExist () && device.hasDrumPads () && device.getDrumPadBank ().getScrollPosition () == window.previousBase ())
                 device.getDrumPadBank ().scrollTo (effect.baseMidiNote (), false);
@@ -979,8 +972,8 @@ final class BoundedControllerBridge implements ControllerBridge
             return NoteViewSnapshot.empty ();
         final de.mossgrabers.framework.view.Views preferred = this.surface.getViewManager ().getPreferredView (selected.position ());
         final ControllerNoteView preferredView = preferred == null ? ControllerNoteView.NONE : ControllerNoteView.fromStableId (preferred.name ());
-        final GroupChildrenSnapshot children = !selected.group () ? GroupChildrenSnapshot.empty () : new GroupChildrenSnapshot (selected.generation (), selected.trackID (), this.selectedTarget.groupChildren ());
-        return new NoteViewSnapshot (selected.generation (), selected.trackID (), selected.position (), preferredView,
+        final GroupChildrenSnapshot children = !selected.group () ? GroupChildrenSnapshot.empty () : new GroupChildrenSnapshot (selected.trackID (), this.selectedTarget.groupChildren ());
+        return new NoteViewSnapshot (selected.trackID (), selected.position (), preferredView,
             this.surface.isDrumControllerApplicable (), this.model.isDrumDeviceSearchLimited (), toApiSnapshot (pads), children);
     }
 
@@ -991,7 +984,7 @@ final class BoundedControllerBridge implements ControllerBridge
      */
     private void aimPads (final DesiredPadsTarget desired)
     {
-        if (desired.active () && this.selectedTargetIsCurrent (desired.selectionGeneration (), desired.selectionId ()))
+        if (desired.active () && this.selectedTargetIsCurrent (desired.selectionId ()))
             this.selectedTarget.aimPadsAtGroupChild (desired.selectionId (), desired.childId ());
         else
             this.selectedTarget.aimPadsAtGroupChild ("", "");
@@ -1169,8 +1162,8 @@ final class BoundedControllerBridge implements ControllerBridge
         final boolean limited = this.model.isDrumDeviceSearchLimited ();
         if (!available)
         {
-            this.updateDrumGeneration (targetID + "|" + selected.generation () + "|unavailable");
-            return new DrumContextSnapshot (this.drumGeneration, selected.generation (), targetID, "", false, 0, List.of (), List.of (), limited);
+            this.updateDrumGeneration (targetID + "|unavailable");
+            return new DrumContextSnapshot (this.drumGeneration, targetID, "", false, 0, List.of (), List.of (), limited);
         }
 
         final IDrumPadBank bank = drum.getDrumPadBank ();
@@ -1178,11 +1171,11 @@ final class BoundedControllerBridge implements ControllerBridge
         final String drumDeviceID = valueOrEmpty (drum.getID ());
         if (drumDeviceID.isBlank ())
         {
-            this.updateDrumGeneration (targetID + "|" + selected.generation () + "|unresolved-device");
-            return new DrumContextSnapshot (this.drumGeneration, selected.generation (), targetID, "", false, baseNote, List.of (), List.of (), limited);
+            this.updateDrumGeneration (targetID + "|unresolved-device");
+            return new DrumContextSnapshot (this.drumGeneration, targetID, "", false, baseNote, List.of (), List.of (), limited);
         }
         final List<DrumMachineSnapshot> machines = new ArrayList<> ();
-        final StringBuilder identity = new StringBuilder (targetID).append ('|').append (selected.generation ());
+        final StringBuilder identity = new StringBuilder (targetID);
         for (final IDrumDevice machine : this.model.getDrumDevices ())
         {
             if (!machine.doesExist () || !machine.hasDrumPads () || machine.getID ().isBlank ()) continue;
@@ -1206,9 +1199,9 @@ final class BoundedControllerBridge implements ControllerBridge
         this.updateDrumGeneration (identity.toString ());
         // The primary device must be the first listed machine. Publish no mixed ownership.
         if (machines.isEmpty () || !machines.get (0).deviceId ().equals (drumDeviceID))
-            return new DrumContextSnapshot (this.drumGeneration, selected.generation (), targetID, "", false, baseNote, List.of (), List.of (), limited);
+            return new DrumContextSnapshot (this.drumGeneration, targetID, "", false, baseNote, List.of (), List.of (), limited);
         final DrumMachineSnapshot primary = machines.get (0);
-        return new DrumContextSnapshot (this.drumGeneration, selected.generation (), targetID, primary.deviceId (), true,
+        return new DrumContextSnapshot (this.drumGeneration, targetID, primary.deviceId (), true,
             primary.baseMidiNote (), primary.pads (), machines, limited);
     }
 
@@ -1222,23 +1215,23 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private void requireSelectedTarget (final long generation, final String channelID)
+    private void requireSelectedTarget (final String channelID)
     {
         final SelectedTrackSnapshot selected = this.snapshot.selectedTrack ();
-        if (!selected.exists () || selected.generation () != generation || !selected.channelId ().equals (channelID))
+        if (!selected.exists () || !selected.channelId ().equals (channelID))
             throw new IllegalArgumentException ("Selected-track effect targets stale state");
     }
 
 
-    private boolean selectedTargetIsCurrent (final long generation, final String channelID)
+    private boolean selectedTargetIsCurrent (final String channelID)
     {
-        return this.selectedTarget.doesExist () && this.selectedTarget.getGeneration () == generation && channelID.equals (this.selectedTarget.getChannelID ());
+        return this.selectedTarget.doesExist () && channelID.equals (this.selectedTarget.getChannelID ());
     }
 
 
-    private boolean padsTargetIsCurrent (final long generation, final String channelID)
+    private boolean padsTargetIsCurrent (final String channelID)
     {
-        return this.padsTarget.doesExist () && this.padsTarget.getGeneration () == generation && channelID.equals (this.padsTarget.getChannelID ());
+        return this.padsTarget.doesExist () && channelID.equals (this.padsTarget.getChannelID ());
     }
 
 
@@ -1246,14 +1239,14 @@ final class BoundedControllerBridge implements ControllerBridge
     public boolean controllerMappingContextMatches (final ControllerMappingContext context)
     {
         return context.active () && this.controllerMappings != null &&
-            this.padsTargetIsCurrent (context.targetGeneration (), context.channelId ()) &&
+            this.padsTargetIsCurrent (context.channelId ()) &&
             this.controllerMappings.storage ().matches (context);
     }
 
 
     private void applySelectedBoolean (final PreparedSelectedBoolean request)
     {
-        if (!this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
+        if (!this.selectedTargetIsCurrent (request.channelID ()))
             return;
         switch (request.property ())
         {
@@ -1268,14 +1261,14 @@ final class BoundedControllerBridge implements ControllerBridge
 
     private void applySelectedMonitor (final PreparedSelectedMonitor request)
     {
-        if (this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
+        if (this.selectedTargetIsCurrent (request.channelID ()))
             this.selectedTarget.setMonitorMode (SelectedTrackMonitorMode.valueOf (request.mode ().name ()));
     }
 
 
     private void applySelectedAction (final PreparedSelectedAction request)
     {
-        if (!this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
+        if (!this.selectedTargetIsCurrent (request.channelID ()))
             return;
         switch (request.action ())
         {
@@ -1306,7 +1299,7 @@ final class BoundedControllerBridge implements ControllerBridge
     private void applyNoteViewPreference (final PreparedNoteViewPreference request)
     {
         final SelectedTrackNoteTargetSnapshot selected = this.selectedTarget.snapshot ();
-        if (!this.selectedTargetIsCurrent (request.generation (), request.channelID ()) || selected.position () != request.position ())
+        if (!this.selectedTargetIsCurrent (request.channelID ()) || selected.position () != request.position ())
             return;
         this.surface.getViewManager ().setPreferredView (request.position (), de.mossgrabers.framework.view.Views.valueOf (request.view ().name ()));
     }
@@ -1365,7 +1358,7 @@ final class BoundedControllerBridge implements ControllerBridge
     {
         final SetDrumBankPositionEffect effect = request.effect ();
         final String target = effect.targetChannelId ();
-        if (!this.padsTargetIsCurrent (request.targetGeneration (), target))
+        if (!this.padsTargetIsCurrent (target))
             return;
         final IDrumDevice device = this.model.getDrumDevice ();
         if (!device.doesExist () || !device.hasDrumPads () || !request.deviceId ().equals (device.getID ()))
@@ -1384,7 +1377,6 @@ final class BoundedControllerBridge implements ControllerBridge
     private static SelectedTrackSnapshot toApiSnapshot (final SelectedTrackNoteTargetSnapshot selected)
     {
         return new SelectedTrackSnapshot (
-            selected.generation (),
             selected.trackID (),
             selected.name (),
             selected.exists () ? Math.max (0, selected.position ()) : -1,
@@ -1540,7 +1532,7 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private record PreparedSelectedBoolean (long generation, String channelID, SelectedTrackBoolean property, boolean enabled) implements ControllerBridge.PreparedAction
+    private record PreparedSelectedBoolean (String channelID, SelectedTrackBoolean property, boolean enabled) implements ControllerBridge.PreparedAction
     {
     }
 
@@ -1548,12 +1540,12 @@ final class BoundedControllerBridge implements ControllerBridge
     private record PreparedSelectedColor (SetSelectedTrackColorEffect effect) implements ControllerBridge.PreparedAction { }
 
 
-    private record PreparedSelectedMonitor (long generation, String channelID, TrackMonitorMode mode) implements ControllerBridge.PreparedAction
+    private record PreparedSelectedMonitor (String channelID, TrackMonitorMode mode) implements ControllerBridge.PreparedAction
     {
     }
 
 
-    private record PreparedSelectedAction (long generation, String channelID, SelectedTrackAction action) implements ControllerBridge.PreparedAction
+    private record PreparedSelectedAction (String channelID, SelectedTrackAction action) implements ControllerBridge.PreparedAction
     {
     }
 
@@ -1586,14 +1578,14 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private record PreparedNoteViewPreference (long generation, String channelID, int position, ControllerNoteView view) implements ControllerBridge.PreparedAction
+    private record PreparedNoteViewPreference (String channelID, int position, ControllerNoteView view) implements ControllerBridge.PreparedAction
     {
     }
 
 
-    private record PreparedDrumWindow (SetDrumWindowPositionEffect effect, long targetGeneration, int previousBase) implements ControllerBridge.PreparedAction { }
+    private record PreparedDrumWindow (SetDrumWindowPositionEffect effect, int previousBase) implements ControllerBridge.PreparedAction { }
 
-    private record PreparedDrumBankPosition (SetDrumBankPositionEffect effect, long targetGeneration, String deviceId, int previousBase) implements ControllerBridge.PreparedAction
+    private record PreparedDrumBankPosition (SetDrumBankPositionEffect effect, String deviceId, int previousBase) implements ControllerBridge.PreparedAction
     {
     }
 

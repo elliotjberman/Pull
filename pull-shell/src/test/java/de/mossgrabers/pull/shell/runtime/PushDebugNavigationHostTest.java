@@ -63,7 +63,7 @@ class PushDebugNavigationHostTest
         assertFalse (Files.exists (this.statusPath ()), "one observed sample is not yet stable");
         host.tick ();
 
-        assertEquals (List.of ("project-request", "READY", "project-macros", "WORKSPACE", "WORKSPACE", "true", "false", "false", "-1", "-", "0", "false", "OFF", "true", "false", "false", "-", "-", "false", "-", "-", "NONE", ""), this.status ());
+        assertEquals (List.of ("project-request", "READY", "project-macros", "WORKSPACE", "WORKSPACE", "true", "false", "false", "-1", "-", "false", "OFF", "true", "false", "false", "-", "false", "-", "NONE", ""), this.status ());
     }
 
 
@@ -110,7 +110,7 @@ class PushDebugNavigationHostTest
         host.tick ();
         host.tick ();
 
-        assertEquals (List.of ("mix-request", "READY", "mix", "PLAY", "TRACK", "false", "false", "false", "-1", "-", "0", "false", "OFF", "true", "false", "false", "-", "-", "false", "-", "-", "NONE", ""), this.status ());
+        assertEquals (List.of ("mix-request", "READY", "mix", "PLAY", "TRACK", "false", "false", "false", "-1", "-", "false", "OFF", "true", "false", "false", "-", "false", "-", "NONE", ""), this.status ());
     }
 
 
@@ -146,7 +146,7 @@ class PushDebugNavigationHostTest
         host.tick ();
         host.tick ();
 
-        assertEquals (List.of ("master-request", "READY", "master", "PLAY", "MASTER", "false", "false", "false", "-1", "-", "0", "false", "OFF", "true", "false", "false", "-", "-", "false", "-", "-", "NONE", ""), this.status ());
+        assertEquals (List.of ("master-request", "READY", "master", "PLAY", "MASTER", "false", "false", "false", "-1", "-", "false", "OFF", "true", "false", "false", "-", "false", "-", "NONE", ""), this.status ());
     }
 
 
@@ -161,7 +161,7 @@ class PushDebugNavigationHostTest
         host.tick ();
 
         assertTrue (surface.events.isEmpty ());
-        assertEquals (List.of ("satisfied-request", "READY", "client-label", "PLAY", "MASTER", "false", "false", "false", "-1", "-", "0", "false", "OFF", "true", "false", "false", "-", "-", "false", "-", "-", "NONE", ""), this.status ());
+        assertEquals (List.of ("satisfied-request", "READY", "client-label", "PLAY", "MASTER", "false", "false", "false", "-1", "-", "false", "OFF", "true", "false", "false", "-", "false", "-", "NONE", ""), this.status ());
     }
 
 
@@ -186,7 +186,7 @@ class PushDebugNavigationHostTest
         host.tick ();
 
         assertEquals (List.of ("PLAY:DOWN", "PLAY:UP"), surface.events);
-        assertEquals (List.of ("play-request", "READY", "play", "PLAY", "MASTER", "true", "false", "false", "-1", "-", "0", "false", "OFF", "true", "false", "false", "-", "-", "false", "-", "-", "NONE", ""), this.status ());
+        assertEquals (List.of ("play-request", "READY", "play", "PLAY", "MASTER", "true", "false", "false", "-1", "-", "false", "OFF", "true", "false", "false", "-", "false", "-", "NONE", ""), this.status ());
     }
 
 
@@ -241,29 +241,25 @@ class PushDebugNavigationHostTest
     void equalLocalPositionsUnderDifferentParentsNeverSatisfyTrackIdentity () throws IOException
     {
         final FakeNavigationSurface surface = new FakeNavigationSurface ("PLAY", "TRACK", false);
-        surface.observe ("PLAY", "TRACK", false, 0, "drydrum-clean-kick", 7, false);
+        surface.observe ("PLAY", "TRACK", false, 0, "drydrum-clean-kick", false);
         final PushDebugNavigationHost host = this.host (surface);
         this.request ("identity-request", "top-level-drum", "ROW1_1/view=DRUM_PAD,track=0,track-id=top-level-drum,repeat=true");
 
         host.tick ();
         assertEquals (List.of ("ROW1_1:DOWN", "ROW1_1:UP"), surface.events);
 
-        surface.observe ("DRUM_PAD", "TRACK", false, 0, "drydrum-clean-kick", 8, true);
+        surface.observe ("DRUM_PAD", "TRACK", false, 0, "drydrum-clean-kick", true);
         host.tick ();
         host.tick ();
         assertFalse (Files.exists (this.statusPath ()), "a child with the same local position is not the requested top-level track");
 
-        surface.observe ("DRUM_PAD", "TRACK", false, 0, "top-level-drum", 9, true);
+        surface.observe ("DRUM_PAD", "TRACK", false, 0, "top-level-drum", true);
         host.tick ();
         assertFalse (Files.exists (this.statusPath ()), "identity acknowledgement still needs two later samples");
-        surface.observe ("DRUM_PAD", "TRACK", false, 0, "top-level-drum", 10, true);
-        host.tick ();
-        assertFalse (Files.exists (this.statusPath ()), "a changed identity generation restarts stability acknowledgement");
         host.tick ();
 
         assertEquals ("READY", this.status ().get (1));
         assertEquals ("top-level-drum", this.status ().get (9));
-        assertEquals ("10", this.status ().get (10));
     }
 
 
@@ -276,18 +272,18 @@ class PushDebugNavigationHostTest
         host.tick ();
 
         // The group is selected and its child is not engaged yet: the pads have no route.
-        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("group", 4, true), "", 0);
+        surface.observeGroup ("group", new PushDebugNavigationHost.NoteTarget ("group", true), "");
         for (int tick = 0; tick < 4; tick++)
             host.tick ();
         assertFalse (Files.exists (this.statusPath ()), "the group is not played while its child is being engaged");
 
-        // The child is the pads track, but the route was submitted for another generation of it.
-        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("drums", 90, true), "drums", 89);
+        // The child is the pads track, but the route was submitted for the group.
+        surface.observeGroup ("group", new PushDebugNavigationHost.NoteTarget ("drums", true), "group");
         for (int tick = 0; tick < 4; tick++)
             host.tick ();
         assertFalse (Files.exists (this.statusPath ()));
 
-        surface.observeGroup ("group", 4, new PushDebugNavigationHost.NoteTarget ("drums", 90, true), "drums", 90);
+        surface.observeGroup ("group", new PushDebugNavigationHost.NoteTarget ("drums", true), "drums");
         for (int tick = 0; tick < 4 && !Files.exists (this.statusPath ()); tick++)
             host.tick ();
 
@@ -330,7 +326,7 @@ class PushDebugNavigationHostTest
         host.tick ();
         host.tick ();
 
-        assertEquals (List.of ("repeat-request", "READY", "drum-roll", "DRUM_PAD", "TRACK", "false", "true", "false", "0", "track-0", "1", "false", "OFF", "true", "false", "false", "-", "-", "false", "-", "-", "NONE", ""), this.status ());
+        assertEquals (List.of ("repeat-request", "READY", "drum-roll", "DRUM_PAD", "TRACK", "false", "true", "false", "0", "track-0", "false", "OFF", "true", "false", "false", "-", "false", "-", "NONE", ""), this.status ());
     }
 
 
@@ -415,7 +411,7 @@ class PushDebugNavigationHostTest
         host.tick ();
         host.tick ();
 
-        assertEquals (List.of ("session-request", "READY", "session", "SESSION", "TRACK", "true", "false", "false", "-1", "-", "0", "false", "OFF", "true", "false", "false", "-", "-", "false", "-", "-", "NONE", ""), this.status ());
+        assertEquals (List.of ("session-request", "READY", "session", "SESSION", "TRACK", "true", "false", "false", "-1", "-", "false", "OFF", "true", "false", "false", "-", "false", "-", "NONE", ""), this.status ());
     }
 
 
@@ -423,7 +419,7 @@ class PushDebugNavigationHostTest
     void selectedTrackControlsWaitForAuthoritativeMuteSoloAndClipState () throws IOException
     {
         final FakeNavigationSurface surface = new FakeNavigationSurface ("SESSION", "TRACK", true);
-        surface.observe ("SESSION", "TRACK", true, 2, "track-2", 3, false, false, false, SelectedTrackMonitorMode.OFF);
+        surface.observe ("SESSION", "TRACK", true, 2, "track-2", false, false, false, SelectedTrackMonitorMode.OFF);
         surface.selectedTrackState (false, false, true);
         final PushDebugNavigationHost host = this.host (surface);
         this.request ("track-controls", "session-controls", "MUTE/muted=true", "SOLO/soloed=true", "STOP_CLIP/clip-playing=false");
@@ -444,7 +440,7 @@ class PushDebugNavigationHostTest
         assertEquals (List.of ("MUTE:DOWN", "MUTE:UP", "SOLO:DOWN", "SOLO:UP", "STOP_CLIP:DOWN", "STOP_CLIP:UP"), surface.events);
         final List<String> status = this.fullStatus ();
         assertEquals ("READY", status.get (1));
-        assertEquals (List.of ("true", "true", "false"), status.subList (36, 39));
+        assertEquals (List.of ("true", "true", "false"), status.subList (33, 36));
     }
 
 
@@ -554,7 +550,7 @@ class PushDebugNavigationHostTest
     void padProbeClosesInputDesiredResolvedAndTransmittedLoopBeforeRelease () throws IOException
     {
         final FakeNavigationSurface surface = new FakeNavigationSurface ("DRUM_PAD", "TRACK", false);
-        surface.observe ("DRUM_PAD", "TRACK", false, 0, "drums", 7, true);
+        surface.observe ("DRUM_PAD", "TRACK", false, 0, "drums", true);
         final FakeAdmission admission = new FakeAdmission (true);
         final PushDebugNavigationHost host = new PushDebugNavigationHost (this.debugDirectory, surface, admission);
         this.request ("pad-proof", "pad-29", "PAD_OUTPUT_29_100/view=DRUM_PAD,mode=TRACK,workspace=false,track-id=drums,repeat=true");
@@ -585,20 +581,20 @@ class PushDebugNavigationHostTest
 
         final List<String> status = this.fullStatus ();
         assertEquals ("READY", status.get (1));
-        assertEquals ("OUTPUT", status.get (22));
-        assertEquals ("PAD29", status.get (23));
-        assertEquals ("push.pad.29", status.get (24));
-        assertEquals ("64", status.get (25));
-        assertEquals ("100", status.get (26));
-        assertEquals ("EXCLUSIVE", status.get (27));
+        assertEquals ("OUTPUT", status.get (19));
+        assertEquals ("PAD29", status.get (20));
+        assertEquals ("push.pad.29", status.get (21));
+        assertEquals ("64", status.get (22));
+        assertEquals ("100", status.get (23));
+        assertEquals ("EXCLUSIVE", status.get (24));
+        assertEquals ("true", status.get (25));
+        assertEquals ("true", status.get (26));
+        assertEquals ("drum-controller.track.2.control.1", status.get (27));
         assertEquals ("true", status.get (28));
-        assertEquals ("true", status.get (29));
-        assertEquals ("drum-controller.track.2.control.1", status.get (30));
-        assertEquals ("true", status.get (31));
-        assertEquals ("0.75", status.get (32));
-        assertEquals ("0C2238", status.get (33));
-        assertEquals ("43:44:true", status.get (34));
-        assertEquals ("base=0:64:43;blink=14:64:44", status.get (35));
+        assertEquals ("0.75", status.get (29));
+        assertEquals ("0C2238", status.get (30));
+        assertEquals ("43:44:true", status.get (31));
+        assertEquals ("base=0:64:43;blink=14:64:44", status.get (32));
         assertFalse (admission.debugInputActive);
         assertFalse (surface.padObservationActive);
     }
@@ -619,7 +615,7 @@ class PushDebugNavigationHostTest
         assertFalse (surface.padObservationActive);
         assertEquals ("FAILED", this.status ().get (1));
         assertTrue (this.status ().getLast ().contains ("EXCLUSIVE"));
-        assertEquals ("OBSERVE", this.fullStatus ().get (27));
+        assertEquals ("OBSERVE", this.fullStatus ().get (24));
     }
 
 
@@ -638,12 +634,12 @@ class PushDebugNavigationHostTest
         final List<String> status = this.fullStatus ();
         assertTrue (surface.events.isEmpty ());
         assertEquals ("FAILED", status.get (1));
-        assertEquals ("EXCLUSIVE", status.get (27));
-        assertEquals ("false", status.get (28));
-        assertEquals ("false", status.get (29));
-        assertEquals ("-", status.get (30));
-        assertEquals ("true", status.get (31));
-        assertEquals ("0.75", status.get (32));
+        assertEquals ("EXCLUSIVE", status.get (24));
+        assertEquals ("false", status.get (25));
+        assertEquals ("false", status.get (26));
+        assertEquals ("-", status.get (27));
+        assertEquals ("true", status.get (28));
+        assertEquals ("0.75", status.get (29));
         assertTrue (status.getLast ().contains ("mapping lease"));
     }
 
@@ -670,11 +666,11 @@ class PushDebugNavigationHostTest
         final List<String> status = this.fullStatus ();
         assertEquals (List.of ("PAD29:DOWN:100", "PAD29:UP:0"), surface.events);
         assertEquals ("FAILED", status.get (1));
+        assertEquals ("true", status.get (25));
+        assertEquals ("false", status.get (26));
+        assertEquals ("drum-controller.track.2.control.1", status.get (27));
         assertEquals ("true", status.get (28));
-        assertEquals ("false", status.get (29));
-        assertEquals ("drum-controller.track.2.control.1", status.get (30));
-        assertEquals ("true", status.get (31));
-        assertEquals ("0.75", status.get (32));
+        assertEquals ("0.75", status.get (29));
         assertTrue (status.getLast ().contains ("activation changed"));
     }
 
@@ -696,8 +692,8 @@ class PushDebugNavigationHostTest
         host.tick ();
         assertEquals (List.of ("PAD29:DOWN:100"), surface.events);
         host.close ();
-        assertEquals ("false", this.fullStatus ().get (31));
-        assertEquals ("0.25", this.fullStatus ().get (32));
+        assertEquals ("false", this.fullStatus ().get (28));
+        assertEquals ("0.25", this.fullStatus ().get (29));
     }
 
 
@@ -716,8 +712,8 @@ class PushDebugNavigationHostTest
         final List<String> status = this.fullStatus ();
         assertEquals (List.of ("PAD29:DOWN:100", "PAD29:UP:0"), surface.events);
         assertEquals ("FAILED", status.get (1));
-        assertEquals ("-", status.get (31));
-        assertEquals ("-", status.get (32));
+        assertEquals ("-", status.get (28));
+        assertEquals ("-", status.get (29));
         assertTrue (status.getLast ().contains ("mapped feedback became unavailable"));
     }
 
@@ -855,7 +851,7 @@ class PushDebugNavigationHostTest
     private List<String> status () throws IOException
     {
         final List<String> fields = this.fullStatus ();
-        final List<String> navigation = new ArrayList<> (fields.subList (0, 22));
+        final List<String> navigation = new ArrayList<> (fields.subList (0, 19));
         navigation.add (fields.getLast ());
         return List.copyOf (navigation);
     }
@@ -896,13 +892,13 @@ class PushDebugNavigationHostTest
 
         private void observe (final String viewID, final String modeID, final boolean workspaceActive)
         {
-            this.observed = new PushDebugNavigationHost.ObservedNavigation (viewID, modeID, workspaceActive, -1, "", 0, false);
+            this.observed = new PushDebugNavigationHost.ObservedNavigation (viewID, modeID, workspaceActive, -1, "", false);
         }
 
 
         private void observe (final String viewID, final String modeID, final boolean workspaceActive, final int selectedTrackPosition)
         {
-            this.observe (viewID, modeID, workspaceActive, selectedTrackPosition, "track-" + selectedTrackPosition, 1, false);
+            this.observe (viewID, modeID, workspaceActive, selectedTrackPosition, "track-" + selectedTrackPosition, false);
         }
 
 
@@ -913,7 +909,7 @@ class PushDebugNavigationHostTest
             final int selectedTrackPosition,
             final boolean noteRepeatActive)
         {
-            this.observe (viewID, modeID, workspaceActive, selectedTrackPosition, "track-" + selectedTrackPosition, 1, noteRepeatActive);
+            this.observe (viewID, modeID, workspaceActive, selectedTrackPosition, "track-" + selectedTrackPosition, noteRepeatActive);
         }
 
 
@@ -923,10 +919,9 @@ class PushDebugNavigationHostTest
             final boolean workspaceActive,
             final int selectedTrackPosition,
             final String selectedTrackID,
-            final long selectedTrackGeneration,
             final boolean noteRepeatActive)
         {
-            this.observed = new PushDebugNavigationHost.ObservedNavigation (viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID, selectedTrackGeneration, noteRepeatActive);
+            this.observed = new PushDebugNavigationHost.ObservedNavigation (viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID, noteRepeatActive);
         }
 
 
@@ -936,30 +931,28 @@ class PushDebugNavigationHostTest
             final boolean workspaceActive,
             final int selectedTrackPosition,
             final String selectedTrackID,
-            final long selectedTrackGeneration,
             final boolean noteRepeatActive,
             final boolean noteLatchActive,
             final boolean selectedTrackArmed,
             final SelectedTrackMonitorMode selectedTrackMonitorMode)
         {
-            final ControllerBridge.NotePerformanceState notePerformance = notePerformance (viewID, selectedTrackID, selectedTrackGeneration);
+            final ControllerBridge.NotePerformanceState notePerformance = notePerformance (viewID, selectedTrackID);
             this.observed = new PushDebugNavigationHost.ObservedNavigation (
-                viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID,
-                selectedTrackGeneration, true, noteRepeatActive, noteLatchActive, selectedTrackArmed,
+                viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID, true, noteRepeatActive, noteLatchActive, selectedTrackArmed,
                 selectedTrackMonitorMode, notePerformance, false, false, false);
         }
 
 
         /** A selected group in the Drum layout, with the pads track and the route's target given apart. */
-        private void observeGroup (final String groupID, final long groupGeneration, final PushDebugNavigationHost.NoteTarget padsTrack, final String routeTrackID, final long routeGeneration)
+        private void observeGroup (final String groupID, final PushDebugNavigationHost.NoteTarget padsTrack, final String routeTrackID)
         {
             this.observed = new PushDebugNavigationHost.ObservedNavigation (
-                "DRUM_PAD", "TRACK", false, 0, groupID, groupGeneration, false, false, false, false,
-                SelectedTrackMonitorMode.OFF, notePerformance ("DRUM_PAD", routeTrackID, routeGeneration), false, false, false, padsTrack);
+                "DRUM_PAD", "TRACK", false, 0, groupID, false, false, false, false,
+                SelectedTrackMonitorMode.OFF, notePerformance ("DRUM_PAD", routeTrackID), false, false, false, padsTrack);
         }
 
 
-        private static ControllerBridge.NotePerformanceState notePerformance (final String viewID, final String trackID, final long generation)
+        private static ControllerBridge.NotePerformanceState notePerformance (final String viewID, final String trackID)
         {
             if (trackID.isEmpty ())
                 return ControllerBridge.NotePerformanceState.unavailable ();
@@ -967,7 +960,7 @@ class PushDebugNavigationHostTest
                 return new ControllerBridge.NotePerformanceState (true, DesiredNotePerformance.inactive (), DesiredNoteInputRoute.disabled (), DesiredControllerLayout.empty ());
 
             final DesiredControllerLayout layout = DesiredControllerLayout.note (ControllerNoteView.valueOf (viewID));
-            final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (generation, trackID);
+            final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (trackID);
             return new ControllerBridge.NotePerformanceState (true, new DesiredNotePerformance (layout, route), route, layout);
         }
 
@@ -986,7 +979,7 @@ class PushDebugNavigationHostTest
             final PushDebugNavigationHost.ObservedNavigation current = this.observed;
             this.observed = new PushDebugNavigationHost.ObservedNavigation (
                 current.viewID (), current.modeID (), current.workspaceActive (), current.selectedTrackPosition (),
-                current.selectedTrackID (), current.selectedTrackGeneration (), current.selectedTrackCanHoldNotes (),
+                current.selectedTrackID (), current.selectedTrackCanHoldNotes (),
                 current.noteRepeatActive (), current.noteLatchActive (), current.selectedTrackArmed (),
                 current.selectedTrackMonitorMode (), notePerformance, current.selectedTrackMuted (),
                 current.selectedTrackSoloed (), current.selectedTrackClipPlaying ());
@@ -998,7 +991,7 @@ class PushDebugNavigationHostTest
             final PushDebugNavigationHost.ObservedNavigation current = this.observed;
             this.observed = new PushDebugNavigationHost.ObservedNavigation (
                 current.viewID (), current.modeID (), current.workspaceActive (), current.selectedTrackPosition (),
-                current.selectedTrackID (), current.selectedTrackGeneration (), current.selectedTrackCanHoldNotes (),
+                current.selectedTrackID (), current.selectedTrackCanHoldNotes (),
                 current.noteRepeatActive (), current.noteLatchActive (), current.selectedTrackArmed (),
                 current.selectedTrackMonitorMode (), current.notePerformance (), muted, soloed, clipPlaying);
         }

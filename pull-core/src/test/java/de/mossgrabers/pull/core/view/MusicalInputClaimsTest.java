@@ -141,7 +141,7 @@ class MusicalInputClaimsTest
                 final boolean active = translation.allowsNotes ();
                 final DesiredNotePerformance performance = new DesiredNotePerformance (
                     active && !composite ? DesiredControllerLayout.note (ControllerNoteView.DRUM_PAD) : DesiredControllerLayout.empty (),
-                    active ? DesiredNoteInputRoute.selectedTrack (1, "track") : DesiredNoteInputRoute.disabled (),
+                    active ? DesiredNoteInputRoute.selectedTrack ("track") : DesiredNoteInputRoute.disabled (),
                     translation);
                 return new ViewOutput (Map.of (), Map.of (), ControllerDisplayScene.empty (), ControllerPadGridOverlay.inactive (), ControllerDisplayOverlay.inactive (), performance, DesiredNoteRepeat.unowned ());
             }

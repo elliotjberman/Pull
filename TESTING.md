@@ -453,7 +453,7 @@ shortcuts. Those shortcuts reject migrated Track compositions; use the generic s
 lane for these buttons until that bounded harness guard is updated. This does not prevent the
 TRACK gesture or the named capture recipes. Every terminal
 status reports the private selection-following target's `track_position`, stable `track_id`,
-identity `track_generation`, `armed`, `muted`, `soloed`, `clip_playing`, and `monitor` state. It also reports authoritative
+`armed`, `muted`, `soloed`, `clip_playing`, and `monitor` state. It also reports authoritative
 `repeat` and `latch` state plus parent-owned Note-route command state. Bitwig track positions are
 local to the immediate parent group, so a
 `track=N` predicate is accepted only alongside the exact `track-id=ID` fence. Position remains

@@ -99,7 +99,7 @@ class ReloadableControllerRuntimeTest
                 final ClipTargetId targetId = clipHost.targetId (button.controlId ());
                 final CoreResult press = result (
                     clipHost.allBindings (),
-                    List.of (new PressClipTargetEffect (button.controlId (), clipHost.catalogGeneration (), targetId, LAUNCH_POLICY)));
+                    List.of (new PressClipTargetEffect (button.controlId (), targetId, LAUNCH_POLICY)));
                 final long generation = ++coreGeneration[0];
                 environment.commit (generation, environment.prepare (press));
                 environment.apply (generation);
@@ -193,7 +193,7 @@ class ReloadableControllerRuntimeTest
         environment.setFillPressed (firstControl, true);
         final CoreResult press = result (
             clipHost.allBindings (),
-            List.of (new PressClipTargetEffect (firstControl, clipHost.catalogGeneration (), clipHost.targetId (firstControl), LAUNCH_POLICY)));
+            List.of (new PressClipTargetEffect (firstControl, clipHost.targetId (firstControl), LAUNCH_POLICY)));
         environment.commit (2, environment.prepare (press));
         environment.apply (2);
         clipHost.advanceLaunch (firstControl);
@@ -342,10 +342,8 @@ class ReloadableControllerRuntimeTest
 
 
         @Override
-        public void setDesiredBindings (final long catalogGeneration, final Map<ControlId, ClipTargetId> bindings)
+        public void setDesiredBindings (final Map<ControlId, ClipTargetId> bindings)
         {
-            if (catalogGeneration != this.catalog.generation ())
-                throw new IllegalArgumentException ("Unknown catalog generation");
             this.armedBindings = Map.copyOf (bindings);
         }
 
@@ -358,21 +356,15 @@ class ReloadableControllerRuntimeTest
 
 
         @Override
-        public LaunchTarget prepare (final ControlId owner, final long catalogGeneration, final ClipTargetId targetId)
+        public LaunchTarget prepare (final ControlId owner, final ClipTargetId targetId)
         {
             assertEquals ("root", this.playing, "A replacement cannot resolve before Bitwig reports the base playing again");
-            if (catalogGeneration != this.catalog.generation () || !targetId.equals (this.armedBindings.get (owner)))
+            if (!targetId.equals (this.armedBindings.get (owner)))
                 throw new IllegalArgumentException ("Unknown target");
             final FakeTarget target = this.targets.get (owner);
             if (target == null || !target.targetId ().equals (targetId))
                 throw new IllegalArgumentException ("Unknown owner");
             return target;
-        }
-
-
-        private long catalogGeneration ()
-        {
-            return this.catalog.generation ();
         }
 
 

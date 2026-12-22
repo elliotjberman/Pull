@@ -23,11 +23,11 @@ final class DrumTarget
         return layout.drumLayoutActive () && layout.drumControllerEngaged () && pads.exists () && pads.canHoldNotes ();
     }
 
-    /** Engaged, and the observed Drum Machines belong to that same pads-track generation. */
+    /** Engaged, and the observed Drum Machines belong to that same pads track. */
     static boolean machinesObserved (final ControllerSnapshot snapshot)
     {
         final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
         final DrumContextSnapshot drum = snapshot.bridge ().drum ();
-        return engaged (snapshot) && drum.available () && drum.targetGeneration () == pads.generation () && drum.targetChannelId ().equals (pads.channelId ());
+        return engaged (snapshot) && drum.available () && drum.targetChannelId ().equals (pads.channelId ());
     }
 }

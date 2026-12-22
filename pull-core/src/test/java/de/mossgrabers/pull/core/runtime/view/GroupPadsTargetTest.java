@@ -57,7 +57,7 @@ class GroupPadsTargetTest
         final Fixture fixture = new Fixture ();
         fixture.children = List.of (AUDIO, SYNTH, DRUMS, SAMPLES);
 
-        assertEquals (new DesiredPadsTarget (7, "group", "drums"), GroupPadsTargetView.choose (fixture.snapshot ()));
+        assertEquals (new DesiredPadsTarget ("group", "drums"), GroupPadsTargetView.choose (fixture.snapshot ()));
     }
 
 
@@ -77,10 +77,6 @@ class GroupPadsTargetTest
         final Fixture fixture = new Fixture ();
         fixture.children = List.of (DRUMS);
         fixture.childrenSelectionId = "earlier-group";
-        assertEquals (DesiredPadsTarget.inactive (), GroupPadsTargetView.choose (fixture.snapshot ()));
-
-        fixture.childrenSelectionId = "group";
-        fixture.childrenGeneration = 6;
         assertEquals (DesiredPadsTarget.inactive (), GroupPadsTargetView.choose (fixture.snapshot ()));
     }
 
@@ -121,7 +117,7 @@ class GroupPadsTargetTest
 
         final ResolvedNoteViewer viewer = ResolvedNoteViewer.resolve (fixture.snapshot (), false);
         assertEquals (ControllerNoteView.PLAY, viewer.layout ());
-        assertEquals (DesiredNoteInputRoute.selectedTrack (7, "group"), viewer.noteInputRoute ());
+        assertEquals (DesiredNoteInputRoute.selectedTrack ("group"), viewer.noteInputRoute ());
     }
 
 
@@ -130,7 +126,7 @@ class GroupPadsTargetTest
     {
         final Fixture fixture = new Fixture ();
         fixture.children = List.of (DRUMS);
-        fixture.engage ("drums", 3);
+        fixture.engage ("drums");
 
         final ControllerSnapshot snapshot = fixture.snapshot ();
         assertEquals ("drums", PadsTrack.of (snapshot).channelId ());
@@ -138,8 +134,8 @@ class GroupPadsTargetTest
         assertTrue (DrumTarget.machinesObserved (snapshot));
         final ResolvedNoteViewer viewer = ResolvedNoteViewer.resolve (snapshot, false);
         assertEquals (ControllerNoteView.DRUM_PAD, viewer.layout ());
-        assertEquals (DesiredNoteInputRoute.selectedTrack (3, "drums"), viewer.noteInputRoute ());
-        assertEquals (DesiredNoteInputRoute.selectedTrack (3, "drums"), ResolvedNoteViewer.resolveCompositeDrum (snapshot).noteInputRoute ());
+        assertEquals (DesiredNoteInputRoute.selectedTrack ("drums"), viewer.noteInputRoute ());
+        assertEquals (DesiredNoteInputRoute.selectedTrack ("drums"), ResolvedNoteViewer.resolveCompositeDrum (snapshot).noteInputRoute ());
     }
 
 
@@ -148,13 +144,9 @@ class GroupPadsTargetTest
     {
         final Fixture fixture = new Fixture ();
         fixture.children = List.of (DRUMS);
-        fixture.engage ("drums", 3);
+        fixture.engage ("drums");
 
         fixture.drumTargetId = "group";
-        assertFalse (DrumTarget.machinesObserved (fixture.snapshot ()));
-
-        fixture.drumTargetId = "drums";
-        fixture.drumTargetGeneration = 2;
         assertFalse (DrumTarget.machinesObserved (fixture.snapshot ()));
     }
 
@@ -164,7 +156,7 @@ class GroupPadsTargetTest
     {
         final Fixture fixture = new Fixture ();
         fixture.children = List.of (DRUMS);
-        fixture.engage ("drums", 3);
+        fixture.engage ("drums");
         fixture.drumApplicable = false;
 
         final ResolvedNoteViewer viewer = ResolvedNoteViewer.resolve (fixture.snapshot (), false);
@@ -178,7 +170,7 @@ class GroupPadsTargetTest
     {
         final Fixture fixture = new Fixture ();
         fixture.children = List.of (DRUMS);
-        fixture.engage ("drums", 3);
+        fixture.engage ("drums");
         fixture.noteTargetId = "earlier-group";
 
         assertEquals ("group", PadsTrack.of (fixture.snapshot ()).channelId ());
@@ -192,41 +184,38 @@ class GroupPadsTargetTest
         private boolean group = true;
         private List<GroupChildrenSnapshot.Child> children = List.of ();
         private String childrenSelectionId = "group";
-        private long childrenGeneration = 7;
         private String noteTargetId = "group";
         private SelectedTrackSnapshot padsTrack = SelectedTrackSnapshot.empty ();
         private boolean drumApplicable;
         private String drumTargetId = "";
-        private long drumTargetGeneration;
 
 
         /** The shell reports the child as the pads track, with drum state read from it. */
-        private void engage (final String childId, final long padsGeneration)
+        private void engage (final String childId)
         {
-            this.padsTrack = track (padsGeneration, childId, false, true);
+            this.padsTrack = track (childId, false, true);
             this.drumApplicable = true;
             this.drumTargetId = childId;
-            this.drumTargetGeneration = padsGeneration;
         }
 
 
         private ControllerSnapshot snapshot ()
         {
             // Bitwig reports that a group takes notes. The Drum controller is engaged only on a track with a Drum Machine.
-            final SelectedTrackSnapshot selected = track (7, "group", this.group, true);
+            final SelectedTrackSnapshot selected = track ("group", this.group, true);
             final ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, this.drumApplicable, 36, GridPressureConfiguration.OFF);
-            final NoteViewSnapshot note = new NoteViewSnapshot (7, this.noteTargetId, 0, ControllerNoteView.NONE, this.drumApplicable, false, this.padsTrack,
-                new GroupChildrenSnapshot (this.childrenGeneration, this.childrenSelectionId, this.children));
+            final NoteViewSnapshot note = new NoteViewSnapshot (this.noteTargetId, 0, ControllerNoteView.NONE, this.drumApplicable, false, this.padsTrack,
+                new GroupChildrenSnapshot (this.childrenSelectionId, this.children));
             final DrumPadSnapshot pad = new DrumPadSnapshot (0, 36, "pad-a", true, "Kick", WHITE, true, true, false, false, false, 0.5, 0.5, 0);
-            final DrumContextSnapshot drum = this.drumTargetId.isEmpty () ? DrumContextSnapshot.empty () : new DrumContextSnapshot (1, this.drumTargetGeneration, this.drumTargetId, "kit", true, 36, List.of (pad));
+            final DrumContextSnapshot drum = this.drumTargetId.isEmpty () ? DrumContextSnapshot.empty () : new DrumContextSnapshot (1, this.drumTargetId, "kit", true, 36, List.of (pad));
             final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), selected, layout, note, NoteRepeatSnapshot.empty (), drum, ParameterBridgeSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty ());
             return new ControllerSnapshot (1, 1, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), Set.of (), Set.of ());
         }
 
 
-        private static SelectedTrackSnapshot track (final long generation, final String id, final boolean group, final boolean canHoldNotes)
+        private static SelectedTrackSnapshot track (final String id, final boolean group, final boolean canHoldNotes)
         {
-            return new SelectedTrackSnapshot (generation, id, id, 0, group ? "GROUP" : "INSTRUMENT", true, group, false, canHoldNotes, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, WHITE);
+            return new SelectedTrackSnapshot (id, id, 0, group ? "GROUP" : "INSTRUMENT", true, group, false, canHoldNotes, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, WHITE);
         }
     }
 }

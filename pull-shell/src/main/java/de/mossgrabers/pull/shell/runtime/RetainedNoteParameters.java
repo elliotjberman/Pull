@@ -40,7 +40,7 @@ final class RetainedNoteParameters
     }
     private record Selection (CursorClipImpl source, String project, String track, int scene, long revision,
                               int firstStep, double stepSize, long selectionRevision, List<Cell> cells) { }
-    record Value (String owner, long generation, NoteParameterRole role, DoubleSupplier read,
+    record Value (String owner, NoteParameterRole role, DoubleSupplier read,
                   DoubleConsumer write, BooleanSupplier current, double minimum, double maximum) { }
 
     RetainedNoteParameters (final RetainedCursorPool pool, final Map<Integer, CursorTrack> tracks,
@@ -124,7 +124,7 @@ final class RetainedNoteParameters
         {
             final Cell cell = this.selected.cells.get (index);
             for (final NoteParameterRole role: NoteParameterRole.values ())
-                values.put (role.slot (index), new Value (this.owner (), generation, role, () -> read (this.step (cell), role),
+                values.put (role.slot (index), new Value (this.owner (), role, () -> read (this.step (cell), role),
                     value -> write (this.step (cell), role, value), () -> this.generation == generation && this.current () && this.step (cell).state () == NoteStep.State.NoteOn, minimum (role), maximum (role)));
         }
         this.values = Map.copyOf (values);

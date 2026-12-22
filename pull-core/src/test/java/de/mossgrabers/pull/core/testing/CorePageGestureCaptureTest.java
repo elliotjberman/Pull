@@ -61,7 +61,7 @@ class CorePageGestureCaptureTest
         host.requestPage (LegacyControllerPageRequest.Operation.SELECT, "FRAME");
         host.controllerButton (NOTE_EDITOR, true);
         host.controllerButton (NOTE_EDITOR, false);
-        assertEquals (List.of (new ToggleApplicationPanelEffect (ui (1, "project-a").context (), ToggleApplicationPanelEffect.Panel.NOTE_EDITOR)), panelEffects (host));
+        assertEquals (List.of (new ToggleApplicationPanelEffect (ui ("project-a").context (), ToggleApplicationPanelEffect.Panel.NOTE_EDITOR)), panelEffects (host));
     }
 
     @Test
@@ -71,7 +71,7 @@ class CorePageGestureCaptureTest
         host.requestPage (LegacyControllerPageRequest.Operation.SELECT, "FRAME");
         host.controllerButton (NOTE_EDITOR, true);
         host.requestPage (LegacyControllerPageRequest.Operation.SELECT, "TRACK");
-        host.bridge (bridge (ui (2, "project-b")));
+        host.bridge (bridge (ui ("project-b")));
         host.controllerButton (NOTE_EDITOR, false);
         assertTrue (panelEffects (host).isEmpty (), "a captured receiver cannot apply an old project's action to a new project");
         assertEquals ("TRACK", page (host));
@@ -81,7 +81,7 @@ class CorePageGestureCaptureTest
     {
         final var provider = new PullCoreProvider ();
         final var host = new FakeCoreHost (provider.create (), provider.descriptor ().requiredCapabilities ());
-        host.initialBridge (bridge (ui (1, "project-a")));
+        host.initialBridge (bridge (ui ("project-a")));
         host.resumeOrdinaryWorkspace ();
         return host;
     }
@@ -92,9 +92,9 @@ class CorePageGestureCaptureTest
     }
 
     private static String page (final FakeCoreHost host) { return host.effects ().desiredControllerPage ().effectivePage ().legacyAlias (); }
-    private static ApplicationUiSnapshot ui (final long generation, final String project)
+    private static ApplicationUiSnapshot ui (final String project)
     {
-        return new ApplicationUiSnapshot (generation, project, "ARRANGE", ArrangerUiSnapshot.empty (), MixerUiSnapshot.empty ());
+        return new ApplicationUiSnapshot (project, "ARRANGE", ArrangerUiSnapshot.empty (), MixerUiSnapshot.empty ());
     }
     private static ControllerBridgeSnapshot bridge (final ApplicationUiSnapshot ui)
     {

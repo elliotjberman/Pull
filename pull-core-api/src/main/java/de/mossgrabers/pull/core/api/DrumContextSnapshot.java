@@ -12,7 +12,6 @@ import java.util.Set;
  * Bounded selected-track drum context.
  *
  * @param generation Monotonic drum-window generation
- * @param targetGeneration Selected-track generation captured with this window
  * @param targetChannelId Stable selected-track identity, or empty while unavailable
  * @param deviceId Opaque stable drum-device identity, or empty while unavailable
  * @param available True when a compatible drum target exists
@@ -21,19 +20,19 @@ import java.util.Set;
  * @param machines Distinct observed machine windows in tree order, up to eight
  * @param searchLimited Whether a machine or structural search window overflowed
  */
-public record DrumContextSnapshot (long generation, long targetGeneration, String targetChannelId, String deviceId, boolean available, int baseMidiNote, List<DrumPadSnapshot> pads, List<DrumMachineSnapshot> machines, boolean searchLimited)
+public record DrumContextSnapshot (long generation, String targetChannelId, String deviceId, boolean available, int baseMidiNote, List<DrumPadSnapshot> pads, List<DrumMachineSnapshot> machines, boolean searchLimited)
 {
     /** Maximum distinct machines in the selected track's composite kit. */
     public static final int MAX_MACHINES = 8;
 
     /** A single-device context, also used by consumers that do not need tree composition. */
-    public DrumContextSnapshot (final long generation, final long targetGeneration, final String targetChannelId, final String deviceId, final boolean available, final int baseMidiNote, final List<DrumPadSnapshot> pads)
+    public DrumContextSnapshot (final long generation, final String targetChannelId, final String deviceId, final boolean available, final int baseMidiNote, final List<DrumPadSnapshot> pads)
     {
-        this (generation, targetGeneration, targetChannelId, deviceId, available, baseMidiNote, pads,
+        this (generation, targetChannelId, deviceId, available, baseMidiNote, pads,
             available ? List.of (new DrumMachineSnapshot (deviceId, baseMidiNote, pads)) : List.of (), false);
     }
 
-    private static final DrumContextSnapshot EMPTY = new DrumContextSnapshot (0, 0, "", "", false, 0, List.of ());
+    private static final DrumContextSnapshot EMPTY = new DrumContextSnapshot (0, "", "", false, 0, List.of ());
 
 
     /**
@@ -43,8 +42,6 @@ public record DrumContextSnapshot (long generation, long targetGeneration, Strin
     {
         if (generation < 0)
             throw new IllegalArgumentException ("generation must not be negative");
-        if (targetGeneration < 0)
-            throw new IllegalArgumentException ("targetGeneration must not be negative");
         targetChannelId = Objects.requireNonNull (targetChannelId, "targetChannelId");
         deviceId = Objects.requireNonNull (deviceId, "deviceId");
         if (baseMidiNote < 0 || baseMidiNote > 127)

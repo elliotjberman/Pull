@@ -9,7 +9,6 @@ import java.util.Objects;
 /**
  * Bounded authoritative state of the private selection-following note target.
  *
- * @param generation Identity generation of the selected target
  * @param trackID Stable Bitwig channel ID, or an empty string when unresolved
  * @param exists True if the target exists
  * @param name Track name
@@ -34,20 +33,17 @@ import java.util.Objects;
  * @param volume Normalized track volume
  * @param pan Normalized track pan, with 0.5 at center
  */
-public record SelectedTrackNoteTargetSnapshot (long generation, String trackID, boolean exists, String name, double colorRed, double colorGreen, double colorBlue, String trackType, int position, boolean canHoldNotes, boolean canHoldAudio, boolean group, boolean groupExpanded, boolean activated, boolean armed, SelectedTrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, boolean stopped, double volume, double pan, boolean monitoring)
+public record SelectedTrackNoteTargetSnapshot (String trackID, boolean exists, String name, double colorRed, double colorGreen, double colorBlue, String trackType, int position, boolean canHoldNotes, boolean canHoldAudio, boolean group, boolean groupExpanded, boolean activated, boolean armed, SelectedTrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, boolean stopped, double volume, double pan, boolean monitoring)
 {
-    public SelectedTrackNoteTargetSnapshot (long generation, String trackID, boolean exists, String name, double colorRed, double colorGreen, double colorBlue, String trackType, int position, boolean canHoldNotes, boolean canHoldAudio, boolean group, boolean groupExpanded, boolean activated, boolean armed, SelectedTrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, boolean stopped, double volume, double pan)
+    public SelectedTrackNoteTargetSnapshot (String trackID, boolean exists, String name, double colorRed, double colorGreen, double colorBlue, String trackType, int position, boolean canHoldNotes, boolean canHoldAudio, boolean group, boolean groupExpanded, boolean activated, boolean armed, SelectedTrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, boolean stopped, double volume, double pan)
     {
-        this (generation, trackID, exists, name, colorRed, colorGreen, colorBlue, trackType, position, canHoldNotes, canHoldAudio, group, groupExpanded, activated, armed, monitorMode, muted, soloed, mutedBySolo, clipPlaying, stopped, volume, pan, monitorMode == SelectedTrackMonitorMode.ON);
+        this (trackID, exists, name, colorRed, colorGreen, colorBlue, trackType, position, canHoldNotes, canHoldAudio, group, groupExpanded, activated, armed, monitorMode, muted, soloed, mutedBySolo, clipPlaying, stopped, volume, pan, monitorMode == SelectedTrackMonitorMode.ON);
     }
     /**
      * Validate snapshot values.
      */
     public SelectedTrackNoteTargetSnapshot
     {
-        if (generation < 0)
-            throw new IllegalArgumentException ("generation must not be negative");
-
         trackID = Objects.requireNonNull (trackID, "trackID");
         name = Objects.requireNonNull (name, "name");
         trackType = Objects.requireNonNull (trackType, "trackType");
@@ -59,18 +55,6 @@ public record SelectedTrackNoteTargetSnapshot (long generation, String trackID, 
         requireNormalized (pan, "pan");
         if (clipPlaying == stopped)
             throw new IllegalArgumentException ("clipPlaying and stopped must be complementary");
-    }
-
-
-    /**
-     * Get this state under another identity generation.
-     *
-     * @param generation The generation to carry
-     * @return The same state with that generation
-     */
-    public SelectedTrackNoteTargetSnapshot withGeneration (final long generation)
-    {
-        return new SelectedTrackNoteTargetSnapshot (generation, this.trackID, this.exists, this.name, this.colorRed, this.colorGreen, this.colorBlue, this.trackType, this.position, this.canHoldNotes, this.canHoldAudio, this.group, this.groupExpanded, this.activated, this.armed, this.monitorMode, this.muted, this.soloed, this.mutedBySolo, this.clipPlaying, this.stopped, this.volume, this.pan, this.monitoring);
     }
 
 

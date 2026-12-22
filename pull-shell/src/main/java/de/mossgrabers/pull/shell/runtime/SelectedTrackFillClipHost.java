@@ -57,7 +57,6 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
     private Map<ControlId, ClipTargetId> armedClipTargets = Map.of ();
     private DesiredClipScan desiredScan = DesiredClipScan.inactive ();
     private ScannerSample pendingSample;
-    private long selectedTargetGeneration;
     private final java.util.SortedMap<Integer, SlotSample> observedSlots = new java.util.TreeMap<> ();
     private String selectedTrackId = "";
     private int publishedSceneCount = -1;
@@ -156,11 +155,8 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
 
     /** {@inheritDoc} */
     @Override
-    public void setDesiredBindings (final long catalogGeneration, final Map<ControlId, ClipTargetId> bindings)
+    public void setDesiredBindings (final Map<ControlId, ClipTargetId> bindings)
     {
-        if (catalogGeneration != this.generation)
-            throw new IllegalArgumentException ("Clip-catalog generation is stale");
-
         final Map<ControlId, ClipTargetId> copiedBindings = Map.copyOf (Objects.requireNonNull (bindings, "bindings"));
         if (!this.actuatorsByControl.keySet ().containsAll (copiedBindings.keySet ()))
             throw new IllegalArgumentException ("Clip bindings contain an unsupported control");
@@ -188,13 +184,10 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
 
     /** {@inheritDoc} */
     @Override
-    public LaunchTarget prepare (final ControlId owner, final long catalogGeneration, final ClipTargetId targetId)
+    public LaunchTarget prepare (final ControlId owner, final ClipTargetId targetId)
     {
         Objects.requireNonNull (owner, "owner");
         Objects.requireNonNull (targetId, "targetId");
-        if (catalogGeneration != this.generation)
-            throw new IllegalArgumentException ("Clip-catalog generation is stale");
-
         final ActuatorState actuator = this.actuatorsByControl.get (owner);
         if (actuator == null)
             throw new IllegalArgumentException ("Unsupported clip-launch owner");
@@ -218,20 +211,17 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
     private void refreshSelectedTrack ()
     {
         final SelectedTrackSample selected = Objects.requireNonNull (this.adapter.selectedTrack (), "selected-track sample");
-        final boolean matches = this.desiredScan.active () && selected.exists () &&
-            selected.generation () == this.desiredScan.targetGeneration () && selected.trackId ().equals (this.desiredScan.channelId ());
+        final boolean matches = this.desiredScan.active () && selected.exists () && selected.trackId ().equals (this.desiredScan.channelId ());
         final String observedId = matches ? selected.trackId () : "";
-        final long targetGeneration = matches ? selected.generation () : 0;
-        if (!observedId.equals (this.selectedTrackId) || targetGeneration != this.selectedTargetGeneration)
-            this.beginGeneration (observedId, targetGeneration);
+        if (!observedId.equals (this.selectedTrackId))
+            this.beginGeneration (observedId);
     }
 
 
-    private void beginGeneration (final String trackId, final long targetGeneration)
+    private void beginGeneration (final String trackId)
     {
         this.generation = Math.incrementExact (this.generation);
         this.selectedTrackId = trackId;
-        this.selectedTargetGeneration = targetGeneration;
         this.clipCatalog = new ClipCatalogSnapshot (this.generation, List.of ());
         this.targets = Map.of ();
         this.targetIdsByScene.clear ();
@@ -257,7 +247,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
             this.pendingSample = null;
             this.scannerHandle = null;
             this.clipCatalog = new ClipCatalogSnapshot (this.generation, this.clipCatalog.clips (),
-                new ClipScanSnapshot (this.selectedTargetGeneration, this.selectedTrackId, Math.max (0, this.publishedSceneCount), requestedPage, SCANNER_PAGE_SIZE, false));
+                new ClipScanSnapshot (this.selectedTrackId, Math.max (0, this.publishedSceneCount), requestedPage, SCANNER_PAGE_SIZE, false));
             return;
         }
         if (!retained.handle ().equals (this.scannerHandle))
@@ -269,7 +259,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
         if (this.publishedSceneCount >= 0 && sample.sceneCount () != this.publishedSceneCount)
         {
             // Scene insertions/deletions invalidate absolute coordinates and idle actuators.
-            this.beginGeneration (this.selectedTrackId, this.selectedTargetGeneration);
+            this.beginGeneration (this.selectedTrackId);
             this.publishScan (sample, false);
             return;
         }
@@ -296,7 +286,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
     private void publishScan (final ScannerSample sample, final boolean ready)
     {
         this.clipCatalog = new ClipCatalogSnapshot (this.generation, this.clipCatalog.clips (),
-            new ClipScanSnapshot (this.selectedTargetGeneration, this.selectedTrackId, sample.sceneCount (), Math.max (0, sample.windowStart ()), SCANNER_PAGE_SIZE, ready));
+            new ClipScanSnapshot (this.selectedTrackId, sample.sceneCount (), Math.max (0, sample.windowStart ()), SCANNER_PAGE_SIZE, ready));
     }
 
 
@@ -335,7 +325,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
         {
             final ClipTargetId targetId = this.targetIdsByScene.computeIfAbsent (Integer.valueOf (observed.sceneIndex ()), ignored -> this.nextTargetId ());
             clips.add (new CatalogClip (targetId, observed.name ()));
-            publishedTargets.put (targetId, new TargetCoordinate (this.generation, this.selectedTrackId, observed.sceneIndex (), observed.name ()));
+            publishedTargets.put (targetId, new TargetCoordinate (this.selectedTrackId, observed.sceneIndex (), observed.name ()));
         }
         this.clipCatalog = new ClipCatalogSnapshot (this.generation, clips);
         this.targets = Map.copyOf (publishedTargets);
@@ -527,8 +517,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
                 throw new DrumFillClipHost.TargetUnavailableException ("Prepared clip actuator is no longer armed");
 
             final SelectedTrackSample selected = SelectedTrackFillClipHost.this.adapter.selectedTrack ();
-            if (!selected.exists () || selected.generation () != SelectedTrackFillClipHost.this.selectedTargetGeneration ||
-                !target.coordinate.trackId ().equals (selected.trackId ()) || target.coordinate.generation () != SelectedTrackFillClipHost.this.generation)
+            if (!selected.exists () || !target.coordinate.trackId ().equals (selected.trackId ()))
                 throw new DrumFillClipHost.TargetUnavailableException ("Selected clip target changed before launch");
 
             if (!SelectedTrackFillClipHost.this.pool.writable (target.handle) || !matches (SelectedTrackFillClipHost.this.adapter.actuatorSample (target.handle), target.coordinate) ||
@@ -708,7 +697,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
 
 
     /** Current framework-selected track identity. */
-    record SelectedTrackSample (String trackId, boolean exists, long generation)
+    record SelectedTrackSample (String trackId, boolean exists)
     {
         SelectedTrackSample
         {
@@ -749,7 +738,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
     }
 
 
-    private record TargetCoordinate (long generation, String trackId, int sceneIndex, String name)
+    private record TargetCoordinate (String trackId, int sceneIndex, String name)
     {
         private TargetCoordinate
         {
@@ -804,7 +793,7 @@ final class SelectedTrackFillClipHost implements DrumFillClipHost
             // model cursor is still compared with the selection itself.
             final IPadsNoteTarget pads = target == null ? null : target.padsTarget ();
             final boolean aligned = target != null && target.doesExist () && pads.doesExist () && track != null && track.exists ().get () && target.getChannelID ().equals (track.channelId ().get ());
-            return new SelectedTrackSample (pads == null ? "" : pads.getChannelID (), aligned, pads == null ? 0 : pads.getGeneration ());
+            return new SelectedTrackSample (pads == null ? "" : pads.getChannelID (), aligned);
         }
 
 

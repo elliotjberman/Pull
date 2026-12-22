@@ -57,8 +57,8 @@ class SnapbackSessionTest
     private static final ControlId KNOB1 = PushControlIds.continuous ("KNOB1");
     private static final ControlId KNOB2 = PushControlIds.continuous ("KNOB2");
     private static final ControlId NAVIGATION = PushControlIds.button ("PAGE_LEFT");
-    private static final ParameterTargetRef FIRST = new ParameterTargetRef (ParameterTargetKind.LIVE, "first", 1);
-    private static final ParameterTargetRef SECOND = new ParameterTargetRef (ParameterTargetKind.LIVE, "second", 2);
+    private static final ParameterTargetRef FIRST = new ParameterTargetRef (ParameterTargetKind.LIVE, "first");
+    private static final ParameterTargetRef SECOND = new ParameterTargetRef (ParameterTargetKind.LIVE, "second");
 
 
     @Test
@@ -273,7 +273,7 @@ class SnapbackSessionTest
         assertEquals (List.of (new SetParameterValueEffect (FIRST, 70), new SetParameterValueEffect (SECOND, 230)),
             session.handle (tick (7), timedSnapshot (parameters (40, 260), 520), null).effects ());
 
-        final ParameterTargetRef replacement = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement", 3);
+        final ParameterTargetRef replacement = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement");
         final ParameterBridgeSnapshot rebound = new ParameterBridgeSnapshot (Map.of (
             ParameterSlot.projectRemote (0), new ParameterTargetSnapshot (replacement, 10, 0.5),
             ParameterSlot.projectRemote (1), new ParameterTargetSnapshot (SECOND, 230, 0.5)), Map.of (), Set.of ());

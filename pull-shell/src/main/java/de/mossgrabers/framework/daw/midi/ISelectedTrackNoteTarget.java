@@ -92,7 +92,7 @@ public interface ISelectedTrackNoteTarget extends IPadsNoteTarget
      * {@link #aimPadsAtGroupChild} asked for, once the host shows the private child proxy on it.
      * Note routing, playing notes and drum state are read through this target.
      *
-     * @return The pads target, with its own identity generation
+     * @return The pads target
      */
     default IPadsNoteTarget padsTarget ()
     {

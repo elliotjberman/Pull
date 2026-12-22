@@ -18,11 +18,11 @@ final class TrackInputTargets
         final SessionBankSnapshot session = snapshot.bridge ().sessionBank ();
         final String sessionChannel = index < session.tracks ().size () ? session.tracks ().get (index).channelId () : "";
         return new InputTarget.Composite (List.of (
-            new InputTarget.Context (control, "current-track-bank", current.bankId (), current.generation ()),
-            new InputTarget.Context (control, "current-track-slot", channel, current.generation ()),
-            new InputTarget.Context (control, "current-track-parent", current.cursorChannelId (), current.parentGeneration ()),
+            new InputTarget.Context (control, "current-track-bank", current.bankId ()),
+            new InputTarget.Context (control, "current-track-slot", channel),
+            new InputTarget.Context (control, "current-track-parent", current.cursorChannelId ()),
             new InputTarget.SessionBank (control, session.generation (), session.shape ()),
-            new InputTarget.Context (control, "session-track-slot", sessionChannel, session.generation ())));
+            new InputTarget.Context (control, "session-track-slot", sessionChannel)));
     }
 
     static InputTarget stop (final ControlId control, final ControllerSnapshot snapshot)
@@ -30,7 +30,7 @@ final class TrackInputTargets
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final SessionBankSnapshot session = snapshot.bridge ().sessionBank ();
         return new InputTarget.Composite (List.of (
-            new InputTarget.Context (control, "selected-track", selected.channelId (), selected.generation ()),
+            new InputTarget.Context (control, "selected-track", selected.channelId ()),
             new InputTarget.SessionBank (control, session.generation (), session.shape ())));
     }
 }

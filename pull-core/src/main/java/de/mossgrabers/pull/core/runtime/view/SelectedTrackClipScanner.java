@@ -12,7 +12,7 @@ final class SelectedTrackClipScanner
     private DesiredClipScan desired = DesiredClipScan.inactive ();
     private long catalogGeneration = -1;
 
-    DesiredClipScan reconcile (final long targetGeneration, final String channelId, final ClipCatalogSnapshot catalog)
+    DesiredClipScan reconcile (final String channelId, final ClipCatalogSnapshot catalog)
     {
         if (channelId.isEmpty ())
         {
@@ -20,9 +20,9 @@ final class SelectedTrackClipScanner
             this.catalogGeneration = -1;
             return this.desired;
         }
-        if (this.desired.targetGeneration () != targetGeneration || !this.desired.channelId ().equals (channelId) || this.catalogGeneration != catalog.generation ())
+        if (!this.desired.channelId ().equals (channelId) || this.catalogGeneration != catalog.generation ())
         {
-            this.desired = new DesiredClipScan (targetGeneration, channelId, 0);
+            this.desired = new DesiredClipScan (channelId, 0);
             this.catalogGeneration = catalog.generation ();
             return this.desired;
         }
@@ -30,7 +30,7 @@ final class SelectedTrackClipScanner
         if (observed.ready () && observed.matches (this.desired) && observed.sceneStart () == this.desired.sceneStart ())
         {
             final long next = (long) observed.sceneStart () + observed.pageSize ();
-            this.desired = new DesiredClipScan (targetGeneration, channelId, next < observed.sceneCount () ? (int) next : 0);
+            this.desired = new DesiredClipScan (channelId, next < observed.sceneCount () ? (int) next : 0);
         }
         return this.desired;
     }

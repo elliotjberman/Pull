@@ -6,7 +6,7 @@ package de.mossgrabers.pull.core.api;
 import java.util.Objects;
 
 /** Requested read-back from the installed Application, Arranger, and Mixer proxies. */
-public record ApplicationUiSnapshot (long generation, String projectId, String panelLayout, ArrangerUiSnapshot arranger, MixerUiSnapshot mixer)
+public record ApplicationUiSnapshot (String projectId, String panelLayout, ArrangerUiSnapshot arranger, MixerUiSnapshot mixer)
 {
     public ApplicationUiSnapshot
     {
@@ -14,21 +14,21 @@ public record ApplicationUiSnapshot (long generation, String projectId, String p
         panelLayout = Objects.requireNonNull (panelLayout, "panelLayout");
         arranger = Objects.requireNonNull (arranger, "arranger");
         mixer = Objects.requireNonNull (mixer, "mixer");
-        if (generation < 0 || panelLayout.length () > 128 || generation > 0 && projectId.isBlank ())
+        if (panelLayout.length () > 128)
             throw new IllegalArgumentException ("invalid application UI observation");
-        if (generation == 0 && (!projectId.isEmpty () || !panelLayout.isEmpty () || !arranger.equals (ArrangerUiSnapshot.empty ()) || !mixer.equals (MixerUiSnapshot.empty ())))
+        if (projectId.isBlank () && (!projectId.isEmpty () || !panelLayout.isEmpty () || !arranger.equals (ArrangerUiSnapshot.empty ()) || !mixer.equals (MixerUiSnapshot.empty ())))
             throw new IllegalArgumentException ("unavailable application UI cannot contain observed state");
     }
 
-    public boolean available () { return this.generation > 0; }
+    public boolean available () { return !this.projectId.isEmpty (); }
 
     public ApplicationUiContext context ()
     {
-        return new ApplicationUiContext (this.generation, this.projectId, this.panelLayout);
+        return new ApplicationUiContext (this.projectId, this.panelLayout);
     }
 
     public static ApplicationUiSnapshot empty ()
     {
-        return new ApplicationUiSnapshot (0, "", "", ArrangerUiSnapshot.empty (), MixerUiSnapshot.empty ());
+        return new ApplicationUiSnapshot ("", "", ArrangerUiSnapshot.empty (), MixerUiSnapshot.empty ());
     }
 }

@@ -112,7 +112,7 @@ class ControllerRuntimeEnvironmentTest
     private static final RgbColor DIM_RED = new RgbColor (127, 0, 0);
     private static final RgbColor BRIGHT_RED = new RgbColor (255, 0, 0);
     private static final DesiredBridgeSubscriptions CONTROLLER_MAPPING_SUBSCRIPTIONS = new DesiredBridgeSubscriptions (Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.CONTROLLER_MAPPING_FEEDBACK));
-    private static final ControllerMappingContext MAPPING_CONTEXT = new ControllerMappingContext (1, "track-a", 1, "document-a");
+    private static final ControllerMappingContext MAPPING_CONTEXT = new ControllerMappingContext ("track-a", 1, "document-a");
     private static final ControlId FIRST = CoreControls.DRUM_FILL_1;
     private static final ControlId SECOND = CoreControls.DRUM_FILL_2;
     private static final ControlId THIRD = CoreControls.DRUM_FILL_3;
@@ -187,7 +187,7 @@ class ControllerRuntimeEnvironmentTest
         final CoreResult unobservedEffect = parameterResult (
             DesiredBridgeSubscriptions.empty (),
             banks,
-            List.of (new AdjustParameterValueEffect (new ParameterTargetRef (ParameterTargetKind.LIVE, "stale", 1), 1)));
+            List.of (new AdjustParameterValueEffect (new ParameterTargetRef (ParameterTargetKind.LIVE, "stale"), 1)));
 
         assertThrows (IllegalArgumentException.class, () -> environment.prepare (latentBank));
         assertThrows (IllegalArgumentException.class, () -> environment.prepare (missingBridge));
@@ -268,20 +268,20 @@ class ControllerRuntimeEnvironmentTest
     void trackSettingsAndApplicationEffectsRequireTheirOwnAuthoritativeSubscriptions ()
     {
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host (1), new PassthroughControllerBridge (), new RecordingLog (), () -> 0);
-        final var target = new de.mossgrabers.pull.core.api.CurrentTrackTarget (1, "main", 0, "track-a");
+        final var target = new de.mossgrabers.pull.core.api.CurrentTrackTarget ("main", 0, "track-a");
         final List<CoreEffect> effects = List.of (
             new de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect (target, de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect.Action.SELECT),
             new de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect (target, de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true),
             new de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect (target, de.mossgrabers.pull.core.api.TrackMonitorMode.ON),
-            new de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect (1, "track-a"),
-            new de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect (1, "main", de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect.Operation.TRACK_PAGE_NEXT),
+            new de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect ("track-a"),
+            new de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect ("main", de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect.Operation.TRACK_PAGE_NEXT),
             new de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect.Setting.VU_METERS, true),
             new de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect.Setting.MIX_SEND_OFFSET, 4),
             new de.mossgrabers.pull.core.api.effect.SetControllerModeSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerModeSettingEffect.Setting.GLOBAL_MIX_MODE, "VOLUME"),
-            new de.mossgrabers.pull.core.api.effect.SetApplicationLayoutEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext (1, "project", "ARRANGE"), de.mossgrabers.pull.core.api.effect.SetApplicationLayoutEffect.Layout.MIX),
-            new de.mossgrabers.pull.core.api.effect.ToggleApplicationPanelEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext (1, "project", "ARRANGE"), de.mossgrabers.pull.core.api.effect.ToggleApplicationPanelEffect.Panel.DEVICES),
-            new de.mossgrabers.pull.core.api.effect.SetArrangerBooleanEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext (1, "project", "ARRANGE"), de.mossgrabers.pull.core.api.effect.SetArrangerBooleanEffect.Property.TIMELINE_VISIBLE, true),
-            new de.mossgrabers.pull.core.api.effect.SetMixerBooleanEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext (1, "project", "MIX"), de.mossgrabers.pull.core.api.effect.SetMixerBooleanEffect.Property.CROSS_FADE_VISIBLE, true));
+            new de.mossgrabers.pull.core.api.effect.SetApplicationLayoutEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext ("project", "ARRANGE"), de.mossgrabers.pull.core.api.effect.SetApplicationLayoutEffect.Layout.MIX),
+            new de.mossgrabers.pull.core.api.effect.ToggleApplicationPanelEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext ("project", "ARRANGE"), de.mossgrabers.pull.core.api.effect.ToggleApplicationPanelEffect.Panel.DEVICES),
+            new de.mossgrabers.pull.core.api.effect.SetArrangerBooleanEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext ("project", "ARRANGE"), de.mossgrabers.pull.core.api.effect.SetArrangerBooleanEffect.Property.TIMELINE_VISIBLE, true),
+            new de.mossgrabers.pull.core.api.effect.SetMixerBooleanEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext ("project", "MIX"), de.mossgrabers.pull.core.api.effect.SetMixerBooleanEffect.Property.CROSS_FADE_VISIBLE, true));
         for (final CoreEffect effect: effects)
         {
             final IllegalArgumentException failure = assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (), List.of (effect))));
@@ -377,7 +377,7 @@ class ControllerRuntimeEnvironmentTest
     {
         final var e = de.mossgrabers.pull.core.api.ControllerBridgeSnapshot.empty ();
         final var layout = new de.mossgrabers.pull.core.api.ControllerLayoutSnapshot (1, "", "FRAME", false, false, 0, de.mossgrabers.pull.core.api.GridPressureConfiguration.OFF);
-        final var ui = new de.mossgrabers.pull.core.api.ApplicationUiSnapshot (1, "project", "ARRANGE", de.mossgrabers.pull.core.api.ArrangerUiSnapshot.empty (), de.mossgrabers.pull.core.api.MixerUiSnapshot.empty ());
+        final var ui = new de.mossgrabers.pull.core.api.ApplicationUiSnapshot ("project", "ARRANGE", de.mossgrabers.pull.core.api.ArrangerUiSnapshot.empty (), de.mossgrabers.pull.core.api.MixerUiSnapshot.empty ());
         final var bridge = new de.mossgrabers.pull.core.api.ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), layout, e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), ui, requests, e.browser (), e.controllerHardware ());
         return new ControllerSnapshot (sequence, sequence, capabilities, bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), pressed, Set.of ());
     }
@@ -391,7 +391,7 @@ class ControllerRuntimeEnvironmentTest
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host (1), bridge, new RecordingLog (), () -> 0);
         environment.setInputRouteValidator (ignored -> true);
         final ControlId knob = PushControlIds.continuous ("KNOB1");
-        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "original-parameter", 1);
+        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "original-parameter");
         environment.controllerInput (knob, InputKind.TOUCH, InputPhase.BEGIN, 127);
         final var touch = new DesiredParameterTouches (Map.of (knob, target));
         final CoreResult begin = touchResult (touch, new DesiredInputRoutes (Set.of (new InputRoute (knob, InputKind.TOUCH, InputRouteMode.EXCLUSIVE))), new DesiredControllerState (DesiredControllerWorkspace.empty (), DesiredNotePerformance.inactive (), corePage ()));
@@ -416,7 +416,7 @@ class ControllerRuntimeEnvironmentTest
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host (1), bridge, new RecordingLog (), () -> 0);
         environment.setInputRouteValidator (ignored -> true);
         final ControlId knob = PushControlIds.continuous ("KNOB3");
-        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "selected-send", 1);
+        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "selected-send");
         final DesiredInputRoutes routes = new DesiredInputRoutes (Set.of (new InputRoute (knob, InputKind.TOUCH, InputRouteMode.EXCLUSIVE)));
         final CoreResult result = new CoreResult (
             DesiredHardwareOutput.empty (), routes, new DesiredBridgeSubscriptions (Set.of (BridgeSubscription.PARAMETERS)), Map.of (),
@@ -658,7 +658,7 @@ class ControllerRuntimeEnvironmentTest
         final PassthroughControllerBridge bridge = new PassthroughControllerBridge ();
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host (1), bridge, new RecordingLog (), () -> 0);
         final DesiredControllerLayout layout = DesiredControllerLayout.note (ControllerNoteView.DRUM_PAD);
-        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (4, "drums");
+        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack ("drums");
         final DesiredNotePerformance performance = new DesiredNotePerformance (layout, route);
         final DesiredNoteRepeat repeat = new DesiredNoteRepeat (true, true, NoteRepeatMode.UP, 0, 0.25, 0.5, false, false, true, true);
         final CoreResult result = new CoreResult (
@@ -799,7 +799,7 @@ class ControllerRuntimeEnvironmentTest
             DesiredInputRoutes.empty (), DesiredBridgeSubscriptions.empty (), Map.of (FIRST, FIRST_TARGET),
             new DesiredControllerState (workspace, DesiredNotePerformance.inactive (), corePage ()), DesiredNoteRepeat.unowned (), de.mossgrabers.pull.core.api.DesiredControllerActions.empty (), DesiredParameterBanks.empty (),
             DesiredParameterInteraction.empty (), new CoreExecutionRequirements (true),
-            List.of (new PressClipTargetEffect (FIRST, 1, FIRST_TARGET, LAUNCH_POLICY)));
+            List.of (new PressClipTargetEffect (FIRST, FIRST_TARGET, LAUNCH_POLICY)));
 
         environment.setFillPressed (FIRST, true);
         commitAndApply (environment, 9, result);
@@ -942,9 +942,8 @@ class ControllerRuntimeEnvironmentTest
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
 
-        assertThrows (IllegalArgumentException.class, () -> environment.prepare (pressResult (3, FIRST, FIRST_TARGET)));
-        assertThrows (IllegalArgumentException.class, () -> environment.prepare (pressResult (4, FIRST, SECOND_TARGET)));
-        assertThrows (IllegalStateException.class, () -> environment (host (4, FIRST_TARGET)).prepare (pressResult (4, FIRST, FIRST_TARGET)));
+        assertThrows (IllegalArgumentException.class, () -> environment.prepare (pressResult (FIRST, SECOND_TARGET)));
+        assertThrows (IllegalStateException.class, () -> environment (host (4, FIRST_TARGET)).prepare (pressResult (FIRST, FIRST_TARGET)));
         assertEquals (0, host.prepareCount);
         assertEquals (0, host.target (FIRST).pressCount);
     }
@@ -958,7 +957,7 @@ class ControllerRuntimeEnvironmentTest
         host.arm (SECOND, SECOND_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (5, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         assertEquals (1, host.target (FIRST).prepareCount);
         assertEquals (1, host.target (FIRST).pressCount);
         assertEquals (Map.of (FIRST, FIRST_TARGET), environment.snapshot ().clipLaunchSessionTargets ());
@@ -971,7 +970,7 @@ class ControllerRuntimeEnvironmentTest
         commitAndApply (environment, 1, result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 5, SECOND_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
 
         assertEquals (1, host.target (FIRST).releaseCount);
         assertEquals (0, host.target (SECOND).prepareCount);
@@ -1023,19 +1022,19 @@ class ControllerRuntimeEnvironmentTest
         host.arm (THIRD, THIRD_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (5, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         acknowledgeLaunch (host, environment, FIRST);
 
         environment.setFillPressed (SECOND, true);
         commitAndApply (environment, 1, result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET, THIRD, THIRD_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 5, SECOND_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
         environment.setFillPressed (THIRD, true);
         commitAndApply (environment, 1, result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET, THIRD, THIRD_TARGET),
-            List.of (new PressClipTargetEffect (THIRD, 5, THIRD_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (THIRD, THIRD_TARGET, LAUNCH_POLICY))));
 
         assertEquals (1, host.target (FIRST).releaseCount);
         assertEquals (0, host.target (SECOND).prepareCount);
@@ -1062,14 +1061,14 @@ class ControllerRuntimeEnvironmentTest
         host.arm (SECOND, SECOND_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (5, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         acknowledgeLaunch (host, environment, FIRST);
 
         environment.setFillPressed (SECOND, true);
         commitAndApply (environment, 1, result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 5, SECOND_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
         environment.setFillPressed (SECOND, false);
         commitAndApply (environment, 1, releaseResult (SECOND, Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET)));
 
@@ -1092,13 +1091,13 @@ class ControllerRuntimeEnvironmentTest
         host.arm (SECOND, SECOND_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (5, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
 
         environment.setFillPressed (SECOND, true);
         commitAndApply (environment, 1, result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 5, SECOND_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
         assertEquals (0, host.target (FIRST).releaseCount);
 
         // Bitwig has not published FIRST's launch yet. Its initial false read-back must neither
@@ -1131,7 +1130,7 @@ class ControllerRuntimeEnvironmentTest
         final RecordingLog log = new RecordingLog ();
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host, log, () -> 0);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (1, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         acknowledgeLaunch (host, environment, FIRST);
 
         host.target (FIRST).failRelease = true;
@@ -1139,7 +1138,7 @@ class ControllerRuntimeEnvironmentTest
         commitAndApply (environment, 1, result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 1, SECOND_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
         assertEquals (1, host.target (FIRST).releaseAttempts);
         assertEquals (0, host.target (FIRST).releaseCount);
         assertEquals (0, host.target (SECOND).prepareCount);
@@ -1164,7 +1163,7 @@ class ControllerRuntimeEnvironmentTest
 
 
     @Test
-    void catalogGenerationFenceDiscardsADeferredReplacementWithoutRetargetingIt ()
+    void aCatalogThatRebindsThePadDiscardsADeferredReplacementWithoutRetargetingIt ()
     {
         final FakeClipHost host = host (1, FIRST_TARGET, SECOND_TARGET);
         host.arm (FIRST, FIRST_TARGET);
@@ -1172,15 +1171,15 @@ class ControllerRuntimeEnvironmentTest
         final RecordingLog log = new RecordingLog ();
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host, log, () -> 0);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (1, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         acknowledgeLaunch (host, environment, FIRST);
 
         environment.setFillPressed (SECOND, true);
         commitAndApply (environment, 1, result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 1, SECOND_TARGET, LAUNCH_POLICY))));
-        host.queueState (catalog (2, FIRST_TARGET, SECOND_TARGET), Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
+        host.queueState (catalog (2, FIRST_TARGET, THIRD_TARGET), Map.of (FIRST, FIRST_TARGET, SECOND, THIRD_TARGET));
         environment.refresh ();
 
         acknowledgeReturn (host, environment, FIRST);
@@ -1206,12 +1205,12 @@ class ControllerRuntimeEnvironmentTest
             final RecordingLog log = new RecordingLog ();
             final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host, log, () -> 0);
             environment.setFillPressed (FIRST, true);
-            commitAndApply (environment, 1, pressResult (5, FIRST, FIRST_TARGET));
+            commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
             if (launchAcknowledged)
                 acknowledgeLaunch (host, environment, FIRST);
             environment.setFillPressed (SECOND, true);
             commitAndApply (environment, 1, result (Map.of (), Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-                List.of (new PressClipTargetEffect (SECOND, 5, SECOND_TARGET, LAUNCH_POLICY))));
+                List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
             final int releasesBeforeLoss = host.target (FIRST).releaseCount;
             final String observedPlayback = host.playing ();
 
@@ -1238,12 +1237,12 @@ class ControllerRuntimeEnvironmentTest
         host.arm (SECOND, SECOND_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (5, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         acknowledgeLaunch (host, environment, FIRST);
         host.target (FIRST).addressable = false;
         environment.setFillPressed (SECOND, true);
         assertDoesNotThrow (() -> commitAndApply (environment, 1, result (Map.of (), Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 5, SECOND_TARGET, LAUNCH_POLICY)))));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY)))));
         assertDoesNotThrow (environment::refresh);
         assertEquals (0, host.target (FIRST).releaseCount);
         assertEquals (1, host.target (FIRST).retireCount);
@@ -1255,7 +1254,7 @@ class ControllerRuntimeEnvironmentTest
         beforePress.target (FIRST).addressable = false;
         final ControllerRuntimeEnvironment beforePressEnvironment = environment (beforePress);
         beforePressEnvironment.setFillPressed (FIRST, true);
-        assertDoesNotThrow (() -> commitAndApply (beforePressEnvironment, 1, pressResult (5, FIRST, FIRST_TARGET)));
+        assertDoesNotThrow (() -> commitAndApply (beforePressEnvironment, 1, pressResult (FIRST, FIRST_TARGET)));
         assertDoesNotThrow (beforePressEnvironment::refresh);
         assertEquals (0, beforePress.target (FIRST).pressCount);
         assertEquals (0, beforePress.target (FIRST).releaseCount);
@@ -1271,7 +1270,7 @@ class ControllerRuntimeEnvironmentTest
         host.arm (FIRST, FIRST_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (5, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         assertEquals (Optional.empty (), environment.snapshot ().activeClipLaunchOwner ());
         environment.acknowledgeSnapshotChange (environment.snapshotRevision ());
         assertFalse (environment.refresh ());
@@ -1295,7 +1294,7 @@ class ControllerRuntimeEnvironmentTest
         commitAndApply (environment, 1, result (
             Map.of (FIRST, DIM_RED),
             Map.of (FIRST, FIRST_TARGET),
-            List.of (new PressClipTargetEffect (FIRST, 5, FIRST_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (FIRST, FIRST_TARGET, LAUNCH_POLICY))));
 
         assertEquals (DIM_RED, environment.fillLightColor (FIRST));
         assertEquals (Optional.empty (), environment.snapshot ().activeClipLaunchOwner ());
@@ -1327,7 +1326,7 @@ class ControllerRuntimeEnvironmentTest
         host.arm (FIRST, FIRST_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        final PreparedCoreResult prepared = environment.prepare (pressResult (1, FIRST, FIRST_TARGET));
+        final PreparedCoreResult prepared = environment.prepare (pressResult (FIRST, FIRST_TARGET));
         environment.commit (8, prepared);
 
         host.queueState (catalog (2, SECOND_TARGET), Map.of ());
@@ -1354,12 +1353,12 @@ class ControllerRuntimeEnvironmentTest
         assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (unknown, FIRST_TARGET), List.of ())));
         assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (FIRST, new ClipTargetId (99)), List.of ())));
         assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (FIRST, FIRST_TARGET, SECOND, FIRST_TARGET), List.of ())));
-        assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (), List.of (new PressClipTargetEffect (FIRST, 1, FIRST_TARGET, LAUNCH_POLICY)))));
-        assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (FIRST, SECOND_TARGET), List.of (new PressClipTargetEffect (FIRST, 1, FIRST_TARGET, LAUNCH_POLICY)))));
+        assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (), List.of (new PressClipTargetEffect (FIRST, FIRST_TARGET, LAUNCH_POLICY)))));
+        assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (Map.of (), Map.of (FIRST, SECOND_TARGET), List.of (new PressClipTargetEffect (FIRST, FIRST_TARGET, LAUNCH_POLICY)))));
         assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (
             Map.of (),
             Map.of (FIRST, FIRST_TARGET),
-            List.of (new PressClipTargetEffect (FIRST, 1, FIRST_TARGET, LAUNCH_POLICY), new ReleaseClipTargetsEffect (FIRST)))));
+            List.of (new PressClipTargetEffect (FIRST, FIRST_TARGET, LAUNCH_POLICY), new ReleaseClipTargetsEffect (FIRST)))));
         assertEquals (0, host.prepareCount);
     }
 
@@ -1372,13 +1371,13 @@ class ControllerRuntimeEnvironmentTest
         host.arm (SECOND, SECOND_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (1, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         environment.setFillPressed (SECOND, true);
 
         assertThrows (IllegalArgumentException.class, () -> environment.prepare (result (
             Map.of (),
             Map.of (SECOND, FIRST_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 1, FIRST_TARGET, LAUNCH_POLICY)))));
+            List.of (new PressClipTargetEffect (SECOND, FIRST_TARGET, LAUNCH_POLICY)))));
         assertEquals (0, host.target (SECOND).prepareCount);
         assertEquals (0, host.target (SECOND).pressCount);
         assertEquals (Map.of (FIRST, FIRST_TARGET), environment.snapshot ().clipLaunchSessionTargets ());
@@ -1395,7 +1394,7 @@ class ControllerRuntimeEnvironmentTest
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host, log, () -> 0);
         environment.setFillPressed (FIRST, true);
 
-        commitAndApply (environment, 1, pressResult (1, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         assertEquals (1, host.target (FIRST).pressCount);
         assertEquals (0, host.target (FIRST).releaseCount);
         assertEquals (Map.of (FIRST, FIRST_TARGET), environment.snapshot ().clipLaunchSessionTargets ());
@@ -1425,13 +1424,13 @@ class ControllerRuntimeEnvironmentTest
         host.arm (SECOND, SECOND_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 4, pressResult (1, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 4, pressResult (FIRST, FIRST_TARGET));
         acknowledgeLaunch (host, environment, FIRST);
         environment.setFillPressed (SECOND, true);
         commitAndApply (environment, 4, result (
             Map.of (FIRST, BRIGHT_RED, SECOND, BRIGHT_RED),
             Map.of (FIRST, FIRST_TARGET, SECOND, SECOND_TARGET),
-            List.of (new PressClipTargetEffect (SECOND, 1, SECOND_TARGET, LAUNCH_POLICY))));
+            List.of (new PressClipTargetEffect (SECOND, SECOND_TARGET, LAUNCH_POLICY))));
 
         environment.invalidate (5);
 
@@ -1459,7 +1458,7 @@ class ControllerRuntimeEnvironmentTest
         host.arm (FIRST, FIRST_TARGET);
         final ControllerRuntimeEnvironment environment = environment (host);
         environment.setFillPressed (FIRST, true);
-        commitAndApply (environment, 1, pressResult (1, FIRST, FIRST_TARGET));
+        commitAndApply (environment, 1, pressResult (FIRST, FIRST_TARGET));
         assertEquals (0, host.target (FIRST).releaseCount);
 
         environment.invalidate (2);
@@ -1621,9 +1620,9 @@ class ControllerRuntimeEnvironmentTest
     }
 
 
-    private static CoreResult pressResult (final long catalogGeneration, final ControlId owner, final ClipTargetId target)
+    private static CoreResult pressResult (final ControlId owner, final ClipTargetId target)
     {
-        return result (Map.of (), Map.of (owner, target), List.of (new PressClipTargetEffect (owner, catalogGeneration, target, LAUNCH_POLICY)));
+        return result (Map.of (), Map.of (owner, target), List.of (new PressClipTargetEffect (owner, target, LAUNCH_POLICY)));
     }
 
 
@@ -1960,7 +1959,6 @@ class ControllerRuntimeEnvironmentTest
         private Map<ControlId, ClipTargetId> queuedArmed;
         private Map<ControlId, ClipTargetId> desiredBindings = Map.of ();
         private String playing = "root";
-        private long desiredGeneration;
         private int bindingUpdateCount;
         private int prepareCount;
 
@@ -1997,9 +1995,8 @@ class ControllerRuntimeEnvironmentTest
 
 
         @Override
-        public void setDesiredBindings (final long catalogGeneration, final Map<ControlId, ClipTargetId> bindings)
+        public void setDesiredBindings (final Map<ControlId, ClipTargetId> bindings)
         {
-            this.desiredGeneration = catalogGeneration;
             this.desiredBindings = Map.copyOf (bindings);
             this.bindingUpdateCount++;
         }
@@ -2013,11 +2010,9 @@ class ControllerRuntimeEnvironmentTest
 
 
         @Override
-        public LaunchTarget prepare (final ControlId owner, final long catalogGeneration, final ClipTargetId targetId)
+        public LaunchTarget prepare (final ControlId owner, final ClipTargetId targetId)
         {
             assertEquals ("root", this.playing, "A replacement target must not be resolved before the previous fill returned to base");
-            if (catalogGeneration != this.catalog.generation ())
-                throw new IllegalArgumentException ("stale generation");
             if (!targetId.equals (this.armed.get (owner)))
                 throw new IllegalArgumentException ("target is not armed");
             final FakeTarget target = this.targets.get (owner);

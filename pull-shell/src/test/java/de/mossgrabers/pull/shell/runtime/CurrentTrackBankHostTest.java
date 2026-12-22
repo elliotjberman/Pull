@@ -53,7 +53,6 @@ class CurrentTrackBankHostTest
     {
         final Fixture f = new Fixture ();
         f.host.refresh ();
-        final long generation = f.host.snapshot ().generation ();
         f.host.apply (f.host.prepare (new SetCurrentTrackBooleanEffect (f.target (), SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true)));
         assertEquals (List.of ("main-0:arm:true"), f.calls);
         f.host.refresh ();
@@ -61,7 +60,6 @@ class CurrentTrackBankHostTest
         f.advanceHost ();
         f.host.refresh ();
         assertTrue (f.host.snapshot ().tracks ().getFirst ().track ().recordArmed ());
-        assertEquals (generation, f.host.snapshot ().generation ());
     }
 
     @Test
@@ -131,7 +129,11 @@ class CurrentTrackBankHostTest
             f.host.apply (prepared);
             assertTrue (f.calls.isEmpty (), "stale case " + change);
             f.host.refresh ();
-            assertThrows (IllegalArgumentException.class, () -> f.host.prepare (prepared.effect ()));
+            // Another bank or another track in the slot is refused; the same track in the same slot is the same target.
+            if (change == 0 || change == 2)
+                assertThrows (IllegalArgumentException.class, () -> f.host.prepare (prepared.effect ()));
+            else
+                assertEquals (prepared.effect (), f.host.prepare (prepared.effect ()).effect ());
         }
     }
 
@@ -192,7 +194,7 @@ class CurrentTrackBankHostTest
         f.cursorParent = true;
         f.host.refresh ();
         final var bank = f.host.snapshot ();
-        f.host.apply (f.host.prepare (new NavigateTrackParentEffect (bank.parentGeneration (), bank.cursorChannelId ())));
+        f.host.apply (f.host.prepare (new NavigateTrackParentEffect (bank.cursorChannelId ())));
         assertEquals (List.of ("main:parent"), f.calls);
     }
 
@@ -207,7 +209,7 @@ class CurrentTrackBankHostTest
         f.cursorParent = true;
             f.host.refresh ();
             final var bank = f.host.snapshot ();
-            final var action = f.host.prepare (new NavigateTrackParentEffect (bank.parentGeneration (), bank.cursorChannelId ()));
+            final var action = f.host.prepare (new NavigateTrackParentEffect (bank.cursorChannelId ()));
             if (change == 0) f.cursorId = "other";
             else if (change == 1) f.pinned = true;
             else f.main.offset++;
@@ -226,7 +228,7 @@ class CurrentTrackBankHostTest
         f.host.refresh ();
         final var bank = f.host.snapshot ();
         assertTrue (bank.parentAvailable ());
-        final var action = f.host.prepare (new NavigateTrackParentEffect (bank.parentGeneration (), bank.cursorChannelId ()));
+        final var action = f.host.prepare (new NavigateTrackParentEffect (bank.cursorChannelId ()));
         f.cursorParent = false;
         f.host.apply (action);
         assertTrue (f.calls.isEmpty ());
@@ -254,21 +256,21 @@ class CurrentTrackBankHostTest
             f.host.refresh ();
             assertEquals (before, f.host.snapshot (), "submission cannot acknowledge navigation");
             f.advanceHost ();
-            f.host.refresh ();
-            assertNotEquals (before.navigationGeneration (), f.host.snapshot ().navigationGeneration ());
+            f.host.apply (prepared);
+            assertEquals (1, f.calls.size (), "a prepared move is retired once the host has moved");
         }
     }
 
     @Test
-    void sceneScrollChangesNavigationFenceWithoutInvalidatingTrackTargetIdentity ()
+    void sceneScrollKeepsAPreparedTrackTarget ()
     {
         final Fixture f = new Fixture ();
         f.host.refresh ();
-        final var before = f.host.snapshot ();
+        final var select = f.host.prepare (new CurrentTrackActionEffect (f.target (), CurrentTrackActionEffect.Action.SELECT));
         f.main.sceneOffset++;
         f.host.refresh ();
-        assertEquals (before.generation (), f.host.snapshot ().generation ());
-        assertNotEquals (before.navigationGeneration (), f.host.snapshot ().navigationGeneration ());
+        f.host.apply (select);
+        assertEquals (List.of ("main-0:select"), f.calls);
         assertEquals (1, f.host.snapshot ().sceneOffset ());
     }
 
@@ -371,12 +373,12 @@ class CurrentTrackBankHostTest
         CurrentTrackTarget target ()
         {
             final var bank = this.host.snapshot ();
-            return new CurrentTrackTarget (bank.generation (), bank.bankId (), 0, bank.tracks ().getFirst ().track ().channelId ());
+            return new CurrentTrackTarget (bank.bankId (), 0, bank.tracks ().getFirst ().track ().channelId ());
         }
         CurrentTrackNavigationEffect navigation (final CurrentTrackNavigationEffect.Operation operation)
         {
             final var bank = this.host.snapshot ();
-            return new CurrentTrackNavigationEffect (bank.navigationGeneration (), bank.bankId (), operation);
+            return new CurrentTrackNavigationEffect (bank.bankId (), operation);
         }
         void advanceHost () { List.copyOf (this.pending).forEach (Runnable::run); this.pending.clear (); }
     }

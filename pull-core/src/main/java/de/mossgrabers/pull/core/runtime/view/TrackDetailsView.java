@@ -51,7 +51,7 @@ final class TrackDetailsView implements ControllerView
 
     static InputTarget target (final ControlId control, final SelectedTrackSnapshot track)
     {
-        return track.exists () ? new InputTarget.Context (control, "selected-track", track.channelId (), track.generation ()) : null;
+        return track.exists () ? new InputTarget.Context (control, "selected-track", track.channelId ()) : null;
     }
 
     @Override
@@ -66,9 +66,9 @@ final class TrackDetailsView implements ControllerView
                     return this.toggles.update (PROPERTIES, Optional.of (SWITCHES.get (index)), snapshot);
 
             if (button (5).equals (input.controlId ()))
-                return List.of (new SetSelectedTrackMonitorEffect (track.generation (), track.channelId (), track.monitoring () ? TrackMonitorMode.OFF : TrackMonitorMode.ON));
+                return List.of (new SetSelectedTrackMonitorEffect (track.channelId (), track.monitoring () ? TrackMonitorMode.OFF : TrackMonitorMode.ON));
             if (button (6).equals (input.controlId ()))
-                return List.of (new SetSelectedTrackMonitorEffect (track.generation (), track.channelId (),
+                return List.of (new SetSelectedTrackMonitorEffect (track.channelId (),
                     track.monitorMode () == TrackMonitorMode.AUTO ? TrackMonitorMode.OFF : TrackMonitorMode.AUTO));
             if (button (8).equals (input.controlId ()) && !snapshot.bridge ().controllerSettings ().trackPalette ().isEmpty ())
                 this.colorTarget = this.colorTarget == null ? track : null;
@@ -78,7 +78,7 @@ final class TrackDetailsView implements ControllerView
 
     boolean pickingColor (final SelectedTrackSnapshot track)
     {
-        if (this.colorTarget != null && (!track.exists () || track.generation () != this.colorTarget.generation () || !track.channelId ().equals (this.colorTarget.channelId ())))
+        if (this.colorTarget != null && (!track.exists () || !track.channelId ().equals (this.colorTarget.channelId ())))
             this.colorTarget = null;
         return this.colorTarget != null;
     }

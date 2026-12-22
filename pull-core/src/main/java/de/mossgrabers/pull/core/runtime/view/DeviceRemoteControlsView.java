@@ -61,7 +61,7 @@ public final class DeviceRemoteControlsView implements ControllerView
         // An empty/pending slot still owns Delete consumption and automation release. It never
         // acquires a parameter, and a later ready target cancels this physical tail.
         return kind == InputKind.TOUCH && observedPage (snapshot) != null ?
-            new InputTarget.Context (control, "device-parameter-touch", snapshot.bridge ().automation ().projectIdentity (), 0) : null;
+            new InputTarget.Context (control, "device-parameter-touch", snapshot.bridge ().automation ().projectIdentity ()) : null;
     }
 
     @Override

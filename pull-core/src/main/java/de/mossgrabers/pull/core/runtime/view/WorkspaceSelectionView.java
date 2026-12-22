@@ -107,7 +107,7 @@ public final class WorkspaceSelectionView implements ControllerView
         if (!NOTE_BUTTON.equals (control)) return ControllerView.super.inputTarget (control, kind, snapshot);
         final var selected = snapshot.bridge ().selectedTrack ();
         final var note = snapshot.bridge ().noteView ();
-        return new InputTarget.Note (control, selected.generation (), selected.channelId (), note.targetGeneration (),
+        return new InputTarget.Note (control, selected.channelId (),
             note.targetChannelId (), note.trackPosition (), note.drumControllerApplicable ());
     }
 
@@ -148,7 +148,7 @@ public final class WorkspaceSelectionView implements ControllerView
             final ControllerNoteView requestedView = requestDrum ? ControllerNoteView.DRUM_PAD : ControllerNoteView.NONE;
             switched = this.selection.active () != target || !ControllerNoteView.fromStableId (snapshot.bridge ().layout ().viewId ()).isPresent () || requestedView.isPresent () && !requestedView.name ().equals (snapshot.bridge ().layout ().viewId ());
             if (requestDrum)
-                effects = List.of (new SetNoteViewPreferenceEffect (noteView.targetGeneration (), noteView.targetChannelId (), noteView.trackPosition (), requestedView));
+                effects = List.of (new SetNoteViewPreferenceEffect (noteView.targetChannelId (), noteView.trackPosition (), requestedView));
             else
                 effects = List.of ();
         }
@@ -176,12 +176,11 @@ public final class WorkspaceSelectionView implements ControllerView
         {
             final NoteViewSnapshot note = snapshot.bridge ().noteView ();
             final var selected = snapshot.bridge ().selectedTrack ();
-            final String target = note.targetGeneration () + ":" + note.targetChannelId ();
             if (!note.drumSearchLimited ()) this.warnedDrumSearchTarget = "";
-            else if (selected.exists () && PadsTrack.of (snapshot).canHoldNotes () && selected.generation () == note.targetGeneration () &&
-                selected.channelId ().equals (note.targetChannelId ()) && !target.equals (this.warnedDrumSearchTarget))
+            else if (selected.exists () && PadsTrack.of (snapshot).canHoldNotes () && selected.channelId ().equals (note.targetChannelId ()) &&
+                !note.targetChannelId ().equals (this.warnedDrumSearchTarget))
             {
-                this.warnedDrumSearchTarget = target;
+                this.warnedDrumSearchTarget = note.targetChannelId ();
                 return List.of (new ShowHostNotificationEffect ("Drum discovery coverage limit reached; some machines may be missing."));
             }
             return List.of ();

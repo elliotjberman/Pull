@@ -152,7 +152,7 @@ class ControllerMappingStorageHostTest
 
     private static ControllerMappingContext context (final ControllerMappingStorageSnapshot snapshot)
     {
-        return new ControllerMappingContext (1, "selected-track", snapshot.revision (), snapshot.documentId ());
+        return new ControllerMappingContext ("selected-track", snapshot.revision (), snapshot.documentId ());
     }
 
 

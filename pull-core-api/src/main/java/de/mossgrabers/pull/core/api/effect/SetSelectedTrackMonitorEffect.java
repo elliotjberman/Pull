@@ -10,28 +10,19 @@ import java.util.Objects;
 /**
  * Request an absolute monitoring mode on the selected target observed in a snapshot.
  *
- * @param targetGeneration Required selected-track generation
  * @param channelId Required stable channel identity
  * @param mode Desired monitoring mode
  */
-public record SetSelectedTrackMonitorEffect (long targetGeneration, String channelId, TrackMonitorMode mode) implements CoreEffect
+public record SetSelectedTrackMonitorEffect (String channelId, TrackMonitorMode mode) implements CoreEffect
 {
     /**
      * Validate the effect.
      */
     public SetSelectedTrackMonitorEffect
     {
-        requireTarget (targetGeneration, channelId);
-        mode = Objects.requireNonNull (mode, "mode");
-    }
-
-
-    private static void requireTarget (final long generation, final String id)
-    {
-        if (generation < 0)
-            throw new IllegalArgumentException ("targetGeneration must not be negative");
-        Objects.requireNonNull (id, "channelId");
-        if (id.isBlank ())
+        channelId = Objects.requireNonNull (channelId, "channelId");
+        if (channelId.isBlank ())
             throw new IllegalArgumentException ("channelId must not be blank");
+        mode = Objects.requireNonNull (mode, "mode");
     }
 }

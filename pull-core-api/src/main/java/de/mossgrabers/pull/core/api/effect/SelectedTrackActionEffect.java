@@ -8,19 +8,16 @@ import java.util.Objects;
 /**
  * Request a one-shot action on the selected target observed in a snapshot.
  *
- * @param targetGeneration Required selected-track generation
  * @param channelId Required stable channel identity
  * @param action Action to invoke
  */
-public record SelectedTrackActionEffect (long targetGeneration, String channelId, SelectedTrackAction action) implements CoreEffect
+public record SelectedTrackActionEffect (String channelId, SelectedTrackAction action) implements CoreEffect
 {
     /**
      * Validate the effect.
      */
     public SelectedTrackActionEffect
     {
-        if (targetGeneration < 0)
-            throw new IllegalArgumentException ("targetGeneration must not be negative");
         channelId = Objects.requireNonNull (channelId, "channelId");
         if (channelId.isBlank ())
             throw new IllegalArgumentException ("channelId must not be blank");

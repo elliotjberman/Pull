@@ -134,13 +134,11 @@ class ApplicationUiHostTest
         f.host.apply (prepared);
         assertTrue (f.writes.isEmpty ());
         assertThrows (IllegalArgumentException.class, () -> f.host.prepare (effect));
-        assertTrue (f.host.refresh (true).generation () > first.generation (), "resubscribing cannot revive an old request context");
-        f.host.apply (prepared);
-        assertTrue (f.writes.isEmpty ());
         f.panelLayout = "CUSTOM";
         final var changed = f.host.refresh (true);
         assertEquals ("CUSTOM", changed.panelLayout (), "unrecognized native layouts remain authoritative raw values");
-        assertTrue (changed.generation () > first.generation ());
+        f.host.apply (prepared);
+        assertTrue (f.writes.isEmpty ());
         assertThrows (IllegalArgumentException.class, () -> f.host.prepare (effect));
         f.projectId = "";
         assertEquals (ApplicationUiSnapshot.empty (), f.host.refresh (true));

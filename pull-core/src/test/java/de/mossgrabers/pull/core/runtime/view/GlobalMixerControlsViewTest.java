@@ -161,9 +161,9 @@ class GlobalMixerControlsViewTest
     {
         final Fixture fixture = new Fixture (GlobalMixerControlsView.Role.PAN);
         fixture.touch (1, true);
-        fixture.selectedGeneration = 20;
+        fixture.selectedId = "another-private-track";
         assertEquals (Map.of (knob (1), fixture.target (1)), fixture.workspace.activate (fixture.snapshot ()).desiredParameterTouches ().targets ());
-        fixture.targetGeneration++;
+        fixture.binding++;
         assertTrue (fixture.workspace.activate (fixture.snapshot ()).desiredParameterTouches ().targets ().isEmpty ());
         assertTrue (fixture.touch (1, true).desiredParameterTouches ().targets ().isEmpty (), "a duplicate BEGIN cannot retouch a rebound owner");
     }
@@ -236,8 +236,8 @@ class GlobalMixerControlsViewTest
         private boolean classified = true;
         private int sendCount = 8;
         private int sendOffset;
-        private long targetGeneration = 1;
-        private long selectedGeneration = 1;
+        private long binding = 1;
+        private String selectedId = "other-private-track";
         private long revision;
         private Set<ControlId> pressed = Set.of ();
         private Set<ControlId> touched = Set.of ();
@@ -253,7 +253,7 @@ class GlobalMixerControlsViewTest
             this.workspace.start (this.snapshot ());
         }
         private ParameterSlot slot (final int index) { return this.role == GlobalMixerControlsView.Role.SEND ? ParameterSlot.trackSend (0, index) : this.role == GlobalMixerControlsView.Role.VOLUME ? ParameterSlot.trackVolume (index) : ParameterSlot.trackPan (index); }
-        private ParameterTargetRef target (final int index) { return new ParameterTargetRef (ParameterTargetKind.LIVE, this.role + "-" + index, this.targetGeneration); }
+        private ParameterTargetRef target (final int index) { return new ParameterTargetRef (ParameterTargetKind.LIVE, this.role + "-" + this.binding + "-" + index); }
         private CoreResult turn (final int index, final int amount) { return this.workspace.handle (new ControllerInputEvent (1, 1, knob (index), InputKind.RELATIVE, InputPhase.UPDATE, amount), this.snapshot ()); }
         private CoreResult touch (final int index, final boolean begin)
         {
@@ -279,10 +279,10 @@ class GlobalMixerControlsViewTest
             }
             final List<CursorSendBankSnapshot.Send> sends = new ArrayList<> ();
             for (int index = 0; index < 8; index++) sends.add (new CursorSendBankSnapshot.Send (index < this.sendCount, index < this.sendCount ? "Send " + (index + 1) : ""));
-            final ControllerSettingsSnapshot settings = this.settingsAvailable ? new ControllerSettingsSnapshot (true, this.vu, "VOLUME", this.sendOffset, new CursorSendBankSnapshot (1, "pinned-cursor", 0, sends)) : ControllerSettingsSnapshot.empty ();
+            final ControllerSettingsSnapshot settings = this.settingsAvailable ? new ControllerSettingsSnapshot (true, this.vu, "VOLUME", this.sendOffset, new CursorSendBankSnapshot ("pinned-cursor", 0, sends)) : ControllerSettingsSnapshot.empty ();
             final var empty = ControllerBridgeSnapshot.empty ();
-            final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (this.selectedGeneration, "other-private-track", "Other", 0, "Audio", true, false, false, true, false, false, true, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, COLOR);
-            final var bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (parameters, Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), empty.master (), empty.project (), new AutomationSnapshot ("project", this.writing, true), this.configuration, new CurrentTrackBankSnapshot (1, "effect-bank", 8, tracks, "pinned-cursor", true, 1, true), empty.transportSettings (), settings);
+            final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (this.selectedId, "Other", 0, "Audio", true, false, false, true, false, false, true, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, COLOR);
+            final var bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (parameters, Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), empty.master (), empty.project (), new AutomationSnapshot ("project", this.writing, true), this.configuration, new CurrentTrackBankSnapshot ("effect-bank", 8, tracks, "pinned-cursor", true, true), empty.transportSettings (), settings);
             return new ControllerSnapshot (++this.revision, this.revision, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);
         }
     }

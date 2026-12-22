@@ -84,9 +84,9 @@ class NavigationViewTest
         final var snapshot = fixture.snapshot (true);
         final var action = fixture.workspace.resolveAction (new ControllerInputEvent (1, 1, button ("LEFT"), InputKind.BUTTON, InputPhase.BEGIN, 127), snapshot);
         assertEquals (Set.of (ControllerStateScope.ACTIVE_PARAMETERS), action.intent ().invalidates ());
-        fixture.navigationGeneration = 22;
+        fixture.bankId = "bank-b";
         final var effects = fixture.workspace.dispatchAction (action, fixture.snapshot (false));
-        assertEquals (List.of (new CurrentTrackNavigationEffect (11, "bank-a", Operation.TRACK_PAGE_PREVIOUS)), effects);
+        assertEquals (List.of (new CurrentTrackNavigationEffect ("bank-a", Operation.TRACK_PAGE_PREVIOUS)), effects);
     }
 
     @Test
@@ -109,7 +109,7 @@ class NavigationViewTest
     {
         private final RoutedWorkspace workspace;
         private long sequence;
-        private long navigationGeneration = 11;
+        private String bankId = "bank-a";
         private boolean available = true;
         private BankNavigationSnapshot trackNavigation = BankNavigationSnapshot.empty ();
         private BankNavigationSnapshot sceneNavigation = BankNavigationSnapshot.empty ();
@@ -132,7 +132,7 @@ class NavigationViewTest
         }
         private ControllerSnapshot snapshot (final boolean shift)
         {
-            final var bank = this.available ? new CurrentTrackBankSnapshot (1, "bank-a", 0, Collections.nCopies (8, CurrentTrackSnapshot.empty ()), "cursor-a", true, 1, false, this.trackNavigation, this.sceneNavigation, 0, this.navigationGeneration) : CurrentTrackBankSnapshot.empty ();
+            final var bank = this.available ? new CurrentTrackBankSnapshot (this.bankId, 0, Collections.nCopies (8, CurrentTrackSnapshot.empty ()), "cursor-a", true, false, this.trackNavigation, this.sceneNavigation, 0) : CurrentTrackBankSnapshot.empty ();
             final var empty = ControllerBridgeSnapshot.empty ();
             final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), empty.sessionBank (), empty.layout (), empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
             return new ControllerSnapshot (this.sequence, this.sequence, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), shift ? Set.of (PushControlIds.button ("SHIFT")) : Set.of (), Set.of ());

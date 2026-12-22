@@ -38,22 +38,22 @@ class TrackMappingRegistryTest
     void allocationWaitsForHostStorageReadbackAndDoesNotResubmitAnUnchangedRequest ()
     {
         final DrumControlPadView view = new DrumControlPadView ();
-        final ControllerSnapshot initial = snapshot (FIRST, 7, "Original", 0, 1, "", feedback (0, 0.8));
+        final ControllerSnapshot initial = snapshot (FIRST, "Original", 0, 1, "", feedback (0, 0.8));
         view.start (initial);
         final SetControllerMappingStorageEffect submitted = assertInstanceOf (SetControllerMappingStorageEffect.class, view.handle (new SnapshotChangedEvent (1, 1), initial).getFirst ());
 
-        assertEquals (new ControllerMappingContext (7, FIRST, 1, DOCUMENT), submitted.context ());
+        assertEquals (new ControllerMappingContext (FIRST, 1, DOCUMENT), submitted.context ());
         assertEquals ("", submitted.expectedValue ());
         assertEquals (List.of (FIRST), TrackMappingRegistry.parse (DOCUMENT, submitted.value ()).orElseThrow ().trackIds ());
         assertTrue (view.handle (new ControllerTickEvent (2, 2), initial).isEmpty ());
         assertTrue (view.render (initial).controllerMappings ().bindings ().isEmpty (), "submitted storage cannot activate a mapping");
         assertEquals (OFF, view.render (initial).lights ().get (CoreControls.DRUM_CONTROL_PADS.getFirst ()));
 
-        final ControllerSnapshot acknowledged = snapshot (FIRST, 7, "Original", 0, 2, submitted.value (), feedback (0, 0.8));
+        final ControllerSnapshot acknowledged = snapshot (FIRST, "Original", 0, 2, submitted.value (), feedback (0, 0.8));
         assertTrue (view.handle (new SnapshotChangedEvent (3, 3), acknowledged).isEmpty ());
         final ControllerMappingBinding binding = firstBinding (view, acknowledged);
         assertEquals (CoreControllerMappings.trackBank (0).getFirst (), binding.mappingId ());
-        assertEquals (new ControllerMappingContext (7, FIRST, 2, DOCUMENT), binding.context ());
+        assertEquals (new ControllerMappingContext (FIRST, 2, DOCUMENT), binding.context ());
         assertEquals (ControllerMappingValue.MINIMUM, binding.value ());
         assertEquals (RED, view.render (acknowledged).lights ().get (binding.physicalControl ()));
     }
@@ -66,8 +66,8 @@ class TrackMappingRegistryTest
         final Map<ControllerMappingId, ControllerMappingTarget> feedback = new LinkedHashMap<> (feedback (0, 0.8));
         feedback.putAll (feedback (1, 0.2));
         final DrumControlPadView view = new DrumControlPadView ();
-        final ControllerSnapshot first = snapshot (FIRST, 3, "Drums A", 0, 4, persisted, feedback);
-        final ControllerSnapshot second = snapshot (SECOND, 4, "Drums B", 1, 4, persisted, feedback);
+        final ControllerSnapshot first = snapshot (FIRST, "Drums A", 0, 4, persisted, feedback);
+        final ControllerSnapshot second = snapshot (SECOND, "Drums B", 1, 4, persisted, feedback);
         assertEquals (ControllerMappingValue.MINIMUM, firstBinding (view, first).value ());
         assertEquals (CoreControllerMappings.trackBank (0).getFirst (), firstBinding (view, first).mappingId ());
         assertEquals (RED, view.render (first).lights ().get (CoreControls.DRUM_CONTROL_PADS.getFirst ()));
@@ -75,9 +75,8 @@ class TrackMappingRegistryTest
         assertEquals (CoreControllerMappings.trackBank (1).getFirst (), firstBinding (view, second).mappingId ());
         assertEquals (OFF, view.render (second).lights ().get (CoreControls.DRUM_CONTROL_PADS.getFirst ()));
 
-        final ControllerSnapshot renamed = snapshot (FIRST, 5, "Renamed", 12, 4, persisted, feedback);
+        final ControllerSnapshot renamed = snapshot (FIRST, "Renamed", 12, 4, persisted, feedback);
         assertEquals (firstBinding (view, first).mappingId (), firstBinding (view, renamed).mappingId ());
-        assertEquals (5, firstBinding (view, renamed).context ().targetGeneration ());
         final DrumControlPadView replacement = new DrumControlPadView ();
         replacement.start (second);
         assertEquals (view.render (second), replacement.render (second));
@@ -90,15 +89,15 @@ class TrackMappingRegistryTest
     {
         final DrumControlPadView view = new DrumControlPadView ();
         final String firstRegistered = new TrackMappingRegistry (DOCUMENT, List.of (FIRST)).encode ();
-        final ControllerSnapshot secondSelected = snapshot (SECOND, 8, "Duplicate", 1, 3, firstRegistered, feedback (1, 0.2));
+        final ControllerSnapshot secondSelected = snapshot (SECOND, "Duplicate", 1, 3, firstRegistered, feedback (1, 0.2));
         final SetControllerMappingStorageEffect request = assertInstanceOf (SetControllerMappingStorageEffect.class, view.handle (new SnapshotChangedEvent (1, 1), secondSelected).getFirst ());
         assertEquals (List.of (FIRST, SECOND), TrackMappingRegistry.parse (DOCUMENT, request.value ()).orElseThrow ().trackIds ());
         assertTrue (view.render (secondSelected).controllerMappings ().bindings ().isEmpty ());
 
-        final ControllerSnapshot changedRevision = snapshot (SECOND, 8, "Duplicate", 1, 4, firstRegistered, feedback (1, 0.2));
+        final ControllerSnapshot changedRevision = snapshot (SECOND, "Duplicate", 1, 4, firstRegistered, feedback (1, 0.2));
         final SetControllerMappingStorageEffect revised = assertInstanceOf (SetControllerMappingStorageEffect.class, view.handle (new SnapshotChangedEvent (2, 2), changedRevision).getFirst ());
         assertEquals (4, revised.context ().storageRevision ());
-        final ControllerSnapshot backToFirst = snapshot (FIRST, 9, "Original", 0, 4, firstRegistered, feedback (0, 0.8));
+        final ControllerSnapshot backToFirst = snapshot (FIRST, "Original", 0, 4, firstRegistered, feedback (0, 0.8));
         assertTrue (view.handle (new SnapshotChangedEvent (3, 3), backToFirst).isEmpty ());
         assertEquals (CoreControllerMappings.trackBank (0).getFirst (), firstBinding (view, backToFirst).mappingId ());
 
@@ -120,12 +119,12 @@ class TrackMappingRegistryTest
         final DrumControlPadView view = new DrumControlPadView ();
         for (final String payload : List.of (full.encode (), "broken", "v1\n" + uuid (1001) + "\n" + FIRST, "v1\n" + DOCUMENT + "\n" + FIRST + "\n" + FIRST, "v1\n" + DOCUMENT + "\nnot-a-uuid"))
         {
-            final ControllerSnapshot unavailable = snapshot (uuid (200), 1, "New track", 0, 1, payload, feedback (0, 0.8));
+            final ControllerSnapshot unavailable = snapshot (uuid (200), "New track", 0, 1, payload, feedback (0, 0.8));
             assertTrue (view.handle (new SnapshotChangedEvent (1, 1), unavailable).isEmpty ());
             assertTrue (view.render (unavailable).controllerMappings ().bindings ().isEmpty ());
             CoreControls.DRUM_CONTROL_PADS.forEach (pad -> assertEquals (AMBER, view.render (unavailable).lights ().get (pad)));
         }
-        assertEquals (CoreControllerMappings.trackBank (0).getFirst (), firstBinding (view, snapshot (FIRST, 1, "Original", 0, 1, full.encode (), feedback (0, 0.8))).mappingId ());
+        assertEquals (CoreControllerMappings.trackBank (0).getFirst (), firstBinding (view, snapshot (FIRST, "Original", 0, 1, full.encode (), feedback (0, 0.8))).mappingId ());
     }
 
 
@@ -135,11 +134,11 @@ class TrackMappingRegistryTest
         final DrumControlPadView view = new DrumControlPadView ();
         final String persisted = new TrackMappingRegistry (DOCUMENT, List.of (FIRST, SECOND)).encode ();
         final Map<ControllerMappingId, ControllerMappingTarget> selectedFeedback = new LinkedHashMap<> (feedback (1, 0.2));
-        final ControllerSnapshot ready = snapshot (SECOND, 3, "Drums B", 1, 2, persisted, selectedFeedback);
+        final ControllerSnapshot ready = snapshot (SECOND, "Drums B", 1, 2, persisted, selectedFeedback);
         assertEquals (4, view.render (ready).controllerMappings ().bindings ().size ());
-        assertTrue (view.render (snapshot (FIRST, 4, "Drums A", 0, 2, persisted, selectedFeedback)).controllerMappings ().bindings ().isEmpty ());
+        assertTrue (view.render (snapshot (FIRST, "Drums A", 0, 2, persisted, selectedFeedback)).controllerMappings ().bindings ().isEmpty ());
         selectedFeedback.remove (CoreControllerMappings.trackBank (1).getFirst ());
-        final ControllerSnapshot partial = snapshot (SECOND, 3, "Drums B", 1, 2, persisted, selectedFeedback);
+        final ControllerSnapshot partial = snapshot (SECOND, "Drums B", 1, 2, persisted, selectedFeedback);
         assertTrue (view.render (partial).controllerMappings ().bindings ().isEmpty ());
         CoreControls.DRUM_CONTROL_PADS.forEach (pad -> assertEquals (OFF, view.render (partial).lights ().get (pad)));
     }
@@ -159,9 +158,9 @@ class TrackMappingRegistryTest
     }
 
 
-    private static ControllerSnapshot snapshot (final String track, final long generation, final String name, final int position, final long revision, final String persisted, final Map<ControllerMappingId, ControllerMappingTarget> targets)
+    private static ControllerSnapshot snapshot (final String track, final String name, final int position, final long revision, final String persisted, final Map<ControllerMappingId, ControllerMappingTarget> targets)
     {
-        final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (generation, track, name, position, "INSTRUMENT", true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.75, 0.5, OFF);
+        final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (track, name, position, "INSTRUMENT", true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.75, 0.5, OFF);
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (
             TransportSnapshot.empty (), selected,
             new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, true, 36, GridPressureConfiguration.OFF),

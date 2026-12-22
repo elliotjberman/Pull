@@ -9,9 +9,9 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Immutable selected-track clip catalog with a generation fence for targeted effects.
+ * Immutable selected-track clip catalog.
  *
- * @param generation Monotonic shell generation for the catalog
+ * @param generation Advances whenever the shell discards the catalog, so the core restarts its scan
  * @param clips Clips observed on requested pages, in deterministic scene order
  * @param scan Later read-back of the requested bounded window
  */

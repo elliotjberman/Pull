@@ -197,7 +197,7 @@ final class ControllerStateHost
 
     private boolean liveTargetMatches (final DesiredNoteInputRoute route)
     {
-        return route.active () && route.targetGeneration () == this.padsTarget.getGeneration () && route.targetChannelId ().equals (this.padsTarget.getChannelID ()) && this.padsTarget.doesExist () && this.padsTarget.canHoldNotes ();
+        return route.active () && route.targetChannelId ().equals (this.padsTarget.getChannelID ()) && this.padsTarget.doesExist () && this.padsTarget.canHoldNotes ();
     }
 
 

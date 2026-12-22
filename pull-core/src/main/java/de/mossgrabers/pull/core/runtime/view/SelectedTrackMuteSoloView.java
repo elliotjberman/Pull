@@ -91,7 +91,7 @@ public final class SelectedTrackMuteSoloView implements ControllerView
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
         final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
-        return selected.exists () ? new InputTarget.Context (control, "selected-track", selected.channelId (), selected.generation ()) : null;
+        return selected.exists () ? new InputTarget.Context (control, "selected-track", selected.channelId ()) : null;
     }
 
 

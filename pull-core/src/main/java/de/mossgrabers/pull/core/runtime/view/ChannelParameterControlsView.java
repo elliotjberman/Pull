@@ -64,7 +64,7 @@ public final class ChannelParameterControlsView implements ControllerView
         if (target != null) return new InputTarget.Parameter (target.target ());
         // Selected-channel spacer touches still consume Delete and stop automation on release.
         return this.bank == ParameterBankId.SELECTED_LAYER && state.selectedChannel ().exists () && slot == null ?
-            new InputTarget.Context (control, "layer-spacer", state.selectedChannel ().id (), 0) : null;
+            new InputTarget.Context (control, "layer-spacer", state.selectedChannel ().id ()) : null;
     }
 
     @Override

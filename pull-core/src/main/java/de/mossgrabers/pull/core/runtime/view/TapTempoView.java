@@ -77,7 +77,7 @@ public final class TapTempoView implements ControllerView
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
-        return TAP.equals (control) ? new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity (), 0)
+        return TAP.equals (control) ? new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity ())
             : ControllerView.super.inputTarget (control, kind, snapshot);
     }
 

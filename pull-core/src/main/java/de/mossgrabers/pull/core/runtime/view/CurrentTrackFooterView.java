@@ -138,8 +138,8 @@ public final class CurrentTrackFooterView implements ControllerView
             final CurrentTrackBankSnapshot held = snapshot.bridge ().currentTrackBank ();
             this.then (latest -> {
                 final CurrentTrackBankSnapshot bank = latest.bridge ().currentTrackBank ();
-                return bank.parentAvailable () && bank.parentGeneration () == held.parentGeneration () && bank.cursorChannelId ().equals (held.cursorChannelId ()) ?
-                    List.of (new NavigateTrackParentEffect (held.parentGeneration (), held.cursorChannelId ())) : List.of ();
+                return bank.parentAvailable () && bank.cursorChannelId ().equals (held.cursorChannelId ()) ?
+                    List.of (new NavigateTrackParentEffect (held.cursorChannelId ())) : List.of ();
             });
             return List.of (new ConsumeControllerButtonEffect (BUTTONS.get (this.index)));
         }
@@ -273,7 +273,7 @@ public final class CurrentTrackFooterView implements ControllerView
     {
         if (index < 0 || index >= bank.tracks ().size () || !bank.tracks ().get (index).track ().exists ())
             return null;
-        return new CurrentTrackTarget (bank.generation (), bank.bankId (), index, bank.tracks ().get (index).track ().channelId ());
+        return new CurrentTrackTarget (bank.bankId (), index, bank.tracks ().get (index).track ().channelId ());
     }
 
     private static boolean isGroup (final CurrentTrackSnapshot track)

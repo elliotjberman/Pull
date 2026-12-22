@@ -278,7 +278,7 @@ class SelectedTrackFillClipHostTest
         assertEquals (oldGeneration + 1, f.host.clipCatalog ().generation ());
         assertTrue (f.host.armedClipTargets ().isEmpty ());
         assertTrue (f.host.clipCatalog ().clips ().isEmpty ());
-        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (CoreControls.DRUM_FILL_1, oldGeneration, oldTarget));
+        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (CoreControls.DRUM_FILL_1, oldTarget));
         f.until (() -> f.host.clipCatalog ().clips ().size () == 1);
         assertFalse (oldTarget.equals (f.firstTarget ()));
     }
@@ -296,12 +296,12 @@ class SelectedTrackFillClipHostTest
         final Map<ControlId, ClipTargetId> bindings = new LinkedHashMap<> ();
         for (int index = 0; index < 8; index++)
             bindings.put (CoreControls.drumFills ().get (index), f.host.clipCatalog ().clips ().get (index).targetId ());
-        f.host.setDesiredBindings (f.host.clipCatalog ().generation (), bindings);
+        f.host.setDesiredBindings (bindings);
         f.until (() -> f.host.armedClipTargets ().size () == 8);
         final List<DrumFillClipHost.LaunchTarget> held = new ArrayList<> ();
         for (final Map.Entry<ControlId, ClipTargetId> binding: bindings.entrySet ())
         {
-            final DrumFillClipHost.LaunchTarget target = f.host.prepare (binding.getKey (), f.host.clipCatalog ().generation (), binding.getValue ());
+            final DrumFillClipHost.LaunchTarget target = f.host.prepare (binding.getKey (), binding.getValue ());
             target.press (POLICY);
             held.add (target);
         }
@@ -340,7 +340,7 @@ class SelectedTrackFillClipHostTest
         private final List<String> releases = new ArrayList<> ();
         private final RetainedCursorPool pool;
         private final SelectedTrackFillClipHost host;
-        private SelectedTrackFillClipHost.SelectedTrackSample selected = new SelectedTrackFillClipHost.SelectedTrackSample ("", false, 0);
+        private SelectedTrackFillClipHost.SelectedTrackSample selected = new SelectedTrackFillClipHost.SelectedTrackSample ("", false);
         private RetainedCursorPool.Handle lastPressed;
         private long sequence;
         private long projectGeneration = 1;
@@ -365,7 +365,7 @@ class SelectedTrackFillClipHostTest
         {
             this.clips.computeIfAbsent (track, ignored -> new HashMap<> ());
             this.sceneCounts.put (track, sceneCount);
-            this.selected = new SelectedTrackFillClipHost.SelectedTrackSample (track, true, this.selected.generation () + 1);
+            this.selected = new SelectedTrackFillClipHost.SelectedTrackSample (track, true);
         }
 
 
@@ -377,7 +377,7 @@ class SelectedTrackFillClipHostTest
 
         private void requestPage (final int page)
         {
-            this.host.setDesiredScan (new DesiredClipScan (this.selected.generation (), this.selected.trackId (), page));
+            this.host.setDesiredScan (new DesiredClipScan (this.selected.trackId (), page));
         }
 
 
@@ -414,13 +414,13 @@ class SelectedTrackFillClipHostTest
 
         private void bind (final ClipTargetId target)
         {
-            this.host.setDesiredBindings (this.host.clipCatalog ().generation (), Map.of (CoreControls.DRUM_FILL_1, target));
+            this.host.setDesiredBindings (Map.of (CoreControls.DRUM_FILL_1, target));
         }
 
 
         private DrumFillClipHost.LaunchTarget prepare (final ClipTargetId target)
         {
-            return this.host.prepare (CoreControls.DRUM_FILL_1, this.host.clipCatalog ().generation (), target);
+            return this.host.prepare (CoreControls.DRUM_FILL_1, target);
         }
 
 

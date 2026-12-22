@@ -33,7 +33,6 @@ public abstract class AbstractHwContinuousControl extends AbstractHwInputControl
     private ButtonEvent               physicalTouchState;
     private ButtonEvent               legacyTouchState;
     private int                       touchScheduleCounter;
-    private long                      bindingGeneration;
 
     protected IntSupplier       supplier;
     protected IntConsumer       consumer;
@@ -56,7 +55,6 @@ public abstract class AbstractHwContinuousControl extends AbstractHwInputControl
     @Override
     public void bind (final ContinuousCommand command)
     {
-        this.markBindingChanged ();
         this.command = command;
     }
 
@@ -65,7 +63,6 @@ public abstract class AbstractHwContinuousControl extends AbstractHwInputControl
     @Override
     public void bind (final PitchbendCommand command)
     {
-        this.markBindingChanged ();
         this.pitchbendCommand = command;
     }
 
@@ -75,14 +72,6 @@ public abstract class AbstractHwContinuousControl extends AbstractHwInputControl
     public IParameter getBoundParameter ()
     {
         return null;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public final long getBindingGeneration ()
-    {
-        return this.bindingGeneration;
     }
 
 
@@ -279,15 +268,6 @@ public abstract class AbstractHwContinuousControl extends AbstractHwInputControl
     protected final boolean hasValueArbitrator ()
     {
         return this.valueArbitrator != null;
-    }
-
-
-    /**
-     * Advance the generation whenever the effective value target is rebound.
-     */
-    protected final void markBindingChanged ()
-    {
-        this.bindingGeneration = Math.incrementExact (this.bindingGeneration);
     }
 
 

@@ -50,7 +50,7 @@ final class TrackColorPickerView implements ControllerView
         this.details.closeColorPicker ();
         final List<RgbColor> colors = snapshot.bridge ().controllerSettings ().trackPalette ();
         final int index = PADS.indexOf (input.controlId ());
-        return index >= 0 && index < colors.size () ? List.of (new SetSelectedTrackColorEffect (track.generation (), track.channelId (), colors.get (index))) : List.of ();
+        return index >= 0 && index < colors.size () ? List.of (new SetSelectedTrackColorEffect (track.channelId (), colors.get (index))) : List.of ();
     }
 
     @Override

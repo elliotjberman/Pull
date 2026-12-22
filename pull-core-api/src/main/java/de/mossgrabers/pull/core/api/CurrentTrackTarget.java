@@ -6,13 +6,13 @@ package de.mossgrabers.pull.core.api;
 import java.util.Objects;
 
 /** Exact observed slot within one installed current-track bank window. */
-public record CurrentTrackTarget (long generation, String bankId, int trackIndex, String channelId)
+public record CurrentTrackTarget (String bankId, int trackIndex, String channelId)
 {
     public CurrentTrackTarget
     {
         bankId = Objects.requireNonNull (bankId, "bankId");
         channelId = Objects.requireNonNull (channelId, "channelId");
-        if (generation <= 0 || bankId.isBlank () || channelId.isBlank () || trackIndex < 0 || trackIndex >= CurrentTrackBankSnapshot.CAPACITY)
+        if (bankId.isBlank () || channelId.isBlank () || trackIndex < 0 || trackIndex >= CurrentTrackBankSnapshot.CAPACITY)
             throw new IllegalArgumentException ("current-track target requires an observed eight-slot bank identity");
     }
 }
