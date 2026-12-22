@@ -21,6 +21,7 @@ import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.midi.DeviceInquiry;
 import de.mossgrabers.framework.daw.midi.IMidiInput;
 import de.mossgrabers.framework.daw.midi.IMidiOutput;
+import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
 import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
 import de.mossgrabers.framework.utils.ButtonEvent;
@@ -741,7 +742,7 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
      */
     public boolean isDrumControllerApplicable ()
     {
-        final ISelectedTrackNoteTarget pads = this.selectedTrackNoteTarget.padsTarget ();
+        final IPadsNoteTarget pads = this.selectedTrackNoteTarget.padsTarget ();
         return isDrumControllerApplicable (pads.doesExist (), pads.canHoldNotes (), this.drumMachineReady.getAsBoolean ());
     }
 

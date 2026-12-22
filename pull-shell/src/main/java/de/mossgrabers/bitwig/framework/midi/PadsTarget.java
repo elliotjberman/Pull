@@ -3,13 +3,10 @@
 
 package de.mossgrabers.bitwig.framework.midi;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
-import de.mossgrabers.framework.daw.midi.GroupChild;
-import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
+import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
 
 
@@ -22,7 +19,7 @@ import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
  * generation from a range no selection generation reaches, so an identity captured during one
  * engagement matches neither a later engagement nor the selected track.</p>
  */
-final class PadsTarget implements ISelectedTrackNoteTarget
+final class PadsTarget implements IPadsNoteTarget
 {
     private final SelectedTrackTargetState selection;
     private final SelectedTrackTargetState child;
@@ -126,125 +123,5 @@ final class PadsTarget implements ISelectedTrackNoteTarget
     public int getPlayingVelocity (final int note)
     {
         return this.resolved ().getPlayingVelocity (note);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setActivated (final boolean activated)
-    {
-        this.resolved ().setActivated (activated);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setGroupExpanded (final boolean expanded)
-    {
-        this.resolved ().setGroupExpanded (expanded);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setArmed (final boolean armed)
-    {
-        this.resolved ().setArmed (armed);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setMonitorMode (final SelectedTrackMonitorMode mode)
-    {
-        this.resolved ().setMonitorMode (mode);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setColor (final float red, final float green, final float blue)
-    {
-        this.resolved ().setColor (red, green, blue);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setMuted (final boolean muted)
-    {
-        this.resolved ().setMuted (muted);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setSoloed (final boolean soloed)
-    {
-        this.resolved ().setSoloed (soloed);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setVolume (final double normalizedVolume)
-    {
-        this.resolved ().setVolume (normalizedVolume);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPan (final double normalizedPan)
-    {
-        this.resolved ().setPan (normalizedPan);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void stop ()
-    {
-        this.resolved ().stop ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void stopImmediately ()
-    {
-        this.resolved ().stopImmediately ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void returnToArrangement ()
-    {
-        this.resolved ().returnToArrangement ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public List<GroupChild> groupChildren ()
-    {
-        return this.selection.groupChildren ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean groupChildrenLimited ()
-    {
-        return this.selection.groupChildrenLimited ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void aimPadsAtGroupChild (final String groupChannelId, final String childChannelId)
-    {
-        this.selection.aimPadsAtGroupChild (groupChannelId, childChannelId);
     }
 }

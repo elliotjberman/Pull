@@ -77,7 +77,9 @@ another track, select the drum track and expect dark, inert drum rows until it i
 
 For the FX Layer root, use a track whose first device is an FX Layer with a kit in one of its
 layers and no instrument in front of it; expect the same four read-backs as for an Instrument
-Layer.
+Layer. Then use a track with an FX Layer that holds no kit in front of a Drum Machine; expect that
+machine, without a coverage notice. Put a kit in a layer of an FX Layer behind the track's
+instrument and expect the notice.
 
 For a group, select a group whose first kit track is not its first child. Expect the selected
 track in later snapshots to stay the group while the pads track and the drum target become that

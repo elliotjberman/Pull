@@ -22,6 +22,7 @@ import com.bitwig.extension.controller.api.Track;
 
 import de.mossgrabers.bitwig.framework.daw.GroupChildTarget;
 import de.mossgrabers.framework.daw.midi.GroupChild;
+import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
 import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
@@ -154,7 +155,7 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
 
     /** {@inheritDoc} */
     @Override
-    public ISelectedTrackNoteTarget padsTarget ()
+    public IPadsNoteTarget padsTarget ()
     {
         return this.padsTarget == null ? this : this.padsTarget;
     }

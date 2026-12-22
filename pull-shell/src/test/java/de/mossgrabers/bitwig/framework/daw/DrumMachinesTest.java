@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 
@@ -91,15 +92,69 @@ class DrumMachinesTest
 
 
     @Test
-    void onlyTheFirstInstrumentOfAChainIsRead ()
+    void aMachineInTheChainIsReadWhateverStandsInFrontOfIt ()
     {
         final Fake fake = new Fake ();
-        fake.chain.add (synth ());
+        fake.chain.add (fxLayer (layer ("echo", noteEffect ()), layer ("dry")));
         fake.chain.add (drumMachine ());
-        assertEquals (List.of (), fake.identities ());
+        assertEquals (List.of ("track-a/drum"), fake.identities (), "an FX Layer without a kit must not hide the kit behind it");
+        assertFalse (fake.machines.limited ());
+
+        fake.chain.set (0, synth ());
+        assertEquals (List.of ("track-a/drum"), fake.identities ());
+        assertFalse (fake.machines.limited ());
 
         fake.chain.remove (0);
+        assertEquals (List.of ("track-a/drum"), fake.identities (), "the address does not depend on what is in front");
+    }
+
+
+    @Test
+    void layerMachinesComeBeforeOneInTheChainWhichIsThenReported ()
+    {
+        final Fake fake = new Fake ();
+        final Dev container = layerContainer (layer ("kit", drumMachine ()));
+        fake.chain.add (container);
+        fake.chain.add (drumMachine ());
+        assertEquals (List.of ("track-a/drum/kit"), fake.identities ());
+        assertTrue (fake.machines.limited (), "the machine in the chain is left out");
+
+        container.layers.clear ();
         assertEquals (List.of ("track-a/drum"), fake.identities ());
+        assertFalse (fake.machines.limited ());
+    }
+
+
+    @Test
+    void aSecondMachineInTheChainIsReportedButNotRead ()
+    {
+        final Fake fake = new Fake ();
+        fake.chain.add (drumMachine ());
+        fake.chain.add (drumMachine ());
+
+        assertEquals (List.of ("track-a/drum"), fake.identities ());
+        assertTrue (fake.machines.limited ());
+    }
+
+
+    @Test
+    void kitsInTheNextContainerBehindTheRootAreReportedButNotRead ()
+    {
+        for (final Dev root : List.of (synth (), fxLayer (layer ("echo", noteEffect ())), drumMachine ()))
+            for (final boolean fx : new boolean [] { true, false })
+            {
+                final Fake fake = new Fake ();
+                final Dev next = fx ? fxLayer (layer ("wet", audioEffect ())) : layerContainer (layer ("bass", synth ()));
+                fake.chain.add (root);
+                fake.chain.add (next);
+                final List<String> read = fake.identities ();
+                assertFalse (fake.machines.limited (), "an ordinary container behind the root hides nothing");
+
+                next.layers.add (layer ("kit", drumMachine ()));
+
+                assertEquals (read, fake.identities ());
+                assertTrue (fake.machines.limited ());
+            }
     }
 
 
@@ -128,17 +183,6 @@ class DrumMachinesTest
 
 
     @Test
-    void anFxLayerBehindTheTracksInstrumentIsNotRead ()
-    {
-        final Fake fake = new Fake ();
-        fake.chain.add (synth ());
-        fake.chain.add (fxLayer (layer ("kit", drumMachine ())));
-
-        assertEquals (List.of (), fake.identities ());
-    }
-
-
-    @Test
     void anFxLayerInsideALayerIsNotRead ()
     {
         final Fake fake = new Fake ();
@@ -161,8 +205,9 @@ class DrumMachinesTest
         assertEquals (full.identities (), light.identities ());
         assertTrue (full.machines.limited ());
         assertFalse (light.machines.limited (), "it has no banks to see the deeper machine with");
-        // Per layer the full instance adds one layer bank, its eight layers, and a bank and a device for each.
-        assertEquals (DrumMachines.LAYERS * (1 + DrumMachines.LAYERS * 3), full.proxiesCreated - light.proxiesCreated);
+        // Beneath each layer's device and the second root device, which it adds, the full instance
+        // has one layer bank, its eight layers, and a bank and a device for each.
+        assertEquals (1 + (DrumMachines.LAYERS + 1) * (1 + DrumMachines.LAYERS * 3), full.proxiesCreated - light.proxiesCreated);
     }
 
 
@@ -329,29 +374,31 @@ class DrumMachinesTest
         }
 
 
-        /** A one-item bank whose item is the first device in the chain that its matcher accepts. */
+        /** A bank whose items are the first devices in the chain that its matcher accepts. */
         private DeviceBank deviceBank (final Object [] args, final Supplier<List<Dev>> devices)
         {
-            assertEquals (Integer.valueOf (1), args[0]);
+            final int size = ((Integer) args[0]).intValue ();
             this.proxiesCreated++;
             final AtomicReference<DeviceMatcher> matcher = new AtomicReference<> ();
-            final Supplier<Dev> first = () -> devices.get ().stream ().filter (device -> {
+            final Predicate<Dev> accepted = device -> {
                 if (matcher.get () == this.instrumentMatcher) return device.instrument ();
                 if (matcher.get () == this.rootMatcher) return device.instrument () || device.kind == Kind.FX_LAYER;
                 if (matcher.get () == this.drumMachineMatcher) return device.kind == Kind.DRUM_MACHINE;
                 return true;
-            }).findFirst ().orElse (null);
-            final Device item = this.device (first);
+            };
+            final List<Device> items = new ArrayList<> ();
+            for (int i = 0; i < size; i++)
+            {
+                final int index = i;
+                items.add (this.device ( () -> devices.get ().stream ().filter (accepted).skip (index).findFirst ().orElse (null)));
+            }
             return nativeProxy (DeviceBank.class, (name, bankArgs) -> switch (name)
             {
                 case "setDeviceMatcher" -> {
                     matcher.set ((DeviceMatcher) bankArgs[0]);
                     yield null;
                 }
-                case "getItemAt" -> {
-                    assertEquals (Integer.valueOf (0), bankArgs[0]);
-                    yield item;
-                }
+                case "getItemAt" -> items.get (((Integer) bankArgs[0]).intValue ());
                 default -> unexpected (name, bankArgs);
             });
         }

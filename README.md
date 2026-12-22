@@ -46,9 +46,9 @@ disappears cancels; its remaining physical motion/release cannot act on a replac
 While Note is selected, Pull resolves Drum Controller, the stored melodic layout or Clip Length
 from the selected track's observed capabilities. The private selection-following cursor must agree
 with the display/device cursor; pinning that cursor elsewhere makes affected controls blank/inert.
-Drum Machines are read from [fixed positions](docs/drum-machines.md): the track's instrument, or up
-to eight kits in the layers of its Instrument Layer or FX Layer. Selecting a group plays its first
-child track that has a kit, among its first eight; selection stays on the group.
+Drum Machines are read from [fixed positions](docs/drum-machines.md): up to eight kits in the layers
+of the track's Instrument Layer or FX Layer, or else the first Drum Machine in its chain. Selecting
+a group plays its first child track that has a kit, among its first eight; selection stays on the group.
 
 The permanent Pads input is excluded from `All Inputs` and attaches directly to the selected
 note-capable track, or to that child of a selected group, while its musical view is active. Pull does not change track arm/monitor mode;

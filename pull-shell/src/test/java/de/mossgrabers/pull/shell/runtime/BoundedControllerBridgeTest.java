@@ -1111,6 +1111,23 @@ class BoundedControllerBridgeTest
 
 
     @Test
+    void aLearnedMappingBelongsToThePadsTrackAndNotToTheGroupAroundIt ()
+    {
+        final BridgeFixture fixture = new BridgeFixture ();
+        fixture.selected.group = true;
+        final ControllerMappingContext group = fixture.mappingContext ();
+        final ControllerMappingContext child = new ControllerMappingContext (5, "child-a", group.storageRevision (), group.documentId ());
+        assertTrue (fixture.bridge.controllerMappingContextMatches (group));
+        assertFalse (fixture.bridge.controllerMappingContextMatches (child));
+
+        fixture.selected.pads.engage ("child-a", 5);
+
+        assertTrue (fixture.bridge.controllerMappingContextMatches (child));
+        assertFalse (fixture.bridge.controllerMappingContextMatches (group), "a context captured before the child was engaged is stale");
+    }
+
+
+    @Test
     void aPadsRequestMadeUnderAnotherSelectionIsNotForwarded ()
     {
         final BridgeFixture fixture = new BridgeFixture ();

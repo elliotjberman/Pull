@@ -19,11 +19,16 @@ import java.util.UUID;
 /**
  * The Drum Machines in one track's instrument tree, read from fixed bank positions.
  *
- * <p>A track's root is its first device that is an instrument or an FX Layer. The track's machine
- * is that root when it has drum pads. When it is a layer container instead, the machines are the
- * first instruments of its first eight layers that have drum pads. A Drum Machine is a leaf:
- * instruments inside its pads are not machines. Nothing else is searched: no other effects, no FX
- * slots, no device after the root and no container inside a layer.</p>
+ * <p>A track's root is its first device that is an instrument or an FX Layer. When the root is a
+ * layer container, the machines are the first instruments of its first eight layers that have drum
+ * pads. When that gives none, the machine is the first Drum Machine directly in the track's chain,
+ * whatever stands in front of it. A Drum Machine is a leaf: instruments inside its pads are not
+ * machines.</p>
+ *
+ * <p>Nothing else is read. {@link #limited()} reports a machine left out in the places a kit is
+ * most likely to be: a ninth layer, a container inside a layer, and the next instrument or FX
+ * Layer behind the root. FX slots, an FX Layer inside a layer and anything further back are
+ * neither read nor reported.</p>
  *
  * <p>Every position is a permanent bank item. Bitwig keeps each one on the device at that place,
  * so there is nothing to acquire or acknowledge, and the same class works on any track proxy,
@@ -39,9 +44,12 @@ public final class DrumMachines
     public static final UUID FX_LAYER = UUID.fromString ("a0913b7f-096b-4ac9-bddd-33c775314b42");
 
     private final Track track;
-    private final Position root;
+    private final Device root;
     private final DeviceLayerBank layers;
     private final List<Position> positions = new ArrayList<> ();
+    /** The next instrument or FX Layer behind the root, or null when only presence is asked. */
+    private final Device second;
+    private final List<BooleanValue> secondLayerMachines;
 
     /**
      * Install the fixed positions. Must run during extension initialization.
@@ -59,10 +67,10 @@ public final class DrumMachines
      *
      * @param host The controller host
      * @param track The track whose instrument tree is read
-     * @param reportsDeeperMachines False to leave out the banks that only detect a machine one
-     *        container further down, for an instance that is asked only whether machines exist
+     * @param reportsUnreadMachines False to leave out the banks that only detect machines outside
+     *        the positions, for an instance that is asked only whether machines exist
      */
-    public DrumMachines (final ControllerHost host, final Track track, final boolean reportsDeeperMachines)
+    public DrumMachines (final ControllerHost host, final Track track, final boolean reportsUnreadMachines)
     {
         this.track = track;
         final DeviceMatcher instrument = host.createInstrumentMatcher ();
@@ -72,9 +80,12 @@ public final class DrumMachines
         track.exists ().markInterested ();
         track.channelId ().markInterested ();
 
-        this.root = new Position (first (track, rootDevice), null, List.of ());
-        this.positions.add (this.root);
-        this.layers = this.root.device.createLayerBank (LAYERS);
+        final DeviceBank roots = track.createDeviceBank (reportsUnreadMachines ? 2 : 1);
+        roots.setDeviceMatcher (rootDevice);
+        this.root = roots.getItemAt (0);
+        markContainer (this.root);
+        this.positions.add (new Position (first (track, drumMachine), null, List.of ()));
+        this.layers = this.root.createLayerBank (LAYERS);
         this.layers.itemCount ().markInterested ();
         for (int i = 0; i < LAYERS; i++)
         {
@@ -82,20 +93,33 @@ public final class DrumMachines
             layer.exists ().markInterested ();
             layer.channelId ().markInterested ();
             final Device device = first (layer, instrument);
-            final List<BooleanValue> deeper = new ArrayList<> ();
-            if (reportsDeeperMachines)
-            {
-                // Detection only: a machine one level further down is reported, never controlled.
-                final DeviceLayerBank inner = device.createLayerBank (LAYERS);
-                for (int j = 0; j < LAYERS; j++)
-                {
-                    final BooleanValue exists = first (inner.getItemAt (j), drumMachine).exists ();
-                    exists.markInterested ();
-                    deeper.add (exists);
-                }
-            }
-            this.positions.add (new Position (device, layer, deeper));
+            this.positions.add (new Position (device, layer, reportsUnreadMachines ? layerMachines (device, drumMachine) : List.of ()));
         }
+
+        this.second = reportsUnreadMachines ? roots.getItemAt (1) : null;
+        this.secondLayerMachines = reportsUnreadMachines ? layerMachines (this.second, drumMachine) : List.of ();
+        if (reportsUnreadMachines) markContainer (this.second);
+    }
+
+    /** Detection only: whether each layer of a container holds a Drum Machine directly. */
+    private static List<BooleanValue> layerMachines (final Device container, final DeviceMatcher drumMachine)
+    {
+        final List<BooleanValue> machines = new ArrayList<> ();
+        final DeviceLayerBank inner = container.createLayerBank (LAYERS);
+        for (int i = 0; i < LAYERS; i++)
+        {
+            final BooleanValue exists = first (inner.getItemAt (i), drumMachine).exists ();
+            exists.markInterested ();
+            machines.add (exists);
+        }
+        return machines;
+    }
+
+    private static void markContainer (final Device device)
+    {
+        device.exists ().markInterested ();
+        device.hasDrumPads ().markInterested ();
+        device.hasLayers ().markInterested ();
     }
 
     private static Device first (final DeviceChain chain, final DeviceMatcher matcher)
@@ -105,10 +129,10 @@ public final class DrumMachines
         return bank.getItemAt (0);
     }
 
-    /** Every fixed position, the root first and then the eight layers in order. */
+    /** Every fixed position: the machine directly in the chain, then the eight layers in order. */
     public List<Position> positions () { return List.copyOf (this.positions); }
 
-    /** The positions that hold a Drum Machine now, in tree order: one root or up to eight layers. */
+    /** The positions whose Drum Machine is read now: up to eight layers, or one in the chain. */
     public List<Position> machines ()
     {
         final List<Position> found = new ArrayList<> ();
@@ -117,14 +141,40 @@ public final class DrumMachines
         return found;
     }
 
-    /** A Drum Machine sits, or may sit, outside the positions read here. */
+    /** A Drum Machine sits, or may sit, on this track without being read. */
     public boolean limited ()
     {
-        if (!this.rootIsContainer ()) return false;
-        if (this.layers.itemCount ().get () > LAYERS) return true;
+        if (this.trackId ().isBlank ()) return false;
+        if (this.rootIsContainer ())
+        {
+            if (this.layers.itemCount ().get () > LAYERS) return true;
+            for (final Position position : this.positions)
+                if (position.hidesDeeperMachine ()) return true;
+        }
+        // The layers' machines come first, so one directly in the chain is then left out.
+        if (this.layerMachinePresent () && isDrumMachine (this.positions.get (0).device)) return true;
+        return this.secondHidesMachine ();
+    }
+
+    /** The device behind the root is a second machine, or a container with one in its layers. */
+    private boolean secondHidesMachine ()
+    {
+        if (this.second == null || !this.second.exists ().get ()) return false;
+        // Behind anything but a machine, this one is the chain's first and is read.
+        if (isDrumMachine (this.second)) return isDrumMachine (this.root);
+        return this.second.hasLayers ().get () && this.secondLayerMachines.stream ().anyMatch (BooleanValue::get);
+    }
+
+    private boolean layerMachinePresent ()
+    {
         for (final Position position : this.positions)
-            if (position.hidesDeeperMachine ()) return true;
+            if (position.layer != null && position.present ()) return true;
         return false;
+    }
+
+    private static boolean isDrumMachine (final Device device)
+    {
+        return device.exists ().get () && device.hasDrumPads ().get ();
     }
 
     private String trackId ()
@@ -136,11 +186,10 @@ public final class DrumMachines
 
     private boolean rootIsContainer ()
     {
-        return !this.trackId ().isBlank () && this.root.device.exists ().get () && !this.root.device.hasDrumPads ().get () &&
-            this.root.device.hasLayers ().get ();
+        return !this.trackId ().isBlank () && this.root.exists ().get () && !this.root.hasDrumPads ().get () && this.root.hasLayers ().get ();
     }
 
-    /** One fixed place a Drum Machine can be: the track's root, or a layer's first instrument. */
+    /** One fixed place a Drum Machine can be: the track's own chain, or a layer's first instrument. */
     public final class Position
     {
         private final Device device;
@@ -152,26 +201,25 @@ public final class DrumMachines
             this.device = device;
             this.layer = layer;
             this.deeper = deeper;
-            device.exists ().markInterested ();
-            device.hasDrumPads ().markInterested ();
-            device.hasLayers ().markInterested ();
+            markContainer (device);
         }
 
         /** The permanent device proxy at this position. */
         public Device device () { return this.device; }
 
-        /** True while a Drum Machine is at this position. */
+        /** True while a Drum Machine is read at this position. */
         public boolean present () { return !this.identity ().isBlank (); }
 
         /**
-         * The address of the machine here, or empty while there is none. A layer is addressed by
-         * its channel UUID, so reordering layers moves the address with the layer.
+         * The address of the machine read here, or empty while there is none. A layer is addressed
+         * by its channel UUID, so reordering layers moves the address with the layer. The machine
+         * in the track's chain is read only while no layer holds one.
          */
         public String identity ()
         {
             final String trackId = DrumMachines.this.trackId ();
-            if (trackId.isBlank () || !this.device.exists ().get () || !this.device.hasDrumPads ().get ()) return "";
-            if (this.layer == null) return trackId + "/drum";
+            if (trackId.isBlank () || !isDrumMachine (this.device)) return "";
+            if (this.layer == null) return DrumMachines.this.layerMachinePresent () ? "" : trackId + "/drum";
             if (!DrumMachines.this.rootIsContainer () || !this.layer.exists ().get ()) return "";
             final String layerId = this.layer.channelId ().get ();
             return layerId == null || layerId.isBlank () ? "" : trackId + "/drum/" + layerId;

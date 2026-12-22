@@ -15,41 +15,49 @@ A chain's *instrument* is its first instrument-type device; note effects before 
 effects after it do not matter. A track's *root* is its first device that is an instrument or an
 FX Layer.
 
-- If the root has drum pads, it is the track's one machine.
-- If it is a layer container instead, an Instrument Layer or an FX Layer, the machines are the
-  instruments of its first eight layers that have drum pads, in layer order.
-- A Drum Machine is a leaf. Instruments inside its pads are not machines.
+1. If the root is a layer container, an Instrument Layer or an FX Layer, the machines are the
+   instruments of its first eight layers that have drum pads, in layer order.
+2. If that gives none, the machine is the first Drum Machine directly in the track's chain,
+   whatever stands in front of it.
 
-Nothing else is read: no other effect container, no FX slots, no device after the root, and no
-container inside a layer. An FX Layer is read only as the root: one behind the track's instrument
-or inside a layer is not, and one in front of the track's instrument hides that instrument. The
-topologies in use fit this: a kit directly on the track, or several kits in the layers of one
-Instrument Layer or FX Layer.
+A Drum Machine is a leaf. Instruments inside its pads are not machines. The topologies in use fit
+this: a kit directly on the track, or several kits in the layers of one Instrument Layer or FX
+Layer.
+
+A machine outside those places is not read. Where one is most likely to be, it sets the
+limited-coverage flag, and core shows its coverage notification:
+
+| Not read | Reported |
+| --- | --- |
+| A ninth or later layer of the root, whether or not it holds a kit | Yes |
+| A kit in the container that is a layer's instrument, one level down | Yes |
+| A kit in the chain while the root's layers hold kits; the kit right behind a root that is itself a kit | Yes |
+| A kit in the first eight layers of the next instrument or FX Layer behind the root | Yes |
+| Anything further back in the chain or deeper, a kit behind a layer's own instrument, an FX Layer inside a layer, other effect containers, FX slots | No |
+
+Detection only: none of those machines is controlled. None of this alters Bitwig's musical
+routing, so a machine that is not read can still sound, and one that is read sounds only if
+Bitwig passes it notes.
 
 ## Fixed footprint
 
-`DrumMachines` holds nine permanent positions: the track's root and one per layer. Each is
-item 0 of a one-device bank filtered by a Bitwig device matcher, so Bitwig keeps it on the
-device at that place. There are no cursor devices, pins, native equality values, acquisition
-states or timeouts, and nothing is selected in the editor. Keep it that way: Bitwig scans its
-global list of equality values every time any proxy changes target, so each one registered here
-is paid for on every track selection.
+`DrumMachines` holds nine permanent positions: the first Drum Machine in the chain and one per
+layer of the root. Each is item 0 of a one-device bank filtered by a Bitwig device matcher, so
+Bitwig keeps it on the device at that place. There are no cursor devices, pins, native equality
+values, acquisition states or timeouts, and nothing is selected in the editor. Keep it that way:
+Bitwig scans its global list of equality values every time any proxy changes target, so each one
+registered here is paid for on every track selection.
 
 | Resource per instance | Full | Presence only |
 | --- | ---: | ---: |
-| One-device banks: root, layer instruments, deeper-kit detection | 1 + 8 + 64 | 1 + 8 |
-| Eight-layer banks: root container, one per layer for detection | 1 + 8 | 1 |
+| Root bank: the root, and the device behind it for detection | Two devices | One device |
+| One-device banks: chain machine, layer instruments, detection | 1 + 8 + 72 | 1 + 8 |
+| Eight-layer banks: root container, detection | 1 + 9 | 1 |
 
-A position is an address, not a device identity. The root machine is `<track UUID>/drum`; a layer
+A position is an address, not a device identity. The chain machine is `<track UUID>/drum`; a layer
 machine is `<track UUID>/drum/<layer channel UUID>`, so removing or reordering other layers keeps
 its address while its bank position moves. Replacing the device at a position keeps the address:
 pad effects are fenced by the pad channel UUID and the window base note, which do change.
-
-The limited-coverage flag is set in exactly two cases, and core shows its coverage notification:
-the root container has more than eight layers, or a layer's instrument is itself a container
-holding a Drum Machine one level down. The second case is detection only; that machine is never
-controlled. Machines elsewhere outside the positions are simply not read. None of this alters
-Bitwig's musical routing, so a machine that is not read can still sound.
 
 The class takes any `Track` proxy and needs no selection. Ten instances are installed:
 
@@ -91,7 +99,9 @@ The shell supplies the mechanism and no choice:
   engaged only when the host shows it pinned on that child, the child's parent is the group,
   and the group is still the selection. A submitted move is not an engagement.
 - `PadsTarget` is the note target the Drum paths use: the engaged child, otherwise the selected
-  track. On the selected track its generation is the selection's. Each engagement of a child,
+  track. It is an `IPadsNoteTarget`, which has identity, playing notes and the note route but no
+  track controls, so nothing can mute, arm or stop a child through it. On the selected track its
+  generation is the selection's. Each engagement of a child,
   and each change of the track under the proxy, takes a new generation from a range no selection
   generation reaches. Attaching the note input to one side always detaches the other.
 

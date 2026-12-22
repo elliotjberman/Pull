@@ -19,6 +19,7 @@ import de.mossgrabers.framework.daw.ITransport;
 import de.mossgrabers.framework.daw.data.IDrumDevice;
 import de.mossgrabers.framework.daw.data.IDrumPad;
 import de.mossgrabers.framework.daw.data.bank.IDrumPadBank;
+import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
 import de.mossgrabers.framework.daw.midi.INoteRepeat;
 import de.mossgrabers.framework.daw.midi.ArpeggiatorMode;
@@ -130,7 +131,7 @@ final class BoundedControllerBridge implements ControllerBridge
     private final ITransport transport;
     private final ISelectedTrackNoteTarget selectedTarget;
     /** The track the pads address: the selected track, or an engaged child of the selected group. */
-    private final ISelectedTrackNoteTarget padsTarget;
+    private final IPadsNoteTarget padsTarget;
     private final MidiShortCallback noteInputMidiSender;
     private final PushControlSurface surface;
     private final IValueChanger valueChanger;
@@ -160,7 +161,7 @@ final class BoundedControllerBridge implements ControllerBridge
     private long lastDrumSampleNanos = Long.MIN_VALUE;
     private long lastTransportPositionSampleNanos = Long.MIN_VALUE;
     private double sampledTransportPosition;
-    private long sampledSelectedGeneration = -1;
+    private long sampledPadsGeneration = -1;
     private long observedSelectedGeneration = -1;
     private long observedPadsGeneration = -1;
     private long activeCoreGeneration;
@@ -294,17 +295,17 @@ final class BoundedControllerBridge implements ControllerBridge
         final NoteViewSnapshot noteView = noteViewRequested ? this.captureNoteView (selectedState, padsState) : NoteViewSnapshot.empty ();
         final NoteRepeatSnapshot noteRepeat = requested.includes (BridgeSubscription.NOTE_REPEAT) ? this.captureNoteRepeat () : NoteRepeatSnapshot.empty ();
 
-        if (drumRequested && (padsState.generation () != this.sampledSelectedGeneration || elapsedAtLeast (monotonicTimeNanos, this.lastDrumSampleNanos, DRUM_SAMPLE_NANOS)))
+        if (drumRequested && (padsState.generation () != this.sampledPadsGeneration || elapsedAtLeast (monotonicTimeNanos, this.lastDrumSampleNanos, DRUM_SAMPLE_NANOS)))
         {
             this.drumSnapshot = this.captureDrum (padsState);
             this.lastDrumSampleNanos = monotonicTimeNanos;
-            this.sampledSelectedGeneration = padsState.generation ();
+            this.sampledPadsGeneration = padsState.generation ();
         }
         else if (!drumRequested)
         {
             this.drumSnapshot = DrumContextSnapshot.empty ();
             this.lastDrumSampleNanos = Long.MIN_VALUE;
-            this.sampledSelectedGeneration = -1;
+            this.sampledPadsGeneration = -1;
             this.drumIdentity = "";
         }
 
@@ -1304,7 +1305,7 @@ final class BoundedControllerBridge implements ControllerBridge
     public boolean controllerMappingContextMatches (final ControllerMappingContext context)
     {
         return context.active () && this.controllerMappings != null &&
-            (this.selectedTargetIsCurrent (context.targetGeneration (), context.channelId ()) || this.padsTargetIsCurrent (context.targetGeneration (), context.channelId ())) &&
+            this.padsTargetIsCurrent (context.targetGeneration (), context.channelId ()) &&
             this.controllerMappings.storage ().matches (context);
     }
 
