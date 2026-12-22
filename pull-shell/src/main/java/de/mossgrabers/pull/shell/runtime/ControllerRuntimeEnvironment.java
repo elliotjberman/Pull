@@ -42,7 +42,6 @@ import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
-import de.mossgrabers.pull.core.api.effect.SetTransportValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
@@ -992,8 +991,6 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
     {
         if (effect instanceof final SetTransportStateEffect state)
             return new BridgeEffectTarget (BridgeEffectDomain.TRANSPORT_STATE, state.state ());
-        if (effect instanceof final SetTransportValueEffect value)
-            return new BridgeEffectTarget (BridgeEffectDomain.TRANSPORT_VALUE, value.value ());
         if (effect instanceof final de.mossgrabers.pull.core.api.effect.SetCurrentParameterValueEffect parameter)
             return new BridgeEffectTarget (BridgeEffectDomain.PARAMETER, parameter.target ());
         if (effect instanceof final SetParameterValueEffect parameter)
@@ -1620,7 +1617,6 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
     private enum BridgeEffectDomain
     {
         TRANSPORT_STATE,
-        TRANSPORT_VALUE,
         PARAMETER
     }
 

@@ -113,20 +113,6 @@ abstract class SelectedTrackNoteTargetAdapter implements ISelectedTrackNoteTarge
 
 
     @Override
-    public void setVolume (final double normalizedVolume)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void setPan (final double normalizedPan)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
     public void stop ()
     {
         // Inert by default.

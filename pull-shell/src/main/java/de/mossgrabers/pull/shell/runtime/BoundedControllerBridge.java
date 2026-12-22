@@ -76,29 +76,20 @@ import de.mossgrabers.pull.core.api.effect.AcquireParameterTouchEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterEnabledEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterNormalizedValueEffect;
 import de.mossgrabers.pull.core.api.effect.ResetParameterEffect;
-import de.mossgrabers.pull.core.api.effect.DrumPadBoolean;
-import de.mossgrabers.pull.core.api.effect.DrumPadValue;
-import de.mossgrabers.pull.core.api.effect.SelectDrumPadEffect;
 import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.SelectedTrackAction;
 import de.mossgrabers.pull.core.api.effect.SelectedTrackActionEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.SelectedTrackBoolean;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackValue;
 import de.mossgrabers.pull.core.api.effect.SendNoteInputMidiEffect;
-import de.mossgrabers.pull.core.api.effect.SetDrumPadBooleanEffect;
-import de.mossgrabers.pull.core.api.effect.SetDrumPadValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetNoteViewPreferenceEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetSelectedTrackBooleanEffect;
 import de.mossgrabers.pull.core.api.effect.SetSelectedTrackMonitorEffect;
 import de.mossgrabers.pull.core.api.effect.SetSelectedTrackColorEffect;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
-import de.mossgrabers.pull.core.api.effect.SetTransportValueEffect;
 import de.mossgrabers.pull.core.api.effect.TransportState;
-import de.mossgrabers.pull.core.api.effect.TransportValue;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 
 import java.util.ArrayList;
@@ -621,12 +612,6 @@ final class BoundedControllerBridge implements ControllerBridge
             return new PreparedParameterEnabled (this.parameterTargets.prepare (enabled));
         if (effect instanceof final AcquireParameterTouchEffect touch)
             return new PreparedParameterTouch (this.parameterTargets.prepare (touch));
-        if (effect instanceof final SetTransportValueEffect setValue)
-        {
-            if (setValue.value () == TransportValue.TEMPO && (setValue.amount () < this.transport.getMinimumTempo () || setValue.amount () > this.transport.getMaximumTempo ()))
-                throw new IllegalArgumentException ("Requested tempo is outside the host range");
-            return new PreparedTransportValue (setValue.value (), setValue.amount ());
-        }
         if (effect instanceof final SetSelectedTrackBooleanEffect setBoolean)
         {
             this.requireSelectedTarget (setBoolean.targetGeneration (), setBoolean.channelId ());
@@ -641,11 +626,6 @@ final class BoundedControllerBridge implements ControllerBridge
         {
             this.requireSelectedTarget (setMonitor.targetGeneration (), setMonitor.channelId ());
             return new PreparedSelectedMonitor (setMonitor.targetGeneration (), setMonitor.channelId (), setMonitor.mode ());
-        }
-        if (effect instanceof final SetSelectedTrackValueEffect setValue)
-        {
-            this.requireSelectedTarget (setValue.targetGeneration (), setValue.channelId ());
-            return new PreparedSelectedValue (setValue.targetGeneration (), setValue.channelId (), setValue.value (), setValue.normalizedValue ());
         }
         if (effect instanceof final SelectedTrackActionEffect action)
         {
@@ -750,24 +730,6 @@ final class BoundedControllerBridge implements ControllerBridge
                 throw new IllegalArgumentException ("Note-view preference targets a stale track position");
             return new PreparedNoteViewPreference (preference.targetGeneration (), preference.channelId (), preference.trackPosition (), preference.view ());
         }
-        if (effect instanceof final SetDrumPadBooleanEffect setPad)
-        {
-            final DrumPadSnapshot pad = this.requireDrumPad (setPad.contextGeneration (), setPad.targetChannelId (), setPad.padIndex ());
-            final DrumContextSnapshot drum = this.snapshot.drum ();
-            return new PreparedDrumBoolean (setPad.contextGeneration (), setPad.targetChannelId (), drum.deviceId (), drum.baseMidiNote (), setPad.padIndex (), pad.channelId (), setPad.property (), setPad.enabled ());
-        }
-        if (effect instanceof final SetDrumPadValueEffect setPad)
-        {
-            final DrumPadSnapshot pad = this.requireDrumPad (setPad.contextGeneration (), setPad.targetChannelId (), setPad.padIndex ());
-            final DrumContextSnapshot drum = this.snapshot.drum ();
-            return new PreparedDrumValue (setPad.contextGeneration (), setPad.targetChannelId (), drum.deviceId (), drum.baseMidiNote (), setPad.padIndex (), pad.channelId (), setPad.value (), setPad.normalizedValue ());
-        }
-        if (effect instanceof final SelectDrumPadEffect selectPad)
-        {
-            final DrumPadSnapshot pad = this.requireDrumPad (selectPad.contextGeneration (), selectPad.targetChannelId (), selectPad.padIndex ());
-            final DrumContextSnapshot drum = this.snapshot.drum ();
-            return new PreparedDrumSelection (selectPad.contextGeneration (), selectPad.targetChannelId (), drum.deviceId (), drum.baseMidiNote (), selectPad.padIndex (), pad.channelId ());
-        }
         return null;
     }
 
@@ -845,8 +807,6 @@ final class BoundedControllerBridge implements ControllerBridge
             this.parameterTargets.apply (parameter.action ());
         else if (action instanceof final PreparedParameterTouch parameter)
             this.parameterTargets.apply (parameter.action ());
-        else if (action instanceof final PreparedTransportValue value)
-            this.applyTransportValue (value);
         else if (action instanceof final PreparedSelectedBoolean state)
             this.applySelectedBoolean (state);
         else if (action instanceof final PreparedSelectedColor prepared)
@@ -857,8 +817,6 @@ final class BoundedControllerBridge implements ControllerBridge
         }
         else if (action instanceof final PreparedSelectedMonitor monitor)
             this.applySelectedMonitor (monitor);
-        else if (action instanceof final PreparedSelectedValue value)
-            this.applySelectedValue (value);
         else if (action instanceof final PreparedSelectedAction selectedAction)
             this.applySelectedAction (selectedAction);
         else if (action instanceof final CurrentTrackBankHost.PreparedTrackAction trackAction)
@@ -891,12 +849,6 @@ final class BoundedControllerBridge implements ControllerBridge
             this.applyNoteInputMidi (midi);
         else if (action instanceof final PreparedNoteViewPreference preference)
             this.applyNoteViewPreference (preference);
-        else if (action instanceof final PreparedDrumBoolean state)
-            this.applyDrumBoolean (state);
-        else if (action instanceof final PreparedDrumValue value)
-            this.applyDrumValue (value);
-        else if (action instanceof final PreparedDrumSelection selection)
-            this.applyDrumSelection (selection);
         else if (action instanceof final PreparedDrumWindow window)
         {
             final SetDrumWindowPositionEffect effect = window.effect ();
@@ -1253,20 +1205,6 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private DrumPadSnapshot requireDrumPad (final long generation, final String targetID, final int padIndex)
-    {
-        final DrumContextSnapshot drum = this.snapshot.drum ();
-        if (!drum.available () || !drum.modelAligned () || drum.generation () != generation || !drum.targetChannelId ().equals (targetID))
-            throw new IllegalArgumentException ("Drum-pad effect targets a stale window");
-        if (padIndex < 0 || padIndex >= drum.pads ().size () || !drum.pads ().get (padIndex).exists ())
-            throw new IllegalArgumentException ("Drum-pad effect targets an unavailable pad");
-        final DrumPadSnapshot pad = drum.pads ().get (padIndex);
-        if (drum.deviceId ().isBlank () || pad.channelId ().isBlank ())
-            throw new IllegalArgumentException ("Drum-pad effect targets unresolved host identity");
-        return pad;
-    }
-
-
     private boolean selectedTargetIsCurrent (final long generation, final String channelID)
     {
         return this.selectedTarget.doesExist () && this.selectedTarget.getGeneration () == generation && channelID.equals (this.selectedTarget.getChannelID ());
@@ -1279,31 +1217,6 @@ final class BoundedControllerBridge implements ControllerBridge
         return context.active () && this.controllerMappings != null &&
             this.selectedTargetIsCurrent (context.targetGeneration (), context.channelId ()) &&
             this.controllerMappings.storage ().matches (context);
-    }
-
-
-    private IDrumPad currentDrumPad (final long generation, final String targetID, final String deviceID, final int baseMidiNote, final int padIndex, final String padChannelID)
-    {
-        final DrumContextSnapshot drum = this.snapshot.drum ();
-        if (!this.selectedTargetIsCurrent (drum.targetGeneration (), targetID) || !this.model.getCursorTrack ().doesExist () || !targetID.equals (this.model.getCursorTrack ().getChannelID ()) || !drum.available () || drum.generation () != generation || !targetID.equals (drum.targetChannelId ()) || padIndex < 0 || padIndex >= drum.pads ().size ())
-            return null;
-        final IDrumDevice device = this.model.getDrumDevice ();
-        if (!device.doesExist () || !device.hasDrumPads () || !deviceID.equals (device.getID ()))
-            return null;
-        final IDrumPadBank bank = device.getDrumPadBank ();
-        if (clampMidiNote (bank.getScrollPosition ()) != baseMidiNote)
-            return null;
-        final IDrumPad pad = bank.getItem (padIndex);
-        return pad.doesExist () && padChannelID.equals (pad.getChannelID ()) ? pad : null;
-    }
-
-
-    private void applyTransportValue (final PreparedTransportValue request)
-    {
-        if (request.value () == TransportValue.TEMPO)
-            this.transport.setTempo (request.amount ());
-        else
-            this.transport.setPosition (request.amount ());
     }
 
 
@@ -1326,17 +1239,6 @@ final class BoundedControllerBridge implements ControllerBridge
     {
         if (this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
             this.selectedTarget.setMonitorMode (SelectedTrackMonitorMode.valueOf (request.mode ().name ()));
-    }
-
-
-    private void applySelectedValue (final PreparedSelectedValue request)
-    {
-        if (!this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
-            return;
-        if (request.value () == SelectedTrackValue.VOLUME)
-            this.selectedTarget.setVolume (request.amount ());
-        else
-            this.selectedTarget.setPan (request.amount ());
     }
 
 
@@ -1428,20 +1330,6 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private void applyDrumBoolean (final PreparedDrumBoolean request)
-    {
-        final IDrumPad pad = this.currentDrumPad (request.generation (), request.targetID (), request.deviceID (), request.baseMidiNote (), request.padIndex (), request.padChannelID ());
-        if (pad == null)
-            return;
-        if (request.property () == DrumPadBoolean.ACTIVATED)
-            pad.setIsActivated (request.enabled ());
-        else if (request.property () == DrumPadBoolean.MUTED)
-            pad.setMute (request.enabled ());
-        else
-            pad.setSolo (request.enabled ());
-    }
-
-
     private void applyDrumBankPosition (final PreparedDrumBankPosition request)
     {
         final SetDrumBankPositionEffect effect = request.effect ();
@@ -1459,26 +1347,6 @@ final class BoundedControllerBridge implements ControllerBridge
             view.getKeyManager ().clearPressedKeys ();
         this.model.getScales ().setDrumOffset (effect.baseMidiNote ());
         bank.scrollTo (effect.baseMidiNote (), effect.adjustPage ());
-    }
-
-
-    private void applyDrumSelection (final PreparedDrumSelection request)
-    {
-        final IDrumPad pad = this.currentDrumPad (request.generation (), request.targetID (), request.deviceID (), request.baseMidiNote (), request.padIndex (), request.padChannelID ());
-        if (pad != null)
-            pad.select ();
-    }
-
-
-    private void applyDrumValue (final PreparedDrumValue request)
-    {
-        final IDrumPad pad = this.currentDrumPad (request.generation (), request.targetID (), request.deviceID (), request.baseMidiNote (), request.padIndex (), request.padChannelID ());
-        if (pad == null)
-            return;
-        if (request.value () == DrumPadValue.VOLUME)
-            pad.getVolumeParameter ().setNormalizedValue (request.amount ());
-        else
-            pad.getPanParameter ().setNormalizedValue (request.amount ());
     }
 
 
@@ -1605,11 +1473,6 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private record PreparedTransportValue (TransportValue value, double amount) implements ControllerBridge.PreparedAction
-    {
-    }
-
-
     private record PreparedParameterSet (ParameterTargetHost.PreparedSet action) implements ControllerBridge.PreparedAction
     {
     }
@@ -1659,11 +1522,6 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private record PreparedSelectedValue (long generation, String channelID, SelectedTrackValue value, double amount) implements ControllerBridge.PreparedAction
-    {
-    }
-
-
     private record PreparedSelectedAction (long generation, String channelID, SelectedTrackAction action) implements ControllerBridge.PreparedAction
     {
     }
@@ -1702,11 +1560,6 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private record PreparedDrumBoolean (long generation, String targetID, String deviceID, int baseMidiNote, int padIndex, String padChannelID, DrumPadBoolean property, boolean enabled) implements ControllerBridge.PreparedAction
-    {
-    }
-
-
     private record PreparedDrumWindow (SetDrumWindowPositionEffect effect, long targetGeneration, int previousBase) implements ControllerBridge.PreparedAction { }
 
     private record PreparedDrumBankPosition (SetDrumBankPositionEffect effect, long targetGeneration, String deviceId, int previousBase) implements ControllerBridge.PreparedAction
@@ -1715,16 +1568,6 @@ final class BoundedControllerBridge implements ControllerBridge
 
 
     private record PreparedHostNotification (String text) implements ControllerBridge.PreparedAction
-    {
-    }
-
-
-    private record PreparedDrumSelection (long generation, String targetID, String deviceID, int baseMidiNote, int padIndex, String padChannelID) implements ControllerBridge.PreparedAction
-    {
-    }
-
-
-    private record PreparedDrumValue (long generation, String targetID, String deviceID, int baseMidiNote, int padIndex, String padChannelID, DrumPadValue value, double amount) implements ControllerBridge.PreparedAction
     {
     }
 
