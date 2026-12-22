@@ -14,7 +14,6 @@ import de.mossgrabers.pull.core.api.ControllerViewFacet;
 import de.mossgrabers.pull.core.api.CoreResult;
 import de.mossgrabers.pull.core.api.CoreExecutionRequirements;
 import de.mossgrabers.pull.core.api.DesiredParameterTouches;
-import de.mossgrabers.pull.core.api.ParameterTargetRef;
 import de.mossgrabers.pull.core.api.DesiredBridgeSubscriptions;
 import de.mossgrabers.pull.core.api.DesiredControllerActions;
 import de.mossgrabers.pull.core.api.DesiredControllerMappings;
@@ -37,7 +36,6 @@ import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
-import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.event.TouchInputEvent;
 import de.mossgrabers.pull.core.api.output.DesiredHardwareOutput;
 import de.mossgrabers.pull.core.api.output.DesiredTouchStrip;
@@ -76,7 +74,6 @@ public final class CompiledWorkspace
     private final Map<ControlId, ParameterSlot>        parameterBindings;
     private final List<ControllerView>                 eventObservers;
 
-    private boolean                                    started;
 
 
     private CompiledWorkspace (final String name, final List<CompiledView> views, final DesiredInputRoutes desiredInputRoutes, final DesiredBridgeSubscriptions desiredBridgeSubscriptions, final DesiredControllerWorkspace desiredControllerWorkspace, final DesiredControllerActions desiredControllerActions, final DesiredParameterBanks desiredParameterBanks, final Map<RouteKey, List<ControllerView>> inputOwners, final Map<ControlId, List<ControllerView>> directInputOwners, final Map<RouteKey, ActionOwner> actionOwners, final Map<ControlId, ParameterSlot> parameterBindings)
@@ -168,18 +165,6 @@ public final class CompiledWorkspace
     }
 
 
-    /**
-     * Get the selected profile for every composed view.
-     *
-     * @return Profiles keyed by stable view ID
-     */
-    public Map<String, ViewProfile> profiles ()
-    {
-        final Map<String, ViewProfile> profiles = new LinkedHashMap<> ();
-        this.views.forEach (view -> profiles.put (view.id (), view.profile ()));
-        return Map.copyOf (profiles);
-    }
-
 
     /** Relinquish page-local desired state before selecting another composition. */
     public void deactivate ()
@@ -189,66 +174,7 @@ public final class CompiledWorkspace
     }
 
 
-    /**
-     * Start every view and render the complete workspace.
-     *
-     * @param snapshot Initial snapshot
-     * @return Complete core result
-     */
-    public CoreResult start (final ControllerSnapshot snapshot)
-    {
-        Objects.requireNonNull (snapshot, "snapshot");
-        if (this.started)
-            throw new IllegalStateException ("Workspace can only be started once");
 
-        for (final CompiledView view: this.views)
-            view.view ().start (snapshot);
-        this.started = true;
-        return this.render (snapshot, List.of ());
-    }
-
-
-    /**
-     * Activate this workspace from the latest authoritative snapshot. The first activation starts
-     * every view; later activations reconcile retained view state before rendering.
-     *
-     * @param snapshot Current snapshot
-     * @return Complete core result
-     */
-    public CoreResult activate (final ControllerSnapshot snapshot)
-    {
-        Objects.requireNonNull (snapshot, "snapshot");
-        if (!this.started)
-            return this.start (snapshot);
-
-        for (final CompiledView view: this.views)
-            view.view ().reconcile (snapshot);
-        return this.render (snapshot, List.of ());
-    }
-
-
-
-
-    /**
-     * Route one event and render the complete workspace.
-     *
-     * @param event Event
-     * @param snapshot Authoritative state after the event
-     * @return Complete core result
-     */
-    public CoreResult handle (final CoreEvent event, final ControllerSnapshot snapshot)
-    {
-        this.requireStarted ();
-        Objects.requireNonNull (event, "event");
-        Objects.requireNonNull (snapshot, "snapshot");
-
-        final List<CoreEffect> effects = new ArrayList<> ();
-        for (final CompiledView view: this.views)
-            view.view ().reconcile (snapshot);
-        for (final ControllerView view: this.receivers (event))
-            effects.addAll (view.handle (event, snapshot));
-        return this.render (snapshot, effects);
-    }
 
 
     /** Exact view instances, used only by the core's gesture/lifecycle router. */
@@ -264,46 +190,7 @@ public final class CompiledWorkspace
     }
 
 
-    /** Resolve a physical edge through the active view-owned semantic action table. */
-    public ResolvedControllerAction resolveAction (final ControllerInputEvent input, final ControllerSnapshot snapshot)
-    {
-        Objects.requireNonNull (input, "input");
-        Objects.requireNonNull (snapshot, "snapshot");
-        if (input.phase () != InputPhase.BEGIN)
-            return null;
-        final ActionOwner owner = this.actionOwners.get (new RouteKey (input.controlId (), input.kind ()));
-        if (owner == null)
-            return null;
-        return owner.resolve (input, snapshot);
-    }
 
-
-    /** Execute one previously resolved semantic action and render the complete workspace. */
-    public CoreResult handleAction (final ResolvedControllerAction action, final ControllerSnapshot snapshot)
-    {
-        final List<CoreEffect> effects = new ArrayList<> (action.immediateEffects ());
-        effects.addAll (this.dispatchAction (action, snapshot));
-        return this.render (snapshot, effects);
-    }
-
-
-    /**
-     * Execute one previously resolved semantic action without rendering the workspace. This lets
-     * the runtime select the composition produced by a navigation action before any view renders.
-     *
-     * @param action Resolved action
-     * @param snapshot Authoritative state at dispatch
-     * @return Effects emitted by the action
-     */
-    public List<CoreEffect> dispatchAction (final ResolvedControllerAction action, final ControllerSnapshot snapshot)
-    {
-        this.requireStarted ();
-        Objects.requireNonNull (action, "action");
-        Objects.requireNonNull (snapshot, "snapshot");
-        for (final CompiledView view: this.views)
-            view.view ().reconcile (snapshot);
-        return action.dispatch ();
-    }
 
 
     /** Resolve current view-selected slots without changing a view's declared control footprint. */
@@ -352,12 +239,6 @@ public final class CompiledWorkspace
         return Map.copyOf (bindings);
     }
 
-
-    /** Resolve a physical continuous control through this workspace's parameter mapping. */
-    public ParameterSlot parameterSlotOrNull (final ControlId control)
-    {
-        return this.parameterBindings.get (Objects.requireNonNull (control, "control"));
-    }
 
 
     CoreResult render (final ControllerSnapshot snapshot, final List<CoreEffect> effects)
@@ -801,13 +682,6 @@ public final class CompiledWorkspace
             if (target.putIfAbsent (control, value) != null)
                 throw new IllegalStateException ("duplicate " + outputName + " for " + control + " while rendering " + viewId);
         });
-    }
-
-
-    private void requireStarted ()
-    {
-        if (!this.started)
-            throw new IllegalStateException ("Workspace is not started");
     }
 
 

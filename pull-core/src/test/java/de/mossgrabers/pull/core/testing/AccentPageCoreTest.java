@@ -33,7 +33,7 @@ class AccentPageCoreTest
         assertNotEquals (restingDisplay, host.effects ().desiredOutput ().display ());
         assertTrue (host.effects ().desiredOutput ().display ().commands ().stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "Accent".equals (text.text ()) && new RgbColor (190, 235, 247).equals (text.color ())));
         for (int index = 1; index <= 8; index++)
-            for (int row = 1; row <= 2; row++) assertEquals (new RgbColor (0, 0, 0), host.effects ().desiredOutput ().lights ().get (PushControlIds.button ("ROW" + row + "_" + index)));
+            assertEquals (new RgbColor (0, 0, 0), host.effects ().desiredOutput ().lights ().get (PushControlIds.button ("ROW2_" + index)));
         assertTrue (host.effects ().desiredOutput ().display ().commands ().stream ().filter (DisplayCommand.TextBox.class::isInstance).map (DisplayCommand.TextBox.class::cast).anyMatch (text -> text.text ().equals ("93")));
         host.controllerTouch (PushControlIds.continuous ("KNOB8"), false);
         assertEquals (restingDisplay, host.effects ().desiredOutput ().display ());

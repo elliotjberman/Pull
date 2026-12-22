@@ -16,7 +16,6 @@ import de.mossgrabers.pull.core.api.effect.ResetAutomationOverridesEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
-import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
@@ -44,13 +43,9 @@ public final class AutomationControlView implements ControllerView
     private final AutomationControlState state;
     private static final Set<ControllerActionBinding> ACTIONS = Set.of (new ControllerActionBinding (BUTTON, InputKind.BUTTON,
         ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)));
-    private final DeferredButtonAdmission admission = new DeferredButtonAdmission ();
-    private final List<Gesture> pending = new ArrayList<> ();
-    private Gesture held;
-    private ControllerSnapshot latest;
-    private boolean restoreOnRelease;
+    private final ButtonPresses presses = new ButtonPresses ();
     private final ControllerPageTransitions pages;
-    private ControllerPageTransitions.Request lastEntry;
+    private boolean restoreOnRelease;
 
     AutomationControlView (final AutomationControlState state, final ControllerPageTransitions pages)
     {
@@ -60,15 +55,7 @@ public final class AutomationControlView implements ControllerView
     @Override public String id () { return "automation-control"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
-    @Override public void start (final ControllerSnapshot snapshot) { this.deactivate (); this.latest = snapshot; }
-    @Override public void deactivate () { this.pending.forEach (gesture -> this.pages.cancel (gesture.page)); this.pages.cancel (this.lastEntry); this.admission.clear (); this.pending.clear (); this.held = null; this.restoreOnRelease = false; this.lastEntry = null; }
-
-    @Override
-    public void reconcile (final ControllerSnapshot snapshot)
-    {
-        this.latest = snapshot;
-        this.pages.observe ();
-    }
+    @Override public void deactivate () { this.presses.clear (); this.restoreOnRelease = false; }
 
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
@@ -79,16 +66,7 @@ public final class AutomationControlView implements ControllerView
     @Override
     public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget target, final ControllerSnapshot snapshot)
     {
-        return BUTTON.equals (control) && this.held != null ? this.cancelGesture (this.held) : List.of ();
-    }
-
-    private List<CoreEffect> cancelGesture (final Gesture gesture)
-    {
-        this.pages.relinquish (gesture.page);
-        this.pending.remove (gesture);
-        this.admission.finish (gesture.ticket);
-        if (this.held == gesture) this.held = null;
-        if (this.lastEntry == gesture.page) this.lastEntry = null;
+        this.presses.cancel (control);
         return List.of ();
     }
 
@@ -97,87 +75,54 @@ public final class AutomationControlView implements ControllerView
     {
         final boolean deleting = snapshot.pressedControls ().contains (DELETE);
         if (!deleting) this.restoreOnRelease = false;
-        final Gesture gesture = new Gesture (this.admission.begin (), this.restoreOnRelease, deleting && this.restoreOnRelease ? this.pages.adopt (this.lastEntry) : null);
-        if (gesture.page != null) this.lastEntry = gesture.page;
-        if (deleting && snapshot.bridge ().automation ().available ())
-            gesture.reset = new ResetAutomationOverridesEffect (snapshot.bridge ().automation ().projectIdentity ());
-        this.pending.add (gesture);
-        this.held = gesture;
-        final var action = this.admission.action (gesture.ticket, binding.intent (), () -> this.advance (gesture, this.latest)).onCancellation (() -> this.cancelGesture (gesture));
+        final Press press = new Press ();
+        final var automation = snapshot.bridge ().automation ();
+        if (deleting && automation.available ())
+            press.then (latest -> automation.projectIdentity ().equals (latest.bridge ().automation ().projectIdentity ()) ? List.of (new ResetAutomationOverridesEffect (automation.projectIdentity ())) : List.of ());
+        final var action = this.presses.begin (BUTTON, binding.intent (), press);
         // Delete's physical release can precede admission, so consume it at the original BEGIN.
         return deleting ? action.withImmediateConsumption (DELETE) : action;
     }
+
     @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.AUTOMATION); }
     @Override public CoreExecutionRequirements executionRequirements () { return new CoreExecutionRequirements (this.state.pending ()); }
 
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        final List<CoreEffect> effects = new ArrayList<> ();
-        this.reconcile (snapshot);
-        if (event instanceof final ControllerInputEvent input && BUTTON.equals (input.controlId ()) && input.kind () == InputKind.BUTTON && this.held != null)
-        {
-            final Gesture gesture = this.held;
-            final boolean deleting = snapshot.pressedControls ().contains (DELETE);
-            if (input.phase () != InputPhase.BEGIN && deleting) effects.add (new ConsumeControllerButtonEffect (DELETE));
-            if (input.phase () == InputPhase.LONG && !deleting)
-            {
-                this.restoreOnRelease = true;
-                gesture.restoreOnRelease = true;
-                gesture.page = this.pages.temporary (this.pages.origin (), "AUTOMATION");
-                this.lastEntry = gesture.page;
-            }
-            else if (input.phase () == InputPhase.END)
-            {
-                gesture.ended = true;
-                this.held = null;
-                gesture.releaseSuppressed = deleting;
-                if (!deleting && !gesture.restoreOnRelease && snapshot.bridge ().automation ().available ())
-                    gesture.toggleProject = snapshot.bridge ().automation ().projectIdentity ();
-            }
-        }
-        for (final Gesture gesture: List.copyOf (this.pending)) effects.addAll (this.advance (gesture, snapshot));
+        final List<CoreEffect> effects = new ArrayList<> (this.presses.handle (event, snapshot));
         effects.addAll (this.state.advance (snapshot));
         return List.copyOf (effects);
     }
 
-    private List<CoreEffect> advance (final Gesture gesture, final ControllerSnapshot snapshot)
+    /** Holding shows the page until release. Releasing with Delete keeps it, and the next Delete press takes it over. */
+    private final class Press extends ControllerPageTransitions.PagePress
     {
-        if (!gesture.ticket.admitted ()) return List.of ();
-        final List<CoreEffect> effects = new ArrayList<> ();
-        if (gesture.reset != null)
-        {
-            if (gesture.reset.projectIdentity ().equals (snapshot.bridge ().automation ().projectIdentity ())) effects.add (gesture.reset);
-            gesture.reset = null;
-        }
-        if (gesture.ended && gesture.restoreOnRelease) this.pages.release (gesture.page, !gesture.releaseSuppressed);
-        this.pages.advance (gesture.page);
-        if (!gesture.ended || !this.pages.complete (gesture.page)) return List.copyOf (effects);
-        if (!gesture.releaseSuppressed && !gesture.restoreOnRelease && !gesture.toggleProject.isEmpty () && gesture.toggleProject.equals (snapshot.bridge ().automation ().projectIdentity ()))
-        {
-            this.state.toggle (snapshot);
-            effects.addAll (this.state.advance (snapshot));
-        }
-        this.pending.remove (gesture);
-        this.admission.finish (gesture.ticket);
-        return List.copyOf (effects);
-    }
+        private boolean returning = AutomationControlView.this.restoreOnRelease;
+        private Press () { super (AutomationControlView.this.pages, AutomationControlView.this.restoreOnRelease ? AutomationControlView.this.pages.adopt ("AUTOMATION") : null); }
 
-    private static final class Gesture
-    {
-        private final DeferredButtonAdmission.Ticket ticket;
-        private boolean restoreOnRelease;
-        private boolean ended;
-        private boolean releaseSuppressed;
-        private ControllerPageTransitions.Request page;
-        private ResetAutomationOverridesEffect reset;
-        private String toggleProject = "";
-        private Gesture (final DeferredButtonAdmission.Ticket ticket, final boolean restoreOnRelease, final ControllerPageTransitions.Request page)
+        @Override
+        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
         {
-            this.ticket = ticket;
+            if (snapshot.pressedControls ().contains (DELETE)) return List.of (new ConsumeControllerButtonEffect (DELETE));
+            this.returning = true;
+            AutomationControlView.this.restoreOnRelease = true;
+            this.open (AutomationControlView.this.pages.temporary (AutomationControlView.this.pages.origin (), "AUTOMATION"));
+            return List.of ();
+        }
 
-            this.restoreOnRelease = restoreOnRelease;
-            this.page = page;
+        @Override
+        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        {
+            if (snapshot.pressedControls ().contains (DELETE)) return List.of (new ConsumeControllerButtonEffect (DELETE));
+            final var automation = snapshot.bridge ().automation ();
+            if (this.returning) this.close ();
+            else if (automation.available ()) this.then (latest -> {
+                if (!automation.projectIdentity ().equals (latest.bridge ().automation ().projectIdentity ())) return List.of ();
+                AutomationControlView.this.state.toggle (latest);
+                return AutomationControlView.this.state.advance (latest);
+            });
+            return List.of ();
         }
     }
 

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import static de.mossgrabers.pull.core.ui.PageStyle.*;
+import static de.mossgrabers.pull.core.ui.page.MixerPageStyle.PARAMETER_HEIGHT;
 
 /** Pure hardware-identity output. The Info/Setup menu remains available before identity arrives. */
 public final class InfoPageRenderer
@@ -19,7 +20,7 @@ public final class InfoPageRenderer
     {
         final Map<ControlId, RgbColor> lights = new LinkedHashMap<> ();
         final List<DisplayCommand> commands = new ArrayList<> ();
-        commands.add (new DisplayCommand.Rectangle (0, 0, WIDTH, HEIGHT, BLACK));
+        commands.add (new DisplayCommand.Rectangle (0, 0, WIDTH, PARAMETER_HEIGHT, BLACK));
         ConfigurationTabs.append (commands, lights, false);
         if (state.hardwareAvailable ())
         {
@@ -31,7 +32,7 @@ public final class InfoPageRenderer
             commands.add (new DisplayCommand.TextBox ("Waiting for Push hardware information", InfoPageStyle.INSET, InfoPageStyle.STATUS_TOP,
                 WIDTH - 2 * InfoPageStyle.INSET, InfoPageStyle.STATUS_HEIGHT, DisplayTextAlignment.LEFT, WHITE,
                 InfoPageStyle.STATUS_FONT, InfoPageStyle.MINIMUM_FONT, DisplayTextFit.SHRINK_ELLIPSIS));
-        return new PageVisuals (lights, new ControllerDisplayScene (WIDTH, HEIGHT, commands));
+        return new PageVisuals (lights, new ControllerDisplayScene (WIDTH, PARAMETER_HEIGHT, commands));
     }
 
     private static void field (final List<DisplayCommand> commands, final int column, final int span, final String label, final String value)

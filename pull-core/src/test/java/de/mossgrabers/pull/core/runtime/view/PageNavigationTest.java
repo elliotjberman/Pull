@@ -14,6 +14,7 @@ import de.mossgrabers.pull.core.api.ControllerTemporaryPage;
 import de.mossgrabers.pull.core.api.DesiredControllerPageState;
 import de.mossgrabers.pull.core.api.ParameterSlot;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
+import de.mossgrabers.pull.core.view.RoutedWorkspace;
 import de.mossgrabers.pull.core.view.ResolvedControllerAction;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PageNavigationTest
 {
     private final PageNavigation pages = PageNavigation.defaults ();
-    private final CompiledWorkspace dispatch = CompiledWorkspace.compile ("page-actions", List.of ());
+    private final RoutedWorkspace dispatch = new RoutedWorkspace (CompiledWorkspace.compile ("page-actions", List.of ()));
 
     private static final ControllerSnapshot SNAPSHOT = new ControllerSnapshot (0, 0, new ShellCapabilities (Map.of ()), ClipCatalogSnapshot.empty (), Map.of (), Set.of (), Set.of ());
 

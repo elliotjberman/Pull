@@ -117,7 +117,7 @@ public final class InputGestureRouter
     {
         final PendingAction pending = this.actions.remove (action);
         if (pending != null && pending.cancelled) return List.of ();
-        final List<CoreEffect> effects = action.dispatch ();
+        final List<CoreEffect> effects = action.dispatch (this.viewSnapshot (snapshot));
         if (pending != null && !effects.isEmpty ()) this.retainEffectRequirements (pending.binding.action.view ());
         return effects;
     }

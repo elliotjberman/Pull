@@ -176,7 +176,7 @@ class TransportSettingsViewsTest
         assertTrue (f.initial.desiredControllerState ().workspace ().facets ().isEmpty (), "the page is independent of stable workspace registration");
         assertEquals (16, f.initial.desiredOutput ().lights ().size ());
         assertTrue (f.initial.desiredOutput ().display ().isPresent ());
-        assertEquals (ParameterSlot.METRONOME_VOLUME, f.workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB8")));
+        assertEquals (ParameterSlot.METRONOME_VOLUME, f.workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB8"), f.snapshot ()));
         assertTrue (f.edge ("ROW1_4", InputPhase.END).effects ().isEmpty ());
         f.edge ("ROW1_4", InputPhase.BEGIN);
         assertEquals (List.of (new SetPreRollEffect ("project-a", PreRoll.FOUR_BARS)), f.edge ("ROW1_4", InputPhase.END).effects ());
