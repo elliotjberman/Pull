@@ -144,7 +144,7 @@ class AccentViewsTest
         private Fixture (final boolean page)
         {
             this.view = page ? new AccentPageView (this.navigation) : new AccentControlView (new ControllerPageTransitions (this.navigation));
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("test", page ? List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of ()), new SessionStopGesture (), this.navigation)) : List.of (this.view)));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("test", page ? List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of ()), new SessionStopGesture (), this.navigation, new TrackToggles ())) : List.of (this.view)));
             this.workspace.start (this.snapshot ());
         }
         private ControllerInputEvent input (final ControlId id, final InputKind kind, final InputPhase phase, final long value) { this.sequence++; return new ControllerInputEvent (this.sequence, this.sequence, id, kind, phase, value); }
@@ -166,7 +166,7 @@ class AccentViewsTest
         {
             final var settings = this.available ? new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), this.enabled, this.velocity) : ControllerSettingsSnapshot.empty ();
             final var layout = new ControllerLayoutSnapshot (1, "PLAY", "TRACK", false, false, 0, GridPressureConfiguration.OFF);
-            final var bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), SelectedTrackSnapshot.empty (), SessionBankSnapshot.empty (), layout, NoteViewSnapshot.empty (), NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty (), AutomationSnapshot.empty (), new EncoderConfigurationSnapshot (true, 1024, 10, 80, -35), CurrentTrackBankSnapshot.empty (), TransportSettingsSnapshot.empty (), settings);
+            final var bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), TrackSnapshot.empty (), SessionBankSnapshot.empty (), layout, NoteViewSnapshot.empty (), NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty (), AutomationSnapshot.empty (), new EncoderConfigurationSnapshot (true, 1024, 10, 80, -35), CurrentTrackBankSnapshot.empty (), TransportSettingsSnapshot.empty (), settings);
             return new ControllerSnapshot (this.sequence, this.sequence, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());
         }
     }

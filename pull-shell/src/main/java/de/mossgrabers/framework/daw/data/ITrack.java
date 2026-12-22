@@ -6,7 +6,7 @@ package de.mossgrabers.framework.daw.data;
 
 import de.mossgrabers.framework.daw.constants.RecordQuantization;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.framework.parameter.IParameter;
 
 import java.util.Arrays;
@@ -17,7 +17,7 @@ import java.util.Arrays;
  *
  * @author Jürgen Moßgraber
  */
-public interface ITrack extends IChannel
+public interface ITrack extends IChannel, ITrackControls
 {
     /**
      * Is the track a group?
@@ -50,14 +50,6 @@ public interface ITrack extends IChannel
 
 
     /**
-     * Expand or collapse the group.
-     *
-     * @param isExpanded True to expand the group otherwise collapse it
-     */
-    void setGroupExpanded (boolean isExpanded);
-
-
-    /**
      * Toggle the expanded state of the group.
      */
     void toggleGroupExpanded ();
@@ -77,14 +69,6 @@ public interface ITrack extends IChannel
      * @return True if armed for recording
      */
     boolean isRecArm ();
-
-
-    /**
-     * Turn on/off record arm.
-     *
-     * @param value True to turn arm the track for recording, otherwise off
-     */
-    void setRecArm (boolean value);
 
 
     /**
@@ -114,15 +98,7 @@ public interface ITrack extends IChannel
      *
      * @return The monitor mode
      */
-    SelectedTrackMonitorMode getMonitorMode ();
-
-
-    /**
-     * Set the monitor mode.
-     *
-     * @param mode The monitor mode
-     */
-    void setMonitorMode (SelectedTrackMonitorMode mode);
+    TrackMonitorMode getMonitorMode ();
 
 
     /**
@@ -172,21 +148,6 @@ public interface ITrack extends IChannel
      * @return True if a clip is playing on the track.
      */
     boolean isPlaying ();
-
-
-    /**
-     * Stop playback on the track. Alternative function to stop playback on the track, e.g. not
-     * quantized, if true.
-     *
-     * @param isAlternative True, to execute the alternative function
-     */
-    void stop (boolean isAlternative);
-
-
-    /**
-     * Switch playback back to the arrangement.
-     */
-    void returnToArrangement ();
 
 
     /**

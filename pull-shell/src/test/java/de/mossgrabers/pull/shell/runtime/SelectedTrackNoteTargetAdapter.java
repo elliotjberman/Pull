@@ -3,8 +3,9 @@
 
 package de.mossgrabers.pull.shell.runtime;
 
+import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 
 
 /** Test adapter with inert selected-track mutations. */
@@ -56,72 +57,18 @@ abstract class SelectedTrackNoteTargetAdapter implements ISelectedTrackNoteTarge
     }
 
 
-    @Override
-    public void setActivated (final boolean activated)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void setGroupExpanded (final boolean expanded)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void setArmed (final boolean armed)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void setColor (final float red, final float green, final float blue)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void setMonitorMode (final SelectedTrackMonitorMode mode)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void setMuted (final boolean muted)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void setSoloed (final boolean soloed)
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void stop ()
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void stopImmediately ()
-    {
-        // Inert by default.
-    }
-
-
-    @Override
-    public void returnToArrangement ()
-    {
-        // Inert by default.
-    }
+    // Changes are inert by default.
+    @Override public void setIsActivated (final boolean value) { }
+    @Override public void setGroupExpanded (final boolean isExpanded) { }
+    @Override public void setRecArm (final boolean value) { }
+    @Override public void setMonitorMode (final TrackMonitorMode mode) { }
+    @Override public void setMute (final boolean value) { }
+    @Override public void setSolo (final boolean value) { }
+    @Override public void setColor (final ColorEx color) { }
+    @Override public void select () { }
+    @Override public void duplicate () { }
+    @Override public void remove () { }
+    @Override public void enter () { }
+    @Override public void stop (final boolean isAlternative) { }
+    @Override public void returnToArrangement () { }
 }

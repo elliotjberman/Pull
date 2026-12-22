@@ -46,7 +46,7 @@ public final class TrackMixControlView implements ControllerView
         if (!BUTTON.equals (control)) return ControllerView.super.inputTarget (control, kind, snapshot);
         if (!snapshot.bridge ().controllerSettings ().available ()) return null;
         final var bank = snapshot.bridge ().currentTrackBank ();
-        final String first = bank.tracks ().isEmpty () ? "" : bank.tracks ().getFirst ().track ().channelId ();
+        final String first = bank.tracks ().isEmpty () ? "" : bank.tracks ().getFirst ().channelId ();
         return new InputTarget.Composite (List.of (
             new InputTarget.Context (control, "current-track-bank", bank.bankId (), bank.generation ()),
             new InputTarget.Context (control, "first-track", first, bank.generation ())));
@@ -92,12 +92,12 @@ public final class TrackMixControlView implements ControllerView
         return new ViewOutput (Map.of (BUTTON, new RgbColor (brightness, brightness, brightness)), Map.of ());
     }
 
-    private static CurrentTrackTarget firstUnselectedTrack (final ControllerSnapshot snapshot)
+    private static String firstUnselectedTrack (final ControllerSnapshot snapshot)
     {
         final var bank = snapshot.bridge ().currentTrackBank ();
-        if (bank.tracks ().isEmpty () || bank.tracks ().stream ().anyMatch (track -> track.track ().selected ())) return null;
-        final var first = bank.tracks ().getFirst ().track ();
-        return first.exists () ? new CurrentTrackTarget (bank.generation (), bank.bankId (), 0, first.channelId ()) : null;
+        if (bank.tracks ().isEmpty () || bank.tracks ().stream ().anyMatch (TrackSnapshot::selected)) return null;
+        final var first = bank.tracks ().getFirst ();
+        return first.exists () ? first.channelId () : null;
     }
 
     /** Enters the page on press. Releasing a long press returns to the captured page, even after an intervening one. */
@@ -112,11 +112,11 @@ public final class TrackMixControlView implements ControllerView
             final String visible = navigation.legacyAlias ();
             final PageNavigation.Origin origin = navigation.origin ();
             final String destination = "TRACK".equals (visible) ? snapshot.bridge ().controllerSettings ().globalMixMode () : "TRACK";
-            final CurrentTrackTarget firstTrack = firstUnselectedTrack (snapshot);
+            final String firstTrack = firstUnselectedTrack (snapshot);
             this.previous = !"TRACK".equals (visible) && !GLOBAL_MODES.contains (visible) ? navigation.state ().selected () : ControllerPageRef.none ();
             this.then (latest -> {
                 this.entered = !destination.isBlank () && navigation.select (origin, navigation.resolve (destination));
-                return !this.entered || firstTrack == null ? List.of () : List.of (new CurrentTrackActionEffect (firstTrack, CurrentTrackActionEffect.Action.SELECT));
+                return !this.entered || firstTrack == null ? List.of () : List.of (new TrackEffect (firstTrack, TrackEffect.Action.SELECT));
             });
         }
 

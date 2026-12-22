@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
+import static de.mossgrabers.pull.core.testing.TestTrack.bank;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TrackMixerControlsViewTest
@@ -154,11 +156,11 @@ class TrackMixerControlsViewTest
             final ParameterSlot slot = ParameterSlot.selectedTrackSend (index);
             parameters.put (slot, new ParameterTargetSnapshot (target (slot), "Send " + index, 64, 64, "64 units", 128, 0, Optional.of (enabled), new ParameterTargetIdentitySnapshot ("channel-send", "track-a", 0, index)));
         }
-        final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (1, "track-a", "Track", 0, "Instrument", true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, COLOR);
-        final List<CurrentTrackSnapshot> tracks = new ArrayList<> ();
-        tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot ("track-a", 0, "Track", true, true, true, false, false, false, false, SessionTrackType.INSTRUMENT, COLOR), false, 0.5, 0.4));
-        for (int index = 1; index < 8; index++) tracks.add (CurrentTrackSnapshot.empty ());
-        final CurrentTrackBankSnapshot bank = new CurrentTrackBankSnapshot (1, "main", 0, tracks, "track-a", false, 1, true);
+        final TrackSnapshot selected = track ("track-a").name ("Track").generation (1).selected (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
+        final List<TrackSnapshot> tracks = new ArrayList<> ();
+        tracks.add (track ("track-a").name ("Track").selected (true).color (COLOR).build ());
+        for (int index = 1; index < 8; index++) tracks.add (TrackSnapshot.empty ());
+        final CurrentTrackBankSnapshot bank = bank (1, "main", 0, tracks, "track-a", false, 1, true);
         final ControllerBridgeSnapshot empty = ControllerBridgeSnapshot.empty ();
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), empty.layout (), empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (parameters, Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), empty.master (), empty.project (), new AutomationSnapshot ("project-a", false, true), CONFIG, bank);
         return new ControllerSnapshot (++this.revision, this.revision, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), pressed, touched);
@@ -167,7 +169,7 @@ class TrackMixerControlsViewTest
     {
         private final TrackMixerPageState state = new TrackMixerPageState ();
         private final RoutedWorkspace workspace;
-        private Fixture (final boolean normal) { this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Track", List.of (new TrackMixerControlsView (this.state, normal), new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), PageNavigation.defaults ())))); }
+        private Fixture (final boolean normal) { this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Track", List.of (new TrackMixerControlsView (this.state, normal), new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), PageNavigation.defaults (), new TrackToggles ())))); }
         private CoreResult page (final int index, final ControllerSnapshot snapshot)
         {
             final var event = new ControllerInputEvent (1, 1, upper (index), InputKind.BUTTON, InputPhase.BEGIN, 127);

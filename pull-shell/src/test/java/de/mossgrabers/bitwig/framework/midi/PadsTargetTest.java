@@ -41,13 +41,13 @@ class PadsTargetTest
 
         assertEquals ("group", fixture.pads.getChannelID ());
         assertFalse (fixture.pads.canHoldNotes ());
-        assertEquals ("group", fixture.pads.snapshot ().trackID ());
+        assertEquals ("group", fixture.pads.snapshot ().channelId ());
 
         fixture.childEngaged.set (true);
 
         assertEquals ("drums", fixture.pads.getChannelID ());
         assertTrue (fixture.pads.canHoldNotes ());
-        assertEquals ("drums", fixture.pads.snapshot ().trackID ());
+        assertEquals ("drums", fixture.pads.snapshot ().channelId ());
         assertEquals (fixture.pads.getGeneration (), fixture.pads.snapshot ().generation ());
     }
 

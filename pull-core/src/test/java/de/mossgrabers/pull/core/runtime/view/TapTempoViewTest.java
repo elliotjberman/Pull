@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.core.runtime.view;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
@@ -16,7 +17,6 @@ import de.mossgrabers.pull.core.api.MasterSnapshot;
 import de.mossgrabers.pull.core.api.ParameterBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ProjectSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.effect.SetProjectTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.ShowHostNotificationEffect;
@@ -185,7 +185,7 @@ class TapTempoViewTest
         private ControllerSnapshot snapshot ()
         {
             final TransportSnapshot transport = new TransportSnapshot (true, this.engine, false, false, false, false, false, this.metronome, false, this.tempo, 0, 4, 4);
-            final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (transport, SelectedTrackSnapshot.empty (), ControllerLayoutSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), MasterSnapshot.empty (), new ProjectSnapshot (true, this.project, "Project", this.engine, false, false, false));
+            final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (transport, TrackSnapshot.empty (), ControllerLayoutSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), MasterSnapshot.empty (), new ProjectSnapshot (true, this.project, "Project", this.engine, false, false, false));
             return new ControllerSnapshot (this.sequence, this.sequence, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());
         }
     }

@@ -152,7 +152,7 @@ public final class TrackMixerControlsView implements ControllerView
                     effects.add (new ConsumeControllerButtonEffect (SELECT));
                     effects.addAll (this.sendEnabled.get (slot.index ()).update (target.target (), target.enabled ().orElseThrow ().booleanValue (), snapshot.monotonicTimeNanos (), true, (key, enabled) -> new SetParameterEnabledEffect (key, enabled.booleanValue ())));
                 }
-                else if (snapshot.bridge ().currentTrackBank ().tracks ().stream ().anyMatch (track -> track.track ().exists () && track.track ().selected () && track.track ().channelId ().equals (snapshot.bridge ().selectedTrack ().channelId ())))
+                else if (snapshot.bridge ().currentTrackBank ().tracks ().stream ().anyMatch (track -> track.exists () && track.selected () && track.channelId ().equals (snapshot.bridge ().selectedTrack ().channelId ())))
                     effects.add (new ConsumeControllerButtonEffect (SELECT));
             }
         }

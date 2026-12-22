@@ -9,17 +9,11 @@ import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.IBank;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.pull.core.api.BankNavigationSnapshot;
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
-import de.mossgrabers.pull.core.api.CurrentTrackSnapshot;
-import de.mossgrabers.pull.core.api.CurrentTrackTarget;
-import de.mossgrabers.pull.core.api.SessionTrackSnapshot;
-import de.mossgrabers.pull.core.api.TrackMonitorMode;
-import de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect;
+import de.mossgrabers.pull.core.api.TrackMeterSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect;
-import de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect;
-import de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect;
 
 import java.util.ArrayList;
@@ -95,26 +89,19 @@ final class CurrentTrackBankHost
         return this.snapshot;
     }
 
-    PreparedTrackAction prepare (final CurrentTrackActionEffect effect)
+    /** Find a live track in any installed bank window, on the Push or not; null if none shows it. */
+    ITrack find (final String channelId)
     {
-        final CurrentTrackSnapshot track = this.requireTrack (effect.target ());
-        if (effect.action () == CurrentTrackActionEffect.Action.ENTER_SELECTED_GROUP && (!track.track ().selected () || !isGroup (track) || !effect.target ().channelId ().equals (this.snapshot.cursorChannelId ())))
-            throw new IllegalArgumentException ("group entry requires the already-selected aligned cursor");
-        return new PreparedTrackAction (effect);
-    }
-
-    PreparedBoolean prepare (final SetCurrentTrackBooleanEffect effect)
-    {
-        final CurrentTrackSnapshot track = this.requireTrack (effect.target ());
-        if (effect.property () == SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED && !isGroup (track))
-            throw new IllegalArgumentException ("group expansion requires a group track");
-        return new PreparedBoolean (effect);
-    }
-
-    PreparedMonitor prepare (final SetCurrentTrackMonitorEffect effect)
-    {
-        this.requireTrack (effect.target ());
-        return new PreparedMonitor (effect);
+        for (final ITrackBank bank: this.banks.keySet ())
+        {
+            for (int index = 0; index < CurrentTrackBankSnapshot.CAPACITY; index++)
+            {
+                final ITrack track = bank.getItem (index);
+                if (track.doesExist () && channelId.equals (track.getChannelID ()))
+                    return track;
+            }
+        }
+        return null;
     }
 
     PreparedParent prepare (final NavigateTrackParentEffect effect)
@@ -172,53 +159,6 @@ final class CurrentTrackBankHost
         }
     }
 
-    void apply (final PreparedTrackAction action)
-    {
-        final CurrentTrackActionEffect effect = action.effect ();
-        final ITrack track = this.liveTrack (effect.target ());
-        if (track == null)
-            return;
-        switch (effect.action ())
-        {
-            case SELECT -> track.select ();
-            case DUPLICATE -> track.duplicate ();
-            case REMOVE -> track.remove ();
-            case ENTER_SELECTED_GROUP ->
-            {
-                // TrackImpl.enter schedules an unfenced select-first-child when not selected.
-                // Requiring the live selected group and aligned cursor admits only its direct path.
-                final ICursorTrack cursor = this.model.getCursorTrack ();
-                if (track.isGroup () && track.isSelected () && cursor.doesExist () && effect.target ().channelId ().equals (cursor.getChannelID ()))
-                    track.enter ();
-            }
-        }
-    }
-
-    void apply (final PreparedBoolean action)
-    {
-        final SetCurrentTrackBooleanEffect effect = action.effect ();
-        final ITrack track = this.liveTrack (effect.target ());
-        if (track == null)
-            return;
-        switch (effect.property ())
-        {
-            case RECORD_ARMED -> track.setRecArm (effect.enabled ());
-            case GROUP_EXPANDED ->
-            {
-                if (track.isGroup ())
-                    track.setGroupExpanded (effect.enabled ());
-            }
-        }
-    }
-
-    void apply (final PreparedMonitor action)
-    {
-        final SetCurrentTrackMonitorEffect effect = action.effect ();
-        final ITrack track = this.liveTrack (effect.target ());
-        if (track != null)
-            track.setMonitorMode (SelectedTrackMonitorMode.valueOf (effect.mode ().name ()));
-    }
-
     void apply (final PreparedParent action)
     {
         final NavigateTrackParentEffect effect = action.effect ();
@@ -227,42 +167,21 @@ final class CurrentTrackBankHost
             this.model.getTrackBank ().selectParent ();
     }
 
-    private CurrentTrackSnapshot requireTrack (final CurrentTrackTarget target)
-    {
-        if (target.generation () != this.snapshot.generation () || !target.bankId ().equals (this.snapshot.bankId ()))
-            throw new IllegalArgumentException ("current-track bank target is stale");
-        final CurrentTrackSnapshot track = this.snapshot.tracks ().get (target.trackIndex ());
-        if (!track.track ().exists () || !target.channelId ().equals (track.track ().channelId ()))
-            throw new IllegalArgumentException ("current-track slot target is stale");
-        return track;
-    }
-
-    private ITrack liveTrack (final CurrentTrackTarget target)
-    {
-        final ITrackBank bank = this.model.getCurrentTrackBank ();
-        final Window live = this.window (bank);
-        if (target.generation () != this.generation || live == null || !live.equals (this.identity) || !target.bankId ().equals (live.bankId ()))
-            return null;
-        final ITrack track = bank.getItem (target.trackIndex ());
-        return track.doesExist () && target.channelId ().equals (track.getChannelID ()) ? track : null;
-    }
-
     private CurrentTrackBankSnapshot capture (final Window current, final ParentIdentity parent)
     {
-        final List<CurrentTrackSnapshot> tracks = new ArrayList<> (CurrentTrackBankSnapshot.CAPACITY);
+        final List<TrackSnapshot> tracks = new ArrayList<> (CurrentTrackBankSnapshot.CAPACITY);
+        final List<TrackMeterSnapshot> meters = new ArrayList<> (CurrentTrackBankSnapshot.CAPACITY);
         final ITrackBank bank = this.model.getCurrentTrackBank ();
         final double maximum = Math.max (1, this.model.getValueChanger ().getUpperBound () - 1);
         for (int index = 0; index < CurrentTrackBankSnapshot.CAPACITY; index++)
         {
             final ITrack track = bank.getItem (index);
-            if (!track.doesExist () || track.getChannelID ().isBlank () || track.getPosition () < 0)
-                tracks.add (CurrentTrackSnapshot.empty ());
-            else
-                tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot (track.getChannelID (), track.getPosition (), track.getName (128), true, track.isSelected (), track.isActivated (), track.isRecArm (), track.isMute (), track.isSolo (), track.isPlaying (), SessionBankHost.toTrackType (track.getType ()), SessionBankHost.toRgb (track.getColor ())), track.isGroupExpanded (), clamp (track.getVuLeft () / maximum), clamp (track.getVuRight () / maximum), TrackMonitorMode.valueOf (track.getMonitorMode ().name ()), track.isMonitor ()));
+            tracks.add (TrackSnapshots.capture (track, this.generation));
+            meters.add (track.doesExist () ? new TrackMeterSnapshot (clamp (track.getVuLeft () / maximum), clamp (track.getVuRight () / maximum)) : TrackMeterSnapshot.silent ());
         }
         final ICursorTrack cursor = this.model.getCursorTrack ();
         final ISceneBank scenes = bank.getSceneBank ();
-        return new CurrentTrackBankSnapshot (this.generation, current.bankId (), current.offset (), tracks, cursor.doesExist () ? cursor.getChannelID () : "", cursor.isPinned (), this.parentGeneration, parent != null && parent.available (), navigationSnapshot (bank), navigationSnapshot (scenes), scenes == null ? 0 : Math.max (0, scenes.getScrollPosition ()), this.navigationGeneration);
+        return new CurrentTrackBankSnapshot (this.generation, current.bankId (), current.offset (), tracks, meters, cursor.doesExist () ? cursor.getChannelID () : "", cursor.isPinned (), this.parentGeneration, parent != null && parent.available (), navigationSnapshot (bank), navigationSnapshot (scenes), scenes == null ? 0 : Math.max (0, scenes.getScrollPosition ()), this.navigationGeneration);
     }
 
     private Window window (final ITrackBank bank)
@@ -304,11 +223,6 @@ final class CurrentTrackBankHost
         return bank == null ? BankNavigationSnapshot.empty () : new BankNavigationSnapshot (Math.max (0, bank.getItemCount ()), bank.canScrollBackwards (), bank.canScrollForwards (), bank.canScrollPageBackwards (), bank.canScrollPageForwards ());
     }
 
-    private static boolean isGroup (final CurrentTrackSnapshot track)
-    {
-        return track.track ().type () == de.mossgrabers.pull.core.api.SessionTrackType.GROUP || track.track ().type () == de.mossgrabers.pull.core.api.SessionTrackType.GROUP_OPEN;
-    }
-
     private static double clamp (final double value)
     {
         return Math.max (0, Math.min (1, value));
@@ -318,9 +232,6 @@ final class CurrentTrackBankHost
     private record Window (String bankId, int offset, List<SlotIdentity> slots) { }
     private record ParentIdentity (Window mainWindow, String cursorId, boolean pinned, boolean available) { }
     private record NavigationIdentity (Window currentWindow, int sceneOffset, String projectId, String cursorId, boolean cursorPinned, int cursorPosition) { }
-    record PreparedTrackAction (CurrentTrackActionEffect effect) implements ControllerBridge.PreparedAction { }
-    record PreparedBoolean (SetCurrentTrackBooleanEffect effect) implements ControllerBridge.PreparedAction { }
-    record PreparedMonitor (SetCurrentTrackMonitorEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedParent (NavigateTrackParentEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedNavigation (CurrentTrackNavigationEffect effect, NavigationIdentity origin, ITrackBank bank, ISceneBank scenes, ICursorTrack cursor) implements ControllerBridge.PreparedAction { }
 }

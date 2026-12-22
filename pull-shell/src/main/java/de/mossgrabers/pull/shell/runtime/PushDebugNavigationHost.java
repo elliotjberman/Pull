@@ -6,8 +6,8 @@ package de.mossgrabers.pull.shell.runtime;
 import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
 import de.mossgrabers.framework.controller.ButtonID;
 import de.mossgrabers.framework.controller.hardware.IHwButton;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.framework.utils.ButtonEvent;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.ControllerMappingTarget;
@@ -802,10 +802,10 @@ final class PushDebugNavigationHost implements AutoCloseable
     }
 
 
-    record ObservedNavigation (String viewID, String modeID, boolean workspaceActive, int selectedTrackPosition, String selectedTrackID, long selectedTrackGeneration, boolean selectedTrackCanHoldNotes, boolean noteRepeatActive, boolean noteLatchActive, boolean selectedTrackArmed, SelectedTrackMonitorMode selectedTrackMonitorMode, ControllerBridge.NotePerformanceState notePerformance, boolean selectedTrackMuted, boolean selectedTrackSoloed, boolean selectedTrackClipPlaying, NoteTarget padsTrack)
+    record ObservedNavigation (String viewID, String modeID, boolean workspaceActive, int selectedTrackPosition, String selectedTrackID, long selectedTrackGeneration, boolean selectedTrackCanHoldNotes, boolean noteRepeatActive, boolean noteLatchActive, boolean selectedTrackArmed, TrackMonitorMode selectedTrackMonitorMode, ControllerBridge.NotePerformanceState notePerformance, boolean selectedTrackMuted, boolean selectedTrackSoloed, boolean selectedTrackClipPlaying, NoteTarget padsTrack)
     {
         /** An observation whose pads track is the selected track. */
-        ObservedNavigation (final String viewID, final String modeID, final boolean workspaceActive, final int selectedTrackPosition, final String selectedTrackID, final long selectedTrackGeneration, final boolean selectedTrackCanHoldNotes, final boolean noteRepeatActive, final boolean noteLatchActive, final boolean selectedTrackArmed, final SelectedTrackMonitorMode selectedTrackMonitorMode, final ControllerBridge.NotePerformanceState notePerformance, final boolean selectedTrackMuted, final boolean selectedTrackSoloed, final boolean selectedTrackClipPlaying)
+        ObservedNavigation (final String viewID, final String modeID, final boolean workspaceActive, final int selectedTrackPosition, final String selectedTrackID, final long selectedTrackGeneration, final boolean selectedTrackCanHoldNotes, final boolean noteRepeatActive, final boolean noteLatchActive, final boolean selectedTrackArmed, final TrackMonitorMode selectedTrackMonitorMode, final ControllerBridge.NotePerformanceState notePerformance, final boolean selectedTrackMuted, final boolean selectedTrackSoloed, final boolean selectedTrackClipPlaying)
         {
             this (viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID, selectedTrackGeneration, selectedTrackCanHoldNotes, noteRepeatActive, noteLatchActive, selectedTrackArmed, selectedTrackMonitorMode, notePerformance, selectedTrackMuted, selectedTrackSoloed, selectedTrackClipPlaying,
                 new NoteTarget (Objects.requireNonNull (selectedTrackID, "selectedTrackID"), selectedTrackGeneration, selectedTrackCanHoldNotes));
@@ -814,13 +814,13 @@ final class PushDebugNavigationHost implements AutoCloseable
 
         private static ObservedNavigation unavailable ()
         {
-            return new ObservedNavigation ("", "", false, -1, "", 0, false, false, false, false, SelectedTrackMonitorMode.OFF, ControllerBridge.NotePerformanceState.unavailable (), false, false, false);
+            return new ObservedNavigation ("", "", false, -1, "", 0, false, false, false, false, TrackMonitorMode.OFF, ControllerBridge.NotePerformanceState.unavailable (), false, false, false);
         }
 
 
         ObservedNavigation (final String viewID, final String modeID, final boolean workspaceActive, final int selectedTrackPosition, final String selectedTrackID, final long selectedTrackGeneration, final boolean noteRepeatActive)
         {
-            this (viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID, selectedTrackGeneration, true, noteRepeatActive, false, false, SelectedTrackMonitorMode.OFF, ControllerBridge.NotePerformanceState.unavailable (), false, false, false);
+            this (viewID, modeID, workspaceActive, selectedTrackPosition, selectedTrackID, selectedTrackGeneration, true, noteRepeatActive, false, false, TrackMonitorMode.OFF, ControllerBridge.NotePerformanceState.unavailable (), false, false, false);
         }
 
         ObservedNavigation
@@ -985,7 +985,7 @@ final class PushDebugNavigationHost implements AutoCloseable
         Boolean noteRepeatActive,
         Boolean noteLatchActive,
         Boolean selectedTrackArmed,
-        SelectedTrackMonitorMode selectedTrackMonitorMode,
+        TrackMonitorMode selectedTrackMonitorMode,
         Boolean selectedTrackMuted,
         Boolean selectedTrackSoloed,
         Boolean selectedTrackClipPlaying,
@@ -1013,7 +1013,7 @@ final class PushDebugNavigationHost implements AutoCloseable
             Boolean repeat = null;
             Boolean latch = null;
             Boolean armed = null;
-            SelectedTrackMonitorMode monitor = null;
+            TrackMonitorMode monitor = null;
             Boolean muted = null;
             Boolean soloed = null;
             Boolean clipPlaying = null;
@@ -1061,7 +1061,7 @@ final class PushDebugNavigationHost implements AutoCloseable
                     case "repeat" -> repeat = parseBoolean ("repeat", term, parts[1], denied, repeat);
                     case "latch" -> latch = parseBoolean ("latch", term, parts[1], denied, latch);
                     case "armed" -> armed = parseBoolean ("armed", term, parts[1], denied, armed);
-                    case "monitor" -> monitor = parseEnum ("monitor", term, parts[1], denied, monitor, SelectedTrackMonitorMode.class);
+                    case "monitor" -> monitor = parseEnum ("monitor", term, parts[1], denied, monitor, TrackMonitorMode.class);
                     case "muted" -> muted = parseBoolean ("muted", term, parts[1], denied, muted);
                     case "soloed" -> soloed = parseBoolean ("soloed", term, parts[1], denied, soloed);
                     case "clip-playing" -> clipPlaying = parseBoolean ("clip-playing", term, parts[1], denied, clipPlaying);
@@ -1376,26 +1376,26 @@ final class PushDebugNavigationHost implements AutoCloseable
         {
             final Object view = this.surface.getViewManager ().getActiveID ();
             final Object mode = this.surface.getModeManager ().getActiveID ();
-            final SelectedTrackNoteTargetSnapshot selectedTrack = this.surface.getAuthoritativeSelectedTrackSnapshot ();
-            final SelectedTrackNoteTargetSnapshot padsTrack = this.surface.getAuthoritativePadsTrackSnapshot ();
+            final TrackSnapshot selectedTrack = this.surface.getAuthoritativeSelectedTrackSnapshot ();
+            final TrackSnapshot padsTrack = this.surface.getAuthoritativePadsTrackSnapshot ();
             final de.mossgrabers.framework.daw.midi.INoteRepeat noteRepeat = this.surface.getMidiInput ().getDefaultNoteInput ().getNoteRepeat ();
             return new ObservedNavigation (
                 view == null ? "" : view.toString (),
                 mode == null ? "" : mode.toString (),
                 this.surface.getControllerWorkspaceHost ().isActive (),
                 selectedTrack.exists () ? selectedTrack.position () : -1,
-                selectedTrack.exists () ? selectedTrack.trackID () : "",
+                selectedTrack.exists () ? selectedTrack.channelId () : "",
                 selectedTrack.generation (),
                 selectedTrack.canHoldNotes (),
                 noteRepeat.isActive (),
                 noteRepeat.isLatchActive (),
-                selectedTrack.armed (),
+                selectedTrack.recordArmed (),
                 selectedTrack.monitorMode (),
                 this.notePerformanceState.get (),
                 selectedTrack.muted (),
                 selectedTrack.soloed (),
                 selectedTrack.clipPlaying (),
-                new NoteTarget (padsTrack.exists () ? padsTrack.trackID () : "", padsTrack.generation (), padsTrack.canHoldNotes ()));
+                new NoteTarget (padsTrack.exists () ? padsTrack.channelId () : "", padsTrack.generation (), padsTrack.canHoldNotes ()));
         }
 
 

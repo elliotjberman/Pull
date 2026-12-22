@@ -4,7 +4,7 @@ package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackColorEffect;
+import de.mossgrabers.pull.core.api.effect.TrackEffect;
 import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.*;
 import de.mossgrabers.pull.core.view.*;
@@ -50,7 +50,7 @@ final class TrackColorPickerView implements ControllerView
         this.details.closeColorPicker ();
         final List<RgbColor> colors = snapshot.bridge ().controllerSettings ().trackPalette ();
         final int index = PADS.indexOf (input.controlId ());
-        return index >= 0 && index < colors.size () ? List.of (new SetSelectedTrackColorEffect (track.generation (), track.channelId (), colors.get (index))) : List.of ();
+        return index >= 0 && index < colors.size () ? List.of (new TrackEffect (track.channelId (), new TrackEffect.Color (colors.get (index)))) : List.of ();
     }
 
     @Override

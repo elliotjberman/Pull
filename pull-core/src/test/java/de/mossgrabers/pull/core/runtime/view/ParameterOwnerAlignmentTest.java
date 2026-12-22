@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParameterOwnerAlignmentTest
@@ -126,7 +127,7 @@ class ParameterOwnerAlignmentTest
         final String owner = page == Page.TRACK ? "track-" + parameterEpoch : "project-" + parameterEpoch;
         final ParameterTargetIdentitySnapshot identity = unclassified ? ParameterTargetIdentitySnapshot.empty () : new ParameterTargetIdentitySnapshot (page.domain, owner, 0, 0);
         final ParameterTargetSnapshot parameter = new ParameterTargetSnapshot (target (page, parameterEpoch), "VALUE", 64, 64, "VALUE", 128, 0, Optional.empty (), identity);
-        final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (1, "track-" + ownerEpoch, "Track", 0, "Instrument", true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, COLOR);
+        final TrackSnapshot selected = track ("track-" + ownerEpoch).name ("Track").generation (1).selected (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
         final MasterSnapshot master = new MasterSnapshot (true, "project-" + ownerEpoch, "Project", true, false, false, false, false, "Master", COLOR, true, true, false, 0, 0);
         final ControllerBridgeSnapshot empty = ControllerBridgeSnapshot.empty ();
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), empty.layout (), empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (Map.of (page.slot, parameter), Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), master, empty.project (), new AutomationSnapshot ("project-" + ownerEpoch, true, true));
@@ -162,7 +163,7 @@ class ParameterOwnerAlignmentTest
                 case PROJECT -> new ProjectMacroControlsView ();
                 case MASTER -> new MasterControlView ();
             };
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (page.name (), page == Page.MASTER ? List.of (view) : List.of (view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), PageNavigation.defaults ()))));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (page.name (), page == Page.MASTER ? List.of (view) : List.of (view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), PageNavigation.defaults (), new TrackToggles ()))));
         }
     }
 }

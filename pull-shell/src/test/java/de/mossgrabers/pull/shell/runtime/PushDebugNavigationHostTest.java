@@ -5,7 +5,7 @@ package de.mossgrabers.pull.shell.runtime;
 
 import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
 import de.mossgrabers.framework.controller.ButtonID;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.framework.utils.ButtonEvent;
 import de.mossgrabers.pull.core.api.ControllerNoteView;
 import de.mossgrabers.pull.core.api.ControlId;
@@ -423,7 +423,7 @@ class PushDebugNavigationHostTest
     void selectedTrackControlsWaitForAuthoritativeMuteSoloAndClipState () throws IOException
     {
         final FakeNavigationSurface surface = new FakeNavigationSurface ("SESSION", "TRACK", true);
-        surface.observe ("SESSION", "TRACK", true, 2, "track-2", 3, false, false, false, SelectedTrackMonitorMode.OFF);
+        surface.observe ("SESSION", "TRACK", true, 2, "track-2", 3, false, false, false, TrackMonitorMode.OFF);
         surface.selectedTrackState (false, false, true);
         final PushDebugNavigationHost host = this.host (surface);
         this.request ("track-controls", "session-controls", "MUTE/muted=true", "SOLO/soloed=true", "STOP_CLIP/clip-playing=false");
@@ -940,7 +940,7 @@ class PushDebugNavigationHostTest
             final boolean noteRepeatActive,
             final boolean noteLatchActive,
             final boolean selectedTrackArmed,
-            final SelectedTrackMonitorMode selectedTrackMonitorMode)
+            final TrackMonitorMode selectedTrackMonitorMode)
         {
             final ControllerBridge.NotePerformanceState notePerformance = notePerformance (viewID, selectedTrackID, selectedTrackGeneration);
             this.observed = new PushDebugNavigationHost.ObservedNavigation (
@@ -955,7 +955,7 @@ class PushDebugNavigationHostTest
         {
             this.observed = new PushDebugNavigationHost.ObservedNavigation (
                 "DRUM_PAD", "TRACK", false, 0, groupID, groupGeneration, false, false, false, false,
-                SelectedTrackMonitorMode.OFF, notePerformance ("DRUM_PAD", routeTrackID, routeGeneration), false, false, false, padsTrack);
+                TrackMonitorMode.OFF, notePerformance ("DRUM_PAD", routeTrackID, routeGeneration), false, false, false, padsTrack);
         }
 
 

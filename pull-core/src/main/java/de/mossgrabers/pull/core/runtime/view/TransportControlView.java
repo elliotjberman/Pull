@@ -8,13 +8,11 @@ import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.ProjectSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackAction;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackActionEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackBoolean;
 import de.mossgrabers.pull.core.api.effect.SetProjectTransportStateEffect;
+import de.mossgrabers.pull.core.api.effect.TrackEffect;
 import de.mossgrabers.pull.core.api.effect.TransportState;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
@@ -32,7 +30,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 
 
@@ -63,22 +60,16 @@ public final class TransportControlView implements ControllerView
         BridgeSubscription.PROJECT);
 
     private final ProjectPlaybackCoordinator playbackCoordinator;
-    private final SelectedTrackBooleanToggles selectedTrackToggles;
+    private final TrackToggles trackToggles;
     private final ButtonGestureConsumption buttonGestures;
     private final AuthoritativeBooleanToggle<String> launcherOverdub = new AuthoritativeBooleanToggle<> ();
 
 
-    TransportControlView (final ProjectPlaybackCoordinator playbackCoordinator, final SelectedTrackBooleanToggles selectedTrackToggles)
-    {
-        this (playbackCoordinator, selectedTrackToggles, new ButtonGestureConsumption (Set.of (RECORD_BUTTON)));
-    }
-
-
-    TransportControlView (final ProjectPlaybackCoordinator playbackCoordinator, final SelectedTrackBooleanToggles selectedTrackToggles, final ButtonGestureConsumption buttonGestures)
+    TransportControlView (final ProjectPlaybackCoordinator playbackCoordinator, final TrackToggles trackToggles, final ButtonGestureConsumption buttonGestures)
     {
         this.buttonGestures = Objects.requireNonNull (buttonGestures, "buttonGestures");
         this.playbackCoordinator = Objects.requireNonNull (playbackCoordinator, "playbackCoordinator");
-        this.selectedTrackToggles = Objects.requireNonNull (selectedTrackToggles, "selectedTrackToggles");
+        this.trackToggles = Objects.requireNonNull (trackToggles, "trackToggles");
     }
 
 
@@ -110,7 +101,7 @@ public final class TransportControlView implements ControllerView
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
         if (!RECORD_BUTTON.equals (control)) return ControllerView.super.inputTarget (control, kind, snapshot);
-        final SelectedTrackSnapshot track = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot track = snapshot.bridge ().selectedTrack ();
         return new InputTarget.Composite (List.of (
             new InputTarget.Context (control, "selected-track", track.channelId (), track.generation ()),
             new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity (), 0)));
@@ -159,22 +150,17 @@ public final class TransportControlView implements ControllerView
         final boolean recordRelease = event instanceof final ControllerInputEvent input && isRecordRelease (input) && !this.buttonGestures.takeConsumed (RECORD_BUTTON);
         final boolean shiftedRecord = recordRelease && snapshot.pressedControls ().contains (SHIFT_BUTTON);
         final boolean selectedRecord = recordRelease && snapshot.pressedControls ().contains (SELECT_BUTTON);
-        effects.addAll (this.selectedTrackToggles.update (
-            Set.of (SelectedTrackBoolean.RECORD_ARMED),
-            recordRelease && !shiftedRecord && !selectedRecord ? Optional.of (SelectedTrackBoolean.RECORD_ARMED) : Optional.empty (),
-            snapshot));
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        if (recordRelease && !shiftedRecord && !selectedRecord && selected.exists ())
+            effects.addAll (this.trackToggles.press (selected.channelId (), TrackEffect.Property.RECORD_ARMED, snapshot));
         effects.addAll (this.updateLauncherOverdub (shiftedRecord, snapshot));
 
         if (event instanceof final ControllerInputEvent input)
         {
             if (isPlayPress (input))
                 effects.addAll (this.playbackCoordinator.playPressed (snapshot));
-            else if (recordRelease && selectedRecord)
-            {
-                final SelectedTrackSnapshot selectedTrack = snapshot.bridge ().selectedTrack ();
-                if (selectedTrack.exists ())
-                    effects.add (new SelectedTrackActionEffect (selectedTrack.generation (), selectedTrack.channelId (), SelectedTrackAction.CREATE_NEW_CLIP));
-            }
+            else if (recordRelease && selectedRecord && selected.exists ())
+                effects.add (new TrackEffect (selected.channelId (), TrackEffect.Action.CREATE_NEW_CLIP));
         }
         return List.copyOf (effects);
     }

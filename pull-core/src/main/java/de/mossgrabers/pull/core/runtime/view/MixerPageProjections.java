@@ -3,14 +3,15 @@
 package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
-import de.mossgrabers.pull.core.api.CurrentTrackSnapshot;
+import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
 import de.mossgrabers.pull.core.api.MasterSnapshot;
 import de.mossgrabers.pull.core.api.MixerControlKind;
 import de.mossgrabers.pull.core.api.MixerControlRole;
 import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.api.ParameterSlot;
 import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackMeterSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.output.DisplayIcon;
 import de.mossgrabers.pull.core.ui.page.GlobalMixerPagePresentation;
 import de.mossgrabers.pull.core.ui.page.MacroPagePresentation;
@@ -47,7 +48,7 @@ final class MixerPageProjections
 
     static TrackMixerPagePresentation track (final ControllerSnapshot snapshot, final TrackMixerPageState page, final boolean normalProfile)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final boolean io = page.inputOutputSelected ();
         final boolean left = !io && page.sendOffset () > 0;
         final boolean right = !io && !left && TrackMixerControlsView.hasAdditionalSends (snapshot);
@@ -61,7 +62,9 @@ final class MixerPageProjections
         else if (selected.exists ())
         {
             final Map<ParameterSlot, ParameterTargetSnapshot> parameters = ParameterAlignment.targets (snapshot);
-            final CurrentTrackSnapshot metered = normalProfile ? snapshot.bridge ().currentTrackBank ().tracks ().stream ().filter (track -> track.track ().exists () && track.track ().channelId ().equals (selected.channelId ())).findFirst ().orElse (CurrentTrackSnapshot.empty ()) : CurrentTrackSnapshot.empty ();
+            final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
+            final int meterIndex = normalProfile ? bank.indexOf (selected.channelId ()) : -1;
+            final TrackMeterSnapshot meter = meterIndex < 0 ? TrackMeterSnapshot.silent () : bank.meters ().get (meterIndex);
             final double range = normalProfile && snapshot.bridge ().encoderConfiguration ().available () ? snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0 : PARAMETER_UPPER_BOUND;
             for (int index = 0; index < ParameterSlot.BANK_SIZE; index++)
             {
@@ -72,11 +75,11 @@ final class MixerPageProjections
                 final MixerControlKind kind = index == 0 ? MixerControlKind.VOLUME : index == 1 ? MixerControlKind.PAN : MixerControlKind.KNOB;
                 final String label = kind == MixerControlKind.KNOB ? parameter.name ().isBlank () ? "Send " + (send + 1) : parameter.name () : "";
                 controls.add (new MixerControlSnapshot (index, kind, label,
-                    index == 0 ? selected.volume () : index == 1 ? selected.pan () : ratio (parameter.value () / range),
+                    ratio (parameter.value () / range),
                     parameter.modulatedValue () == -1 ? -1 : ratio (parameter.modulatedValue () / range),
                     normalProfile && index == 1 ? formatPan (parameter.value () / range) : parameter.displayedValue (),
                     MixerControlRole.HOST_COLORED, selected.activated () && parameter.enabled ().orElse (Boolean.TRUE).booleanValue (),
-                    touched (snapshot, parameter), Optional.of (selected.color ()), index == 0 ? metered.vuLeft () : 0, index == 0 ? metered.vuRight () : 0));
+                    touched (snapshot, parameter), Optional.of (selected.color ()), index == 0 ? meter.left () : 0, index == 0 ? meter.right () : 0));
             }
         }
         return new TrackMixerPagePresentation (io, left, right, normalProfile && selected.exists () ? Optional.of (selected.color ()) : Optional.empty (), metadata, controls);
@@ -108,13 +111,14 @@ final class MixerPageProjections
         if (snapshot.bridge ().encoderConfiguration ().available ())
         {
             final double upper = snapshot.bridge ().encoderConfiguration ().valueUpperBound ();
-            final List<CurrentTrackSnapshot> tracks = snapshot.bridge ().currentTrackBank ().tracks ();
+            final List<TrackSnapshot> tracks = snapshot.bridge ().currentTrackBank ().tracks ();
             for (int index = 0; index < tracks.size (); index++)
             {
-                final CurrentTrackSnapshot track = tracks.get (index);
+                final TrackSnapshot track = tracks.get (index);
+                final TrackMeterSnapshot meter = snapshot.bridge ().currentTrackBank ().meters ().get (index);
                 final ParameterTargetSnapshot parameter = GlobalMixerControlsView.alignedTarget (snapshot, role, sendIndex, index);
-                if (!track.track ().exists () || parameter == null || role == GlobalMixerControlsView.Role.SEND && parameter.name ().isBlank ()) continue;
-                final boolean active = track.track ().activated () && (role != GlobalMixerControlsView.Role.SEND || parameter.enabled ().orElse (Boolean.FALSE).booleanValue ());
+                if (!track.exists () || parameter == null || role == GlobalMixerControlsView.Role.SEND && parameter.name ().isBlank ()) continue;
+                final boolean active = track.activated () && (role != GlobalMixerControlsView.Role.SEND || parameter.enabled ().orElse (Boolean.FALSE).booleanValue ());
                 final GlobalMixerPagePresentation.Widget widget;
                 final String displayed;
                 if (role == GlobalMixerControlsView.Role.VOLUME)
@@ -134,9 +138,9 @@ final class MixerPageProjections
                     displayed = parameter.displayedValue ().substring (0, Math.min (8, parameter.displayedValue ().length ()));
                 }
                 controls.add (new GlobalMixerPagePresentation.Control (index, widget, displayed,
-                    ratio ((parameter.modulatedValue () == -1 ? parameter.value () : parameter.modulatedValue ()) / upper), active, track.track ().color (),
-                    snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? track.vuLeft () * (upper - 1) / upper : 0,
-                    snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? track.vuRight () * (upper - 1) / upper : 0));
+                    ratio ((parameter.modulatedValue () == -1 ? parameter.value () : parameter.modulatedValue ()) / upper), active, track.color (),
+                    snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? meter.left () * (upper - 1) / upper : 0,
+                    snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? meter.right () * (upper - 1) / upper : 0));
             }
         }
         return new GlobalMixerPagePresentation (menu.stream ().map (entry -> new GlobalMixerPagePresentation.MenuItem (entry.text (), entry.selected (), entry.arrow ())).toList (), controls);
@@ -152,7 +156,7 @@ final class MixerPageProjections
         return amount == 0 ? "C" : (bipolar < 0 ? "L " : "R ") + amount;
     }
 
-    private static String trackType (final SelectedTrackSnapshot track)
+    private static String trackType (final TrackSnapshot track)
     {
         if (track.canHoldNotes () && track.canHoldAudio ()) return "Hybrid";
         if (track.canHoldNotes ()) return "Instrument";

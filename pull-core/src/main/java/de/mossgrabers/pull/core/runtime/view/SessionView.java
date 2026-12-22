@@ -153,7 +153,7 @@ public final class SessionView implements ControllerView
             return consumed (DUPLICATE, null);
         }
         if (held (snapshot, STOP))
-            return consumed (STOP, new StopSessionTrackEffect (bank.generation (), bank.shape (), column, target.channelId (), held (snapshot, SHIFT)));
+            return consumed (STOP, new TrackEffect (target.channelId (), held (snapshot, SHIFT) ? TrackEffect.Action.STOP_IMMEDIATELY : TrackEffect.Action.STOP));
         if (held (snapshot, BROWSE)) return consumed (BROWSE, new SessionActionEffect (target, Action.BROWSE));
 
         final var settings = snapshot.bridge ().controllerSettings ().session ();
@@ -271,7 +271,7 @@ public final class SessionView implements ControllerView
             return List.of (new SessionActionEffect (new SessionLocation (intent.project (), bank.generation (), bank.shape (), -1, "", bank.sceneOffset ()), Action.SELECT));
         }
         final var track = bank.tracks ().getFirst ();
-        return track.exists () ? List.of (new SelectSessionTrackEffect (bank.generation (), bank.shape (), 0, track.channelId ())) : List.of ();
+        return track.exists () ? List.of (new TrackEffect (track.channelId (), TrackEffect.Action.SELECT)) : List.of ();
     }
 
     private List<CoreEffect> stopVisibleTrack (final ControlId control, final ControllerSnapshot snapshot)
@@ -279,7 +279,7 @@ public final class SessionView implements ControllerView
         final var bank = snapshot.bridge ().sessionBank ();
         final int index = TRACKS.indexOf (control);
         if (!bank.shape ().isPresent () || index >= bank.tracks ().size () || !bank.tracks ().get (index).exists ()) return consumed (control, null);
-        return consumed (control, new StopSessionTrackEffect (bank.generation (), bank.shape (), index, bank.tracks ().get (index).channelId (), true));
+        return consumed (control, new TrackEffect (bank.tracks ().get (index).channelId (), TrackEffect.Action.STOP_IMMEDIATELY));
     }
 
     private List<CoreEffect> handleStop (final ControllerInputEvent input, final ControllerSnapshot snapshot)
@@ -294,7 +294,7 @@ public final class SessionView implements ControllerView
             return held (snapshot, SELECT) ? consumed (SELECT, stop) : List.of (stop);
         }
         final var selected = snapshot.bridge ().selectedTrack ();
-        return selected.exists () ? List.of (new SelectedTrackActionEffect (selected.generation (), selected.channelId (), SelectedTrackAction.STOP_IMMEDIATELY)) : List.of ();
+        return selected.exists () ? List.of (new TrackEffect (selected.channelId (), TrackEffect.Action.STOP_IMMEDIATELY)) : List.of ();
     }
 
     private boolean ready (final ControllerSnapshot snapshot)

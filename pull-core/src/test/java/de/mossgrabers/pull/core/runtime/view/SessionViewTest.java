@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.*;
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Drives the production gesture router; host changes happen only when the fixture advances them. */
@@ -95,7 +96,7 @@ class SessionViewTest
             case "SELECT" -> new SessionActionEffect (f.target (0, 0), Action.SELECT);
             case "DELETE" -> new SessionActionEffect (f.target (0, 0), Action.REMOVE);
             case "BROWSE" -> new SessionActionEffect (f.target (0, 0), Action.BROWSE);
-            case "STOP_CLIP" -> new StopSessionTrackEffect (f.generation, f.shape, 0, "track-0", false);
+            case "STOP_CLIP" -> new TrackEffect ("track-0", TrackEffect.Action.STOP);
             default -> null;
         };
         assertEquals (expected == null ? 1 : 2, effects.size ());
@@ -248,7 +249,7 @@ class SessionViewTest
         assertTrue (f.tick ().isEmpty ());
         if (scene) f.sceneOffset = 8; else f.trackOffset = 8;
         f.generation++;
-        assertEquals (scene ? List.of (new SessionActionEffect (f.target (-1, 0), Action.SELECT)) : List.of (new SelectSessionTrackEffect (f.generation, f.shape, 0, "track-8")), f.tick ());
+        assertEquals (scene ? List.of (new SessionActionEffect (f.target (-1, 0), Action.SELECT)) : List.of (new TrackEffect ("track-8", TrackEffect.Action.SELECT)), f.tick ());
         assertTrue (f.tick ().isEmpty ());
     }
 
@@ -375,12 +376,12 @@ class SessionViewTest
         }
         ControllerSnapshot snapshot ()
         {
-            final List<SessionTrackSnapshot> tracks = new ArrayList<> ();
+            final List<TrackSnapshot> tracks = new ArrayList<> ();
             final List<SessionSlotSnapshot> slots = new ArrayList<> ();
             final List<SessionSceneSnapshot> scenes = new ArrayList<> ();
             for (int track = 0; track < 8; track++)
             {
-                tracks.add (new SessionTrackSnapshot ("track-" + (this.trackOffset + track), this.trackOffset + track, "Track " + track, true, false, true, this.armed, false, false, false, SessionTrackType.INSTRUMENT, BLUE));
+                tracks.add (track ("track-" + (this.trackOffset + track)).name ("Track " + track).position (this.trackOffset + track).armed (this.armed).color (BLUE).build ());
                 for (int row = 0; row < this.shape.scenes (); row++)
                     slots.add (this.slotExists ? new SessionSlotSnapshot (true, this.sceneOffset + row, "Clip", this.content, this.selectedSlot, this.muted, this.playing, this.recording, this.playbackQueued, this.recordingQueued, this.stopQueued, BLUE) : SessionSlotSnapshot.empty ());
             }
@@ -388,7 +389,7 @@ class SessionViewTest
             final var extent = new BankNavigationSnapshot (128, true, true, true, true);
             final var bank = new SessionBankSnapshot (this.generation, this.shape, this.trackOffset, this.sceneOffset, tracks, new SessionClipWindowSnapshot (this.shape, this.aligned, slots, scenes, extent, extent));
             final var e = ControllerBridgeSnapshot.empty ();
-            final var selected = new SelectedTrackSnapshot (this.selectedGeneration, "selected-" + this.selectedGeneration, "Selected", 0, "INSTRUMENT", true, false, false, true, false, true, false, TrackMonitorMode.OFF, false, false, false, false, .5, .5, BLUE);
+            final var selected = track ("selected-" + this.selectedGeneration).name ("Selected").generation (this.selectedGeneration).selected (true).color (BLUE).build ();
             final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127,
                 new SessionSettingsSnapshot (true, this.selectOnLaunch, this.recordAction, 16, this.stripe));
             final var bridge = new ControllerBridgeSnapshot (e.transport (), selected, bank, e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (),

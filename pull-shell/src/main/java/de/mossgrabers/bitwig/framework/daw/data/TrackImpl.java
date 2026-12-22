@@ -28,7 +28,7 @@ import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.constants.RecordQuantization;
 import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.framework.daw.resource.ChannelType;
 import de.mossgrabers.framework.observer.INoteObserver;
 import de.mossgrabers.framework.parameter.IParameter;
@@ -294,27 +294,21 @@ public class TrackImpl extends ChannelImpl implements ITrack
     @Override
     public boolean isAutoMonitor ()
     {
-        return this.getMonitorMode () == SelectedTrackMonitorMode.AUTO;
+        return this.getMonitorMode () == TrackMonitorMode.AUTO;
     }
 
 
     /** {@inheritDoc} */
     @Override
-    public SelectedTrackMonitorMode getMonitorMode ()
+    public TrackMonitorMode getMonitorMode ()
     {
-        final String value = this.track.monitorMode ().get ();
-        for (final SelectedTrackMonitorMode mode: SelectedTrackMonitorMode.values ())
-        {
-            if (mode.name ().equalsIgnoreCase (value))
-                return mode;
-        }
-        return SelectedTrackMonitorMode.OFF;
+        return TrackMonitorMode.of (this.track.monitorMode ().get ());
     }
 
 
     /** {@inheritDoc} */
     @Override
-    public void setMonitorMode (final SelectedTrackMonitorMode mode)
+    public void setMonitorMode (final TrackMonitorMode mode)
     {
         this.track.monitorMode ().set (mode.name ());
     }

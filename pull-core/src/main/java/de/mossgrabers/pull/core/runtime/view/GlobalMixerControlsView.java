@@ -177,11 +177,11 @@ public final class GlobalMixerControlsView implements ControllerView
 
     static ParameterTargetSnapshot alignedTarget (final ControllerSnapshot snapshot, final Role role, final int sendIndex, final int index)
     {
-        final List<CurrentTrackSnapshot> tracks = snapshot.bridge ().currentTrackBank ().tracks ();
-        if (index >= tracks.size () || !tracks.get (index).track ().exists ()) return null;
+        final List<TrackSnapshot> tracks = snapshot.bridge ().currentTrackBank ().tracks ();
+        if (index >= tracks.size () || !tracks.get (index).exists ()) return null;
         final ParameterSlot slot = role == Role.SEND ? ParameterSlot.trackSend (sendIndex, index) : role == Role.VOLUME ? ParameterSlot.trackVolume (index) : ParameterSlot.trackPan (index);
         final ParameterTargetSnapshot target = snapshot.bridge ().parameters ().slots ().get (slot);
         if (target == null) return null;
-        return ParameterAlignment.matches (target, role == Role.VOLUME ? "channel-volume" : role == Role.PAN ? "channel-pan" : "channel-send", tracks.get (index).track ().channelId ()) ? target : null;
+        return ParameterAlignment.matches (target, role == Role.VOLUME ? "channel-volume" : role == Role.PAN ? "channel-pan" : "channel-send", tracks.get (index).channelId ()) ? target : null;
     }
 }

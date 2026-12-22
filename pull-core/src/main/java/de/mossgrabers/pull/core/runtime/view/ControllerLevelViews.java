@@ -22,7 +22,7 @@ public final class ControllerLevelViews
     private final ButtonGestureConsumption buttonGestures = new ButtonGestureConsumption (java.util.Set.of (de.mossgrabers.pull.core.api.PushControlIds.button ("RECORD")));
     private final List<ControllerView> metronomePage;
     private final List<ControllerView> automationPage;
-    private final SelectedTrackBooleanToggles selectedTrackToggles = new SelectedTrackBooleanToggles ();
+    private final TrackToggles trackToggles = new TrackToggles ();
     private final ControllerView rawPitchBend = new RawPitchBendView ();
 
 
@@ -39,7 +39,7 @@ public final class ControllerLevelViews
             new WorkspaceSelectionView (checkedSelection),
             new GroupPadsTargetView (),
             new GlobalParameterControlsView (),
-            new TransportControlView (Objects.requireNonNull (playbackCoordinator, "playbackCoordinator"), selectedTrackToggles, this.buttonGestures),
+            new TransportControlView (Objects.requireNonNull (playbackCoordinator, "playbackCoordinator"), trackToggles, this.buttonGestures),
             new TapTempoView (metronomeToggle),
             new MetronomeControlView (metronomeToggle, pages),
             new AutomationControlView (automationState, pages),
@@ -50,7 +50,7 @@ public final class ControllerLevelViews
             new PageButtonView (SurfaceArea.SETUP_BUTTON, "SETUP", Set.of ("SETUP", "INFO"), navigation),
             new PageButtonView (SurfaceArea.SCALES_BUTTON, "SCALES", Set.of ("SCALES"), navigation),
             new UserControlView (navigation),
-            new SelectedTrackMuteSoloView (selectedTrackToggles));
+            new SelectedTrackMuteSoloView (trackToggles));
     }
 
 
@@ -94,7 +94,7 @@ public final class ControllerLevelViews
     }
 
 
-    SelectedTrackBooleanToggles selectedTrackToggles () { return this.selectedTrackToggles; }
+    TrackToggles trackToggles () { return this.trackToggles; }
 
 
     public ButtonGestureConsumption buttonGestures ()

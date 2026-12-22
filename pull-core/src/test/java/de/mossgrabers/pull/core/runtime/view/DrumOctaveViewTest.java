@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.core.runtime.view;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
@@ -19,7 +20,6 @@ import de.mossgrabers.pull.core.api.NoteViewSnapshot;
 import de.mossgrabers.pull.core.api.ParameterBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ProjectSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -457,7 +458,7 @@ class DrumOctaveViewTest
 
         private ControllerSnapshot snapshot ()
         {
-            final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (1, this.targetId, "Drums", 0, "INSTRUMENT", !"no-track".equals (this.mismatch), false, false, !"no-notes".equals (this.mismatch), false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, ON);
+            final TrackSnapshot selected = "no-track".equals (this.mismatch) ? TrackSnapshot.empty (1) : track (this.targetId).name ("Drums").generation (1).holds (!"no-notes".equals (this.mismatch), false).selected (true).monitor (TrackMonitorMode.AUTO, false).color (ON).build ();
             final ControllerLayoutSnapshot layoutState = new ControllerLayoutSnapshot (1, this.layout, "TRACK", this.layoutActive && !"layout".equals (this.mismatch), !"engagement".equals (this.mismatch), this.requestedBase, this.pressure, this.applied);
             final NoteViewSnapshot note = new NoteViewSnapshot ("note-generation".equals (this.mismatch) ? 2 : 1, "note-target".equals (this.mismatch) ? "other-track" : this.targetId, "note-position".equals (this.mismatch) ? 1 : 0, ControllerNoteView.DRUM_PAD, this.drumAvailable && !"no-drum".equals (this.mismatch), this.searchLimited);
             final DrumPadSnapshot firstPad = new DrumPadSnapshot (0, this.observedBase, "pad-a", true, "Kick", ON, true, true, false, false, false, 0.5, 0.5, 0);

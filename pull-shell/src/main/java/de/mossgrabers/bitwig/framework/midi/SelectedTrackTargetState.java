@@ -5,7 +5,6 @@ package de.mossgrabers.bitwig.framework.midi;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 import com.bitwig.extension.controller.api.BooleanValue;
@@ -15,17 +14,19 @@ import com.bitwig.extension.controller.api.PlayingNoteArrayValue;
 import com.bitwig.extension.controller.api.SettableBooleanValue;
 import com.bitwig.extension.controller.api.SettableColorValue;
 import com.bitwig.extension.controller.api.SettableEnumValue;
-import com.bitwig.extension.controller.api.SettableRangedValue;
 import com.bitwig.extension.controller.api.SoloValue;
 import com.bitwig.extension.controller.api.StringValue;
 import com.bitwig.extension.controller.api.Track;
 
 import de.mossgrabers.bitwig.framework.daw.GroupChildTarget;
+import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
+import de.mossgrabers.pull.core.api.TrackType;
+import de.mossgrabers.pull.core.api.output.RgbColor;
 
 
 /**
@@ -58,8 +59,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     private final SoloValue targetSoloed;
     private final BooleanValue targetMutedBySolo;
     private final BooleanValue targetStopped;
-    private final SettableRangedValue targetVolume;
-    private final SettableRangedValue targetPan;
     private final PlayingNoteArrayValue targetPlayingNotes;
     private final NoteInputImpl noteInput;
     private final int [] playingVelocities = new int [128];
@@ -105,8 +104,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
         this.targetSoloed = checkedTarget.solo ();
         this.targetMutedBySolo = checkedTarget.isMutedBySolo ();
         this.targetStopped = checkedTarget.isStopped ();
-        this.targetVolume = checkedTarget.volume ().value ();
-        this.targetPan = checkedTarget.pan ().value ();
         this.targetPlayingNotes = checkedTarget.playingNotes ();
 
         this.targetID.markInterested ();
@@ -127,8 +124,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
         this.targetSoloed.markInterested ();
         this.targetMutedBySolo.markInterested ();
         this.targetStopped.markInterested ();
-        this.targetVolume.markInterested ();
-        this.targetPan.markInterested ();
         this.targetPlayingNotes.markInterested ();
         this.targetID.addValueObserver (trackID -> this.refreshIdentity (valueOrEmpty (trackID), isResolved (valueOrEmpty (trackID), this.targetExists.get ())));
         this.targetExists.addValueObserver (exists -> {
@@ -196,14 +191,34 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
 
     /** {@inheritDoc} */
     @Override
-    public SelectedTrackNoteTargetSnapshot snapshot ()
-    {
-        final String trackID = this.readTrackID ();
-        final boolean exists = isResolved (trackID, this.targetExists.get ());
-        final long currentGeneration = this.refreshIdentity (trackID, exists);
-        final boolean stopped = !exists || this.targetStopped.get ();
+    public TrackSnapshot snapshot () { return this.snapshot (this.getGeneration (), true); }
 
-        return new SelectedTrackNoteTargetSnapshot (currentGeneration, trackID, exists, valueOrEmpty (this.targetName.get ()), this.targetColor.red (), this.targetColor.green (), this.targetColor.blue (), valueOrEmpty (this.targetType.get ()), this.targetPosition.get (), this.targetCanHoldNotes.get (), this.targetCanHoldAudio.get (), this.targetGroup.get (), this.targetGroupExpanded.get (), this.targetActivated.get (), this.targetArmed.get (), this.readMonitorMode (), this.targetMuted.get (), this.targetSoloed.get (), this.targetMutedBySolo.get (), !stopped, stopped, this.targetVolume.get (), this.targetPan.get (), this.targetMonitoring.get ());
+
+    /** Describe the track for a reader that numbers its own targets. */
+    TrackSnapshot snapshot (final long observedGeneration, final boolean selected)
+    {
+        if (!this.doesExist ())
+            return TrackSnapshot.empty (observedGeneration);
+        return new TrackSnapshot (
+            observedGeneration,
+            this.readTrackID (),
+            this.targetName.get (),
+            Math.max (0, this.targetPosition.get ()),
+            this.targetGroup.get () ? TrackType.GROUP : TrackType.of (this.targetType.get ()),
+            true,
+            selected,
+            this.targetGroupExpanded.get (),
+            this.targetCanHoldNotes.get (),
+            this.targetCanHoldAudio.get (),
+            this.targetActivated.get (),
+            this.targetArmed.get (),
+            TrackMonitorMode.of (this.targetMonitorMode.get ()),
+            this.targetMonitoring.get (),
+            this.targetMuted.get (),
+            this.targetSoloed.get (),
+            this.targetMutedBySolo.get (),
+            !this.targetStopped.get (),
+            RgbColor.ofNormalized (this.targetColor.red (), this.targetColor.green (), this.targetColor.blue ()));
     }
 
 
@@ -251,95 +266,89 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     }
 
 
+    // The caller has just found this track by its live channel ID, so these do not check again.
+
     /** {@inheritDoc} */
     @Override
-    public void setActivated (final boolean activated)
+    public void setIsActivated (final boolean value) { this.targetActivated.set (value); }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void setGroupExpanded (final boolean isExpanded)
     {
-        if (this.doesExist ())
-            this.targetActivated.set (activated);
+        this.frameworkHost.beforeProjectStructureMutation ();
+        this.targetGroupExpanded.set (isExpanded);
     }
 
 
     /** {@inheritDoc} */
     @Override
-    public void setGroupExpanded (final boolean expanded)
+    public void setRecArm (final boolean value) { this.targetArmed.set (value); }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void setMonitorMode (final TrackMonitorMode mode) { this.targetMonitorMode.set (mode.name ()); }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void setMute (final boolean value) { this.targetMuted.set (value); }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void setSolo (final boolean value) { this.targetSoloed.set (value); }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void setColor (final ColorEx color) { this.targetColor.set ((float) color.getRed (), (float) color.getGreen (), (float) color.getBlue ()); }
+
+
+    /** This proxy follows the selection, so its track is already selected. */
+    @Override
+    public void select () { }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void duplicate ()
     {
-        if (this.doesExist () && this.targetGroup.get ())
-        {
-            this.frameworkHost.beforeProjectStructureMutation ();
-            this.targetGroupExpanded.set (expanded);
-        }
+        this.frameworkHost.beforeProjectStructureMutation ();
+        this.target.duplicate ();
     }
 
 
     /** {@inheritDoc} */
     @Override
-    public void setArmed (final boolean armed)
+    public void remove ()
     {
-        if (this.doesExist ())
-            this.targetArmed.set (armed);
+        this.frameworkHost.beforeProjectStructureMutation ();
+        this.target.deleteObject ();
     }
+
+
+    /** Only the track cursor can go into a group, and this is not it. */
+    @Override
+    public void enter () { }
 
 
     /** {@inheritDoc} */
     @Override
-    public void setColor (final float red, final float green, final float blue)
+    public void stop (final boolean isAlternative)
     {
-        this.targetColor.set (red, green, blue);
-    }
-
-
-    @Override
-    public void setMonitorMode (final SelectedTrackMonitorMode mode)
-    {
-        if (this.doesExist ())
-            this.targetMonitorMode.set (Objects.requireNonNull (mode, "mode").name ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setMuted (final boolean muted)
-    {
-        if (this.doesExist ())
-            this.targetMuted.set (muted);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setSoloed (final boolean soloed)
-    {
-        if (this.doesExist ())
-            this.targetSoloed.set (soloed);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void stop ()
-    {
-        if (this.doesExist ())
+        if (isAlternative)
+            this.target.stopAlt ();
+        else
             this.target.stop ();
     }
 
 
     /** {@inheritDoc} */
     @Override
-    public void stopImmediately ()
-    {
-        if (this.doesExist ())
-            this.target.stopAlt ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void returnToArrangement ()
-    {
-        if (this.doesExist ())
-            this.target.returnToArrangement ();
-    }
+    public void returnToArrangement () { this.target.returnToArrangement (); }
 
 
     private String readTrackID ()
@@ -364,20 +373,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     private static boolean isResolved (final String trackID, final boolean exists)
     {
         return exists && !trackID.isBlank ();
-    }
-
-
-    private SelectedTrackMonitorMode readMonitorMode ()
-    {
-        final String value = valueOrEmpty (this.targetMonitorMode.get ());
-        try
-        {
-            return SelectedTrackMonitorMode.valueOf (value.toUpperCase (Locale.US));
-        }
-        catch (final IllegalArgumentException ex)
-        {
-            return SelectedTrackMonitorMode.OFF;
-        }
     }
 
 

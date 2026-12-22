@@ -12,6 +12,8 @@ import de.mossgrabers.pull.core.view.*;
 import org.junit.jupiter.api.Test;
 import java.util.*;
 import java.util.stream.IntStream;
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
+import static de.mossgrabers.pull.core.testing.TestTrack.bank;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SendMixerControlsViewTest
@@ -181,7 +183,7 @@ class SendMixerControlsViewTest
             this.sendIndex = sendIndex;
             this.view = GlobalMixerControlsView.send (sendIndex, this.pages);
             this.pages.select (this.pages.resolve ("SEND" + (sendIndex + 1)));
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("send", List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), this.pages))));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("send", List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), this.pages, new TrackToggles ()))));
             this.workspace.start (this.snapshot ());
         }
         private ParameterTargetRef target (final int track) { return new ParameterTargetRef (ParameterTargetKind.LIVE, "send-" + this.sendIndex + "-track-" + track, this.targetEpoch); }
@@ -192,14 +194,14 @@ class SendMixerControlsViewTest
         private ControllerSnapshot snapshot ()
         {
             final var e = ControllerBridgeSnapshot.empty ();
-            final var tracks = new ArrayList<CurrentTrackSnapshot> ();
+            final var tracks = new ArrayList<TrackSnapshot> ();
             final Map<ParameterSlot, ParameterTargetSnapshot> slots = new LinkedHashMap<> ();
             for (int track = 0; track < 8; track++)
             {
-                tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot ("track-" + track, track, "Track " + track, true, track == 0, true, false, false, false, false, SessionTrackType.AUDIO, COLOR), false, 1, 1));
+                tracks.add (track ("track-" + track).name ("Track " + track).position (track).type (TrackType.AUDIO).selected (track == 0).color (COLOR).build ());
                 if (!this.missing.contains (track)) slots.put (ParameterSlot.trackSend (this.sendIndex, track), new ParameterTargetSnapshot (this.target (track), this.name, 256, 768, "-12.0 dB", -1, 0, Optional.of (Boolean.valueOf (this.enabled)), new ParameterTargetIdentitySnapshot ("channel-send", this.wrongOwner ? "other" : "track-" + track, 0, this.sendIndex)));
             }
-            final var bank = new CurrentTrackBankSnapshot (1, "main", 0, tracks, "track-0", false, 0, false);
+            final var bank = bank (1, "main", 0, tracks, "track-0", false, 0, false);
             final var settings = new ControllerSettingsSnapshot (true, true, "SEND" + (this.sendIndex + 1), this.menuOffset, new CursorSendBankSnapshot (1, "cursor", 0, IntStream.range (0, 8).mapToObj (index -> new CursorSendBankSnapshot.Send (true, "FX " + index)).toList ()));
             final var bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), new ControllerLayoutSnapshot (this.layoutGeneration, "PLAY", "SEND" + (this.sendIndex + 1), false, false, 0, GridPressureConfiguration.OFF), e.noteView (), e.noteRepeat (), e.drum (), new ParameterBridgeSnapshot (slots, Map.of (), java.util.Set.of ()), e.controllerMappingFeedback (), e.master (), new ProjectSnapshot (true, "project-a", "A", true, false, false, false), new AutomationSnapshot ("project-a", this.writing, true), new EncoderConfigurationSnapshot (true, 1024, 10, 0, -90), bank, e.transportSettings (), settings);
             return new ControllerSnapshot (this.sequence, this.sequence, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);

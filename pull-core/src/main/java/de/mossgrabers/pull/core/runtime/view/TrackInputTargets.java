@@ -14,7 +14,7 @@ final class TrackInputTargets
     static InputTarget row (final ControlId control, final int index, final ControllerSnapshot snapshot)
     {
         final CurrentTrackBankSnapshot current = snapshot.bridge ().currentTrackBank ();
-        final String channel = index < current.tracks ().size () ? current.tracks ().get (index).track ().channelId () : "";
+        final String channel = index < current.tracks ().size () ? current.tracks ().get (index).channelId () : "";
         final SessionBankSnapshot session = snapshot.bridge ().sessionBank ();
         final String sessionChannel = index < session.tracks ().size () ? session.tracks ().get (index).channelId () : "";
         return new InputTarget.Composite (List.of (
@@ -27,7 +27,7 @@ final class TrackInputTargets
 
     static InputTarget stop (final ControlId control, final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final SessionBankSnapshot session = snapshot.bridge ().sessionBank ();
         return new InputTarget.Composite (List.of (
             new InputTarget.Context (control, "selected-track", selected.channelId (), selected.generation ()),

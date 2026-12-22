@@ -10,12 +10,11 @@ import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.resource.ChannelType;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
-import de.mossgrabers.pull.core.api.SessionTrackType;
-import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
+import de.mossgrabers.pull.core.api.TrackType;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
-import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +40,7 @@ class SessionBankHostTest
         assertEquals (1, initial.generation ());
         assertEquals ("track-1", initial.tracks ().getFirst ().channelId ());
         assertEquals ("Track 1", initial.tracks ().getFirst ().name ());
-        assertEquals (SessionTrackType.INSTRUMENT, initial.tracks ().getFirst ().type ());
+        assertEquals (TrackType.INSTRUMENT, initial.tracks ().getFirst ().type ());
         assertEquals (ColorEx.RED.getRed (), initial.tracks ().getFirst ().color ().red () / 255.0, 0.01);
 
         fixture.first.muted = true;
@@ -49,27 +48,6 @@ class SessionBankHostTest
 
         assertEquals (initial.generation (), fixture.host.snapshot ().generation ());
         assertTrue (fixture.host.snapshot ().tracks ().getFirst ().muted ());
-    }
-
-
-    @Test
-    void selectionAppliesOnlyToTheExactPreparedVisibleTrack ()
-    {
-        final Fixture fixture = new Fixture ();
-        fixture.host.refresh ();
-        final SessionBankSnapshot initial = fixture.host.snapshot ();
-        final SelectSessionTrackEffect effect = new SelectSessionTrackEffect (initial.generation (), initial.shape (), 0, "track-1");
-        final SessionBankHost.PreparedSelection prepared = fixture.host.prepare (effect);
-
-        fixture.host.apply (prepared);
-        assertEquals (1, fixture.first.selections);
-
-        fixture.first.channelId = "replacement";
-        fixture.host.apply (prepared);
-        assertEquals (1, fixture.first.selections);
-
-        fixture.host.refresh ();
-        assertThrows (IllegalArgumentException.class, () -> fixture.host.prepare (effect));
     }
 
 
@@ -93,27 +71,6 @@ class SessionBankHostTest
         final SessionBankSnapshot replacement = fixture.host.snapshot ();
         fixture.host.apply (fixture.host.prepare (new StopSessionBankEffect (replacement.generation (), replacement.shape (), true)));
         assertEquals (List.of (Boolean.TRUE), fixture.stopAlternatives);
-    }
-
-
-    @Test
-    void trackStopAppliesOnlyToTheExactPreparedVisibleTrack ()
-    {
-        final Fixture fixture = new Fixture ();
-        fixture.host.refresh ();
-        final SessionBankSnapshot initial = fixture.host.snapshot ();
-        final StopSessionTrackEffect effect = new StopSessionTrackEffect (initial.generation (), initial.shape (), 0, "track-1", true);
-        final SessionBankHost.PreparedTrackStop prepared = fixture.host.prepare (effect);
-
-        fixture.host.apply (prepared);
-        assertEquals (List.of (Boolean.TRUE), fixture.first.stopAlternatives);
-
-        fixture.first.channelId = "replacement";
-        fixture.host.apply (prepared);
-        assertEquals (List.of (Boolean.TRUE), fixture.first.stopAlternatives);
-
-        fixture.host.refresh ();
-        assertThrows (IllegalArgumentException.class, () -> fixture.host.prepare (effect));
     }
 
 
@@ -172,6 +129,8 @@ class SessionBankHostTest
                 case "getPosition" -> Integer.valueOf (this.position);
                 case "getName" -> "Track " + (this.position + 1);
                 case "getType" -> ChannelType.INSTRUMENT;
+                case "getMonitorMode" -> TrackMonitorMode.OFF;
+                case "isGroup", "isGroupExpanded", "isMonitor", "isMutedBySolo", "canHoldNotes", "canHoldAudioData" -> Boolean.FALSE;
                 case "isSelected", "isActivated" -> Boolean.TRUE;
                 case "isMute" -> Boolean.valueOf (this.muted);
                 case "isRecArm", "isSolo", "isPlaying" -> Boolean.FALSE;

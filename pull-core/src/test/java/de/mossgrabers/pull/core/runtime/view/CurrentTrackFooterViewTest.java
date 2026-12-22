@@ -12,6 +12,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.util.*;
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
+import static de.mossgrabers.pull.core.testing.TestTrack.bank;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CurrentTrackFooterViewTest
@@ -30,7 +32,7 @@ class CurrentTrackFooterViewTest
             f.row = PushControlIds.button ("ROW1_" + (index + 1));
             final var before = f.view.render (f.snapshot ());
             assertTrue (f.begin (false).isEmpty ());
-            assertEquals (List.of (new CurrentTrackActionEffect (f.target (index), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.END));
+            assertEquals (List.of (new TrackEffect (f.target (index), TrackEffect.Action.SELECT)), f.edge (InputPhase.END));
             assertEquals (before, f.view.render (f.snapshot ()));
         }
     }
@@ -48,9 +50,9 @@ class CurrentTrackFooterViewTest
         assertEquals (new ConsumeControllerButtonEffect (PushControlIds.button (first)), effects.getFirst ());
         switch (first)
         {
-            case "DUPLICATE" -> assertEquals (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.DUPLICATE), effects.getLast ());
-            case "DELETE" -> assertEquals (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.REMOVE), effects.getLast ());
-            case "RECORD" -> assertEquals (new SetCurrentTrackBooleanEffect (f.target (0), SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true), effects.getLast ());
+            case "DUPLICATE" -> assertEquals (new TrackEffect (f.target (0), TrackEffect.Action.DUPLICATE), effects.getLast ());
+            case "DELETE" -> assertEquals (new TrackEffect (f.target (0), TrackEffect.Action.REMOVE), effects.getLast ());
+            case "RECORD" -> assertEquals (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)), effects.getLast ());
             case "SELECT" -> assertEquals (1, effects.size (), "framework multiselect is deliberately a no-op");
         }
     }
@@ -78,7 +80,7 @@ class CurrentTrackFooterViewTest
         f.bankGeneration++;
         assertTrue (f.edge (InputPhase.END).isEmpty ());
         f.begin (false);
-        assertEquals (List.of (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.END));
+        assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.SELECT)), f.edge (InputPhase.END));
     }
 
     @Test
@@ -89,8 +91,8 @@ class CurrentTrackFooterViewTest
         f.group = true;
         f.begin (false);
         assertEquals (List.of (
-            new SetCurrentTrackBooleanEffect (f.target (0), SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, true),
-            new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.ENTER_SELECTED_GROUP)), f.edge (InputPhase.END));
+            new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.GROUP_EXPANDED, true)),
+            new TrackEffect (f.target (0), TrackEffect.Action.ENTER_GROUP)), f.edge (InputPhase.END));
         assertFalse (f.expanded);
         f.cursor = "pinned-other";
         f.begin (false);
@@ -105,13 +107,13 @@ class CurrentTrackFooterViewTest
         f.group = true;
         f.begin (false);
         f.press ("SHIFT");
-        final var open = new SetCurrentTrackBooleanEffect (f.target (0), SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, true);
+        final var open = new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.GROUP_EXPANDED, true));
         assertEquals (List.of (open), f.edge (InputPhase.END));
         f.begin (false);
         assertTrue (f.edge (InputPhase.END).isEmpty ());
         assertTrue (f.tick ().isEmpty ());
         f.expanded = true;
-        assertEquals (List.of (new SetCurrentTrackBooleanEffect (f.target (0), SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, false)), f.tick ());
+        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.GROUP_EXPANDED, false))), f.tick ());
     }
 
     @Test
@@ -168,7 +170,7 @@ class CurrentTrackFooterViewTest
         f.press ("DELETE");
         assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("DELETE"))), f.edge (InputPhase.END));
         f.pressed.clear (); // The modifier releases before Snapback restores its host parameter.
-        assertEquals (List.of (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.REMOVE)), f.dispatch ());
+        assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.REMOVE)), f.dispatch ());
         assertTrue (f.dispatch ().isEmpty ());
     }
 
@@ -196,22 +198,13 @@ class CurrentTrackFooterViewTest
     }
 
     @Test
-    void departureCancelsDeferredGesturesAndQueuedToggles ()
+    void departureCancelsADeferredGesture ()
     {
         final Fixture f = new Fixture ();
         f.begin (true);
         f.edge (InputPhase.END);
         f.view.deactivate ();
         assertTrue (f.dispatch ().isEmpty ());
-        f.press ("RECORD");
-        f.begin (false);
-        f.edge (InputPhase.END);
-        f.begin (false);
-        f.edge (InputPhase.END);
-        f.view.deactivate ();
-        f.armed = true;
-        assertTrue (f.tick ().isEmpty ());
-        assertFalse (f.view.executionRequirements ().ticksRequested ());
     }
 
     @Test
@@ -227,7 +220,7 @@ class CurrentTrackFooterViewTest
         assertTrue (f.tick ().isEmpty ());
         f.armed = true;
         assertEquals (new RgbColor (255, 0, 0), f.view.render (f.snapshot ()).lights ().get (ROW));
-        assertEquals (List.of (new SetCurrentTrackBooleanEffect (f.target (0), SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, false)), f.tick ());
+        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, false))), f.tick ());
         assertEquals (new RgbColor (255, 0, 0), f.view.render (f.snapshot ()).lights ().get (ROW));
         f.armed = false;
         f.tick ();
@@ -244,14 +237,14 @@ class CurrentTrackFooterViewTest
         f.press ("SHIFT");
         assertEquals (NOT_MONITORING, f.light ());
         f.begin (false);
-        assertEquals (List.of (new SetCurrentTrackMonitorEffect (f.target (0), TrackMonitorMode.ON)), f.edge (InputPhase.END));
+        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.MONITORING, true))), f.edge (InputPhase.END));
         assertEquals (NOT_MONITORING, f.light ());
         f.begin (false);
         assertTrue (f.edge (InputPhase.END).isEmpty (), "a second press waits for the first write to be observed");
         assertTrue (f.tick ().isEmpty ());
         f.monitoring = true;
         assertEquals (MONITORING, f.light ());
-        assertEquals (List.of (new SetCurrentTrackMonitorEffect (f.target (0), TrackMonitorMode.OFF)), f.tick ());
+        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.MONITORING, false))), f.tick ());
         f.monitoring = false;
         assertTrue (f.tick ().isEmpty ());
         assertFalse (f.view.executionRequirements ().ticksRequested ());
@@ -270,35 +263,19 @@ class CurrentTrackFooterViewTest
         f.press ("SHIFT");
         assertEquals (monitoring ? MONITORING : NOT_MONITORING, f.light ());
         f.begin (false);
-        assertEquals (List.of (new SetCurrentTrackMonitorEffect (f.target (0), monitoring ? TrackMonitorMode.OFF : TrackMonitorMode.ON)), f.edge (InputPhase.END));
+        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.MONITORING, !monitoring))), f.edge (InputPhase.END));
     }
 
     @ParameterizedTest
-    @EnumSource (value = SessionTrackType.class, names = { "GROUP", "EFFECT", "MASTER" })
-    void shiftKeepsPlainSelectionAndLightsForTracksWithoutTheirOwnMonitor (final SessionTrackType type)
+    @EnumSource (value = TrackType.class, names = { "GROUP", "EFFECT", "MASTER" })
+    void shiftKeepsPlainSelectionAndLightsForTracksWithoutTheirOwnMonitor (final TrackType type)
     {
         final Fixture f = new Fixture ();
         f.type = type;
         f.press ("SHIFT");
         assertEquals (BLUE, f.light ());
         f.begin (false);
-        assertEquals (List.of (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.END));
-    }
-
-    @Test
-    void departureRetiresAQueuedMonitorToggle ()
-    {
-        final Fixture f = new Fixture ();
-        f.press ("SHIFT");
-        for (int press = 0; press < 2; press++)
-        {
-            f.begin (false);
-            f.edge (InputPhase.END);
-        }
-        f.view.deactivate ();
-        f.monitoring = true;
-        assertTrue (f.tick ().isEmpty ());
-        assertFalse (f.view.executionRequirements ().ticksRequested ());
+        assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.SELECT)), f.edge (InputPhase.END));
     }
 
     @Test
@@ -312,13 +289,13 @@ class CurrentTrackFooterViewTest
         f.session = session (8, shape, "track-b");
         assertTrue (f.dispatch ().isEmpty ());
         assertTrue (f.edge (InputPhase.END).isEmpty ());
-        assertEquals (List.of (new ConsumeControllerButtonEffect (ROW), new StopSessionTrackEffect (8, shape, 0, "track-b", true)), f.begin (false));
+        assertEquals (List.of (new ConsumeControllerButtonEffect (ROW), new TrackEffect ("track-b", TrackEffect.Action.STOP_IMMEDIATELY)), f.begin (false));
     }
 
     private static SessionBankSnapshot session (final long generation, final SessionBankShape shape, final String channel)
     {
-        final List<SessionTrackSnapshot> tracks = new ArrayList<> (Collections.nCopies (shape.tracks (), SessionTrackSnapshot.empty ()));
-        tracks.set (0, new SessionTrackSnapshot (channel, 0, channel, true, false, true, false, false, false, false, SessionTrackType.INSTRUMENT, BLUE));
+        final List<TrackSnapshot> tracks = new ArrayList<> (Collections.nCopies (shape.tracks (), TrackSnapshot.empty ()));
+        tracks.set (0, track (channel).color (BLUE).build ());
         return new SessionBankSnapshot (generation, shape, 0, 0, tracks);
     }
 
@@ -351,7 +328,7 @@ class CurrentTrackFooterViewTest
         final Fixture f = new Fixture ();
         f.press ("STOP_CLIP");
         assertTrue (f.begin (false).isEmpty ());
-        assertEquals (List.of (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.END));
+        assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.SELECT)), f.edge (InputPhase.END));
     }
 
     private static final class Fixture
@@ -359,7 +336,8 @@ class CurrentTrackFooterViewTest
         final ButtonGestureConsumption consumption = new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD")));
         final SessionStopGesture stop = new SessionStopGesture ();
         final PageNavigation pages = PageNavigation.defaults ();
-        final CurrentTrackFooterView view = new CurrentTrackFooterView (this.consumption, this.stop, this.pages);
+        final TrackToggles toggles = new TrackToggles ();
+        final CurrentTrackFooterView view = new CurrentTrackFooterView (this.consumption, this.stop, this.pages, this.toggles);
         final RoutedWorkspace workspace;
         SessionBankSnapshot session = SessionBankSnapshot.empty ();
         final Set<ControlId> pressed = new HashSet<> ();
@@ -379,7 +357,7 @@ class CurrentTrackFooterViewTest
         boolean parent;
         boolean monitoring;
         TrackMonitorMode monitorMode = TrackMonitorMode.OFF;
-        SessionTrackType type = SessionTrackType.INSTRUMENT;
+        TrackType type = TrackType.INSTRUMENT;
         ResolvedControllerAction deferred;
         ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (4, "PLAY", "TRACK", false, false, 36, GridPressureConfiguration.OFF);
 
@@ -391,7 +369,7 @@ class CurrentTrackFooterViewTest
                 public ViewProfile profile () { return ViewProfile.fixed ("default", Set.of (new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT)), Set.of ()); }
                 public ViewOutput render (final ControllerSnapshot snapshot) { return new ViewOutput (Map.of (), Map.of (), new ControllerDisplayScene (960, 143, List.of (new DisplayCommand.Rectangle (0, 0, 960, 143, new RgbColor (0, 0, 0))))); }
             };
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("footer", List.of (top, this.view)));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("footer", List.of (top, this.view, new SelectedTrackMuteSoloView (this.toggles))));
             this.workspace.start (this.snapshot ());
         }
         void press (final String button) { this.pressed.add (PushControlIds.button (button)); }
@@ -419,16 +397,16 @@ class CurrentTrackFooterViewTest
             return new ControllerInputEvent (this.sequence, this.sequence, this.row, InputKind.BUTTON, phase, phase == InputPhase.END ? 0 : 127);
         }
         RgbColor light () { return this.view.render (this.snapshot ()).lights ().get (ROW); }
-        CurrentTrackTarget target (final int index) { return new CurrentTrackTarget (this.bankGeneration, "bank-a", index, index == 0 ? this.channel : "track-" + index); }
+        String target (final int index) { return index == 0 ? this.channel : "track-" + index; }
         ControllerSnapshot snapshot ()
         {
-            final List<CurrentTrackSnapshot> tracks = new ArrayList<> ();
+            final List<TrackSnapshot> tracks = new ArrayList<> ();
             for (int index = 0; index < 8; index++)
             {
-                if (index == 0 && !this.exists) tracks.add (CurrentTrackSnapshot.empty ());
-                else tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot (index == 0 ? this.channel : "track-" + index, index, index == 0 ? this.name : "Track " + index, true, index == 0 && this.selected, this.active, index == 0 && this.armed, false, false, false, this.group ? SessionTrackType.GROUP : this.type, BLUE), this.group && this.expanded, 0, 0, index == 0 ? this.monitorMode : TrackMonitorMode.OFF, index == 0 && this.monitoring));
+                if (index == 0 && !this.exists) tracks.add (TrackSnapshot.empty ());
+                else tracks.add (track (index == 0 ? this.channel : "track-" + index).name (index == 0 ? this.name : "Track " + index).position (index).type (this.group ? TrackType.GROUP : this.type).selected (index == 0 && this.selected).active (this.active).armed (index == 0 && this.armed).color (BLUE).expanded (this.group && this.expanded).monitor (index == 0 ? this.monitorMode : TrackMonitorMode.OFF, index == 0 && this.monitoring).build ());
             }
-            final var bank = new CurrentTrackBankSnapshot (this.bankGeneration, "bank-a", 0, tracks, this.cursor, this.pinned, 8, this.parent);
+            final var bank = bank (this.bankGeneration, "bank-a", 0, tracks, this.cursor, this.pinned, 8, this.parent);
             final var empty = ControllerBridgeSnapshot.empty ();
             final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), this.session, this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
             return new ControllerSnapshot (this.sequence, this.sequence, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());

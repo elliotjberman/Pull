@@ -12,9 +12,6 @@ import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
-import de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect;
-import de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect;
-import de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect;
 import de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect;
 import de.mossgrabers.framework.daw.ITransport;
 import de.mossgrabers.framework.daw.data.IDrumDevice;
@@ -25,8 +22,7 @@ import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
 import de.mossgrabers.framework.daw.midi.INoteRepeat;
 import de.mossgrabers.framework.daw.midi.ArpeggiatorMode;
 import de.mossgrabers.framework.daw.midi.MidiShortCallback;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.BridgeSubscription;
 import de.mossgrabers.pull.core.api.BrowserSnapshot;
 import de.mossgrabers.pull.core.api.ControlId;
@@ -66,8 +62,6 @@ import de.mossgrabers.pull.core.api.ParameterTargetRef;
 import de.mossgrabers.pull.core.api.ProjectSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
-import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.ControllerMappingFeedbackSnapshot;
 import de.mossgrabers.pull.core.api.ControllerMappingContext;
@@ -79,18 +73,11 @@ import de.mossgrabers.pull.core.api.effect.AcquireParameterTouchEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterEnabledEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterNormalizedValueEffect;
 import de.mossgrabers.pull.core.api.effect.ResetParameterEffect;
-import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackAction;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackActionEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
-import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackBoolean;
+import de.mossgrabers.pull.core.api.effect.TrackEffect;
 import de.mossgrabers.pull.core.api.effect.SendNoteInputMidiEffect;
 import de.mossgrabers.pull.core.api.effect.SetNoteViewPreferenceEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackBooleanEffect;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackMonitorEffect;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackColorEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.TransportState;
 import de.mossgrabers.pull.core.api.output.RgbColor;
@@ -128,7 +115,6 @@ final class BoundedControllerBridge implements ControllerBridge
     private final PushControlSurface surface;
     private final IValueChanger valueChanger;
     private final RuntimeLog log;
-    private final NewClipAction newClipAction;
     private final ParameterTargetHost parameterTargets;
     private final AutomationHost automation;
     private final TransportSettingsHost transportSettings;
@@ -137,6 +123,7 @@ final class BoundedControllerBridge implements ControllerBridge
     private final ControllerMappingHost controllerMappings;
     private final SessionBankHost sessionBank;
     private final CurrentTrackBankHost currentTrackBank;
+    private final TrackChanges trackChanges;
     private final ControllerSettingsHost controllerSettings;
     private final ApplicationUiHost applicationUi;
     private final Map<MidiStateKey, MidiState> noteInputMidiState = new HashMap<> ();
@@ -205,7 +192,6 @@ final class BoundedControllerBridge implements ControllerBridge
         this.noteInputMidiSender = Objects.requireNonNull (noteInputMidiSender, "noteInputMidiSender");
         this.surface = Objects.requireNonNull (surface, "surface");
         this.valueChanger = Objects.requireNonNull (valueChanger, "valueChanger");
-        this.newClipAction = new NewClipAction (model);
         this.log = Objects.requireNonNull (log, "log");
         this.parameterTargets = new ParameterTargetHost (surface, model, selectedTarget, this.log, retainedTracks, retainedDevices);
         this.masterCommands = new MasterCommandHost (model, log);
@@ -214,6 +200,9 @@ final class BoundedControllerBridge implements ControllerBridge
         this.sessionBank = new SessionBankHost (surface.getSessionBankRegistry (), model.getProject ()::getIdentity, this.log::warn);
         surface.getHost ().setProjectStructureMutationGuard (this.sessionBank::invalidate);
         this.currentTrackBank = new CurrentTrackBankHost (model, surface.getSessionBankRegistry ().getBanks ());
+        final NewClipAction newClip = new NewClipAction (model);
+        this.trackChanges = new TrackChanges (this.currentTrackBank, this.selectedTarget, model::getCursorTrack,
+            () -> newClip.execute (surface.getConfiguration ().getNewClipLenghthInBeats (model.getTransport ().getQuartersPerMeasure ()), true));
         this.controllerSettings = new ControllerSettingsHost (surface.getConfiguration (), model, surface.getModeManager (), surface::createPadSensitivityCurvePush2);
         this.applicationUi = new ApplicationUiHost (model);
         final var nativeBrowser = model.getBrowser ();
@@ -261,9 +250,9 @@ final class BoundedControllerBridge implements ControllerBridge
         final boolean selectedRequested = requested.includes (BridgeSubscription.SELECTED_TRACK);
         final boolean drumRequested = requested.includes (BridgeSubscription.DRUM_PADS);
         final boolean noteViewRequested = requested.includes (BridgeSubscription.NOTE_VIEW);
-        final SelectedTrackNoteTargetSnapshot selectedState = selectedRequested || drumRequested || noteViewRequested ? this.selectedTarget.snapshot () : null;
-        final SelectedTrackNoteTargetSnapshot padsState = !drumRequested && !noteViewRequested ? null : this.padsTarget == this.selectedTarget ? selectedState : this.padsTarget.snapshot ();
-        final SelectedTrackSnapshot selected = selectedRequested ? toApiSnapshot (selectedState) : SelectedTrackSnapshot.empty ();
+        final TrackSnapshot selectedState = selectedRequested || drumRequested || noteViewRequested ? this.selectedTarget.snapshot () : null;
+        final TrackSnapshot padsState = !drumRequested && !noteViewRequested ? null : this.padsTarget == this.selectedTarget ? selectedState : this.padsTarget.snapshot ();
+        final TrackSnapshot selected = selectedRequested ? selectedState : TrackSnapshot.empty ();
         final boolean sessionClipsRequested = requested.includes (BridgeSubscription.SESSION_CLIPS);
         final boolean sessionBankRequested = requested.includes (BridgeSubscription.SESSION_BANK) || sessionClipsRequested;
         if (sessionBankRequested)
@@ -625,32 +614,8 @@ final class BoundedControllerBridge implements ControllerBridge
             return new PreparedParameterEnabled (this.parameterTargets.prepare (enabled));
         if (effect instanceof final AcquireParameterTouchEffect touch)
             return new PreparedParameterTouch (this.parameterTargets.prepare (touch));
-        if (effect instanceof final SetSelectedTrackBooleanEffect setBoolean)
-        {
-            this.requireSelectedTarget (setBoolean.targetGeneration (), setBoolean.channelId ());
-            return new PreparedSelectedBoolean (setBoolean.targetGeneration (), setBoolean.channelId (), setBoolean.property (), setBoolean.enabled ());
-        }
-        if (effect instanceof final SetSelectedTrackColorEffect color)
-        {
-            this.requireSelectedTarget (color.targetGeneration (), color.channelId ());
-            return new PreparedSelectedColor (color);
-        }
-        if (effect instanceof final SetSelectedTrackMonitorEffect setMonitor)
-        {
-            this.requireSelectedTarget (setMonitor.targetGeneration (), setMonitor.channelId ());
-            return new PreparedSelectedMonitor (setMonitor.targetGeneration (), setMonitor.channelId (), setMonitor.mode ());
-        }
-        if (effect instanceof final SelectedTrackActionEffect action)
-        {
-            this.requireSelectedTarget (action.targetGeneration (), action.channelId ());
-            return new PreparedSelectedAction (action.targetGeneration (), action.channelId (), action.action ());
-        }
-        if (effect instanceof final CurrentTrackActionEffect action)
-            return this.currentTrackBank.prepare (action);
-        if (effect instanceof final SetCurrentTrackBooleanEffect action)
-            return this.currentTrackBank.prepare (action);
-        if (effect instanceof final SetCurrentTrackMonitorEffect action)
-            return this.currentTrackBank.prepare (action);
+        if (effect instanceof final TrackEffect track)
+            return new PreparedTrack (track);
         if (effect instanceof final NavigateTrackParentEffect action)
             return this.currentTrackBank.prepare (action);
         if (effect instanceof final de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect action)
@@ -678,10 +643,6 @@ final class BoundedControllerBridge implements ControllerBridge
         if (effect instanceof final de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect action)
             return this.sessionBank.prepare (action);
         if (effect instanceof final StopSessionBankEffect action)
-            return this.sessionBank.prepare (action);
-        if (effect instanceof final SelectSessionTrackEffect action)
-            return this.sessionBank.prepare (action);
-        if (effect instanceof final StopSessionTrackEffect action)
             return this.sessionBank.prepare (action);
         if (effect instanceof final SetAutomationWriteEffect write)
         {
@@ -820,24 +781,8 @@ final class BoundedControllerBridge implements ControllerBridge
             this.parameterTargets.apply (parameter.action ());
         else if (action instanceof final PreparedParameterTouch parameter)
             this.parameterTargets.apply (parameter.action ());
-        else if (action instanceof final PreparedSelectedBoolean state)
-            this.applySelectedBoolean (state);
-        else if (action instanceof final PreparedSelectedColor prepared)
-        {
-            final SetSelectedTrackColorEffect color = prepared.effect ();
-            if (this.selectedTargetIsCurrent (color.targetGeneration (), color.channelId ()))
-                this.selectedTarget.setColor (color.color ().red () / 255.0f, color.color ().green () / 255.0f, color.color ().blue () / 255.0f);
-        }
-        else if (action instanceof final PreparedSelectedMonitor monitor)
-            this.applySelectedMonitor (monitor);
-        else if (action instanceof final PreparedSelectedAction selectedAction)
-            this.applySelectedAction (selectedAction);
-        else if (action instanceof final CurrentTrackBankHost.PreparedTrackAction trackAction)
-            this.currentTrackBank.apply (trackAction);
-        else if (action instanceof final CurrentTrackBankHost.PreparedBoolean trackBoolean)
-            this.currentTrackBank.apply (trackBoolean);
-        else if (action instanceof final CurrentTrackBankHost.PreparedMonitor trackMonitor)
-            this.currentTrackBank.apply (trackMonitor);
+        else if (action instanceof final PreparedTrack track)
+            this.trackChanges.apply (track.effect ());
         else if (action instanceof final CurrentTrackBankHost.PreparedParent parent)
             this.currentTrackBank.apply (parent);
         else if (action instanceof final CurrentTrackBankHost.PreparedNavigation navigation)
@@ -852,10 +797,6 @@ final class BoundedControllerBridge implements ControllerBridge
             this.sessionBank.apply (sessionAction);
         else if (action instanceof final SessionBankHost.PreparedStop sessionAction)
             this.sessionBank.apply (sessionAction);
-        else if (action instanceof final SessionBankHost.PreparedSelection sessionSelection)
-            this.sessionBank.apply (sessionSelection);
-        else if (action instanceof final SessionBankHost.PreparedTrackStop sessionTrackStop)
-            this.sessionBank.apply (sessionTrackStop);
         else if (action instanceof final PreparedControllerButtonConsumption consumption)
             this.surface.setTriggerConsumed (consumption.button ());
         else if (action instanceof final PreparedNoteInputMidi midi)
@@ -973,15 +914,15 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private NoteViewSnapshot captureNoteView (final SelectedTrackNoteTargetSnapshot selected, final SelectedTrackNoteTargetSnapshot pads)
+    private NoteViewSnapshot captureNoteView (final TrackSnapshot selected, final TrackSnapshot pads)
     {
-        if (selected == null || !selected.exists () || selected.trackID ().isBlank ())
+        if (selected == null || !selected.exists () || selected.channelId ().isBlank ())
             return NoteViewSnapshot.empty ();
         final de.mossgrabers.framework.view.Views preferred = this.surface.getViewManager ().getPreferredView (selected.position ());
         final ControllerNoteView preferredView = preferred == null ? ControllerNoteView.NONE : ControllerNoteView.fromStableId (preferred.name ());
-        final GroupChildrenSnapshot children = !selected.group () ? GroupChildrenSnapshot.empty () : new GroupChildrenSnapshot (selected.generation (), selected.trackID (), this.selectedTarget.groupChildren ());
-        return new NoteViewSnapshot (selected.generation (), selected.trackID (), selected.position (), preferredView,
-            this.surface.isDrumControllerApplicable (), this.model.isDrumDeviceSearchLimited (), toApiSnapshot (pads), children);
+        final GroupChildrenSnapshot children = !selected.group () ? GroupChildrenSnapshot.empty () : new GroupChildrenSnapshot (selected.generation (), selected.channelId (), this.selectedTarget.groupChildren ());
+        return new NoteViewSnapshot (selected.generation (), selected.channelId (), selected.position (), preferredView,
+            this.surface.isDrumControllerApplicable (), this.model.isDrumDeviceSearchLimited (), pads, children);
     }
 
 
@@ -1159,9 +1100,9 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private DrumContextSnapshot captureDrum (final SelectedTrackNoteTargetSnapshot selected)
+    private DrumContextSnapshot captureDrum (final TrackSnapshot selected)
     {
-        final String targetID = selected.trackID ();
+        final String targetID = selected.channelId ();
         // The model reads machines from the pads target and withholds them while its cursor
         // track is pinned elsewhere, so the model's answer is the only availability test needed.
         final IDrumDevice drum = this.model.getDrumDevice ();
@@ -1224,7 +1165,7 @@ final class BoundedControllerBridge implements ControllerBridge
 
     private void requireSelectedTarget (final long generation, final String channelID)
     {
-        final SelectedTrackSnapshot selected = this.snapshot.selectedTrack ();
+        final TrackSnapshot selected = this.snapshot.selectedTrack ();
         if (!selected.exists () || selected.generation () != generation || !selected.channelId ().equals (channelID))
             throw new IllegalArgumentException ("Selected-track effect targets stale state");
     }
@@ -1251,51 +1192,6 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private void applySelectedBoolean (final PreparedSelectedBoolean request)
-    {
-        if (!this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
-            return;
-        switch (request.property ())
-        {
-            case ACTIVATED -> this.selectedTarget.setActivated (request.enabled ());
-            case GROUP_EXPANDED -> this.selectedTarget.setGroupExpanded (request.enabled ());
-            case RECORD_ARMED -> this.selectedTarget.setArmed (request.enabled ());
-            case MUTED -> this.selectedTarget.setMuted (request.enabled ());
-            case SOLOED -> this.selectedTarget.setSoloed (request.enabled ());
-        }
-    }
-
-
-    private void applySelectedMonitor (final PreparedSelectedMonitor request)
-    {
-        if (this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
-            this.selectedTarget.setMonitorMode (SelectedTrackMonitorMode.valueOf (request.mode ().name ()));
-    }
-
-
-    private void applySelectedAction (final PreparedSelectedAction request)
-    {
-        if (!this.selectedTargetIsCurrent (request.generation (), request.channelID ()))
-            return;
-        switch (request.action ())
-        {
-            case STOP -> this.selectedTarget.stop ();
-            case STOP_IMMEDIATELY -> this.selectedTarget.stopImmediately ();
-            case RETURN_TO_ARRANGEMENT -> this.selectedTarget.returnToArrangement ();
-            case CREATE_NEW_CLIP ->
-            {
-                // Clip creation uses the framework cursor. Fail closed while Track Pin or any other
-                // cursor state points it away from the private selection-following target.
-                if (this.model.getCursorTrack ().doesExist () && request.channelID ().equals (this.model.getCursorTrack ().getChannelID ()))
-                {
-                    final int lengthInBeats = this.surface.getConfiguration ().getNewClipLenghthInBeats (this.model.getTransport ().getQuartersPerMeasure ());
-                    this.newClipAction.execute (lengthInBeats, true);
-                }
-            }
-        }
-    }
-
-
     private void applyNoteInputMidi (final PreparedNoteInputMidi request)
     {
         this.noteInputMidiSender.handleMidi (request.status (), request.data1 (), request.data2 ());
@@ -1305,7 +1201,7 @@ final class BoundedControllerBridge implements ControllerBridge
 
     private void applyNoteViewPreference (final PreparedNoteViewPreference request)
     {
-        final SelectedTrackNoteTargetSnapshot selected = this.selectedTarget.snapshot ();
+        final TrackSnapshot selected = this.selectedTarget.snapshot ();
         if (!this.selectedTargetIsCurrent (request.generation (), request.channelID ()) || selected.position () != request.position ())
             return;
         this.surface.getViewManager ().setPreferredView (request.position (), de.mossgrabers.framework.view.Views.valueOf (request.view ().name ()));
@@ -1381,52 +1277,11 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private static SelectedTrackSnapshot toApiSnapshot (final SelectedTrackNoteTargetSnapshot selected)
-    {
-        return new SelectedTrackSnapshot (
-            selected.generation (),
-            selected.trackID (),
-            selected.name (),
-            selected.exists () ? Math.max (0, selected.position ()) : -1,
-            selected.trackType (),
-            selected.exists (),
-            selected.group (),
-            selected.groupExpanded (),
-            selected.canHoldNotes (),
-            selected.canHoldAudio (),
-            selected.activated (),
-            selected.armed (),
-            TrackMonitorMode.valueOf (selected.monitorMode ().name ()),
-            selected.muted (),
-            selected.soloed (),
-            selected.mutedBySolo (),
-            selected.clipPlaying (),
-            selected.volume (),
-            selected.pan (),
-            toRgb (selected.colorRed (), selected.colorGreen (), selected.colorBlue ()),
-            selected.monitoring ());
-    }
-
-
     private static RgbColor toRgb (final ColorEx color)
     {
         if (color == null)
             return new RgbColor (0, 0, 0);
-        return toRgb (color.getRed (), color.getGreen (), color.getBlue ());
-    }
-
-
-    private static RgbColor toRgb (final double red, final double green, final double blue)
-    {
-        return new RgbColor (toRgbChannel (red), toRgbChannel (green), toRgbChannel (blue));
-    }
-
-
-    private static int toRgbChannel (final double value)
-    {
-        if (!Double.isFinite (value))
-            return 0;
-        return (int) Math.round (Math.max (0, Math.min (1, value)) * 255.0);
+        return RgbColor.ofNormalized (color.getRed (), color.getGreen (), color.getBlue ());
     }
 
 
@@ -1540,20 +1395,7 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private record PreparedSelectedBoolean (long generation, String channelID, SelectedTrackBoolean property, boolean enabled) implements ControllerBridge.PreparedAction
-    {
-    }
-
-
-    private record PreparedSelectedColor (SetSelectedTrackColorEffect effect) implements ControllerBridge.PreparedAction { }
-
-
-    private record PreparedSelectedMonitor (long generation, String channelID, TrackMonitorMode mode) implements ControllerBridge.PreparedAction
-    {
-    }
-
-
-    private record PreparedSelectedAction (long generation, String channelID, SelectedTrackAction action) implements ControllerBridge.PreparedAction
+    private record PreparedTrack (TrackEffect effect) implements ControllerBridge.PreparedAction
     {
     }
 

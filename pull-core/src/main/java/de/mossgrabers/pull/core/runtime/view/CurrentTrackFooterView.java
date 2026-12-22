@@ -8,11 +8,11 @@ import de.mossgrabers.pull.core.ui.page.PageVisuals;
 
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.effect.*;
+import de.mossgrabers.pull.core.api.effect.TrackEffect.Property;
 import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.*;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,13 +43,12 @@ public final class CurrentTrackFooterView implements ControllerView
     private final ButtonGestureConsumption buttonGestures;
     private final SessionStopGesture stopGesture;
     private final ButtonPresses presses = new ButtonPresses ();
-    private final List<AuthoritativeBooleanToggle<CurrentTrackTarget>> arms = lanes ();
-    private final List<AuthoritativeBooleanToggle<CurrentTrackTarget>> groups = lanes ();
-    private final List<AuthoritativeBooleanToggle<CurrentTrackTarget>> monitors = lanes ();
+    private final TrackToggles toggles;
     private final PageNavigation pages;
 
-    public CurrentTrackFooterView (final ButtonGestureConsumption buttonGestures, final SessionStopGesture stopGesture, final PageNavigation pages)
+    CurrentTrackFooterView (final ButtonGestureConsumption buttonGestures, final SessionStopGesture stopGesture, final PageNavigation pages, final TrackToggles toggles)
     {
+        this.toggles = java.util.Objects.requireNonNull (toggles, "toggles");
         this.pages = java.util.Objects.requireNonNull (pages, "pages");
         this.buttonGestures = java.util.Objects.requireNonNull (buttonGestures, "buttonGestures");
         this.stopGesture = java.util.Objects.requireNonNull (stopGesture, "stopGesture");
@@ -87,18 +86,9 @@ public final class CurrentTrackFooterView implements ControllerView
     }
 
     @Override
-    public CoreExecutionRequirements executionRequirements ()
-    {
-        return new CoreExecutionRequirements (this.arms.stream ().anyMatch (AuthoritativeBooleanToggle::pending) || this.groups.stream ().anyMatch (AuthoritativeBooleanToggle::pending) || this.monitors.stream ().anyMatch (AuthoritativeBooleanToggle::pending));
-    }
-
-    @Override
     public void deactivate ()
     {
         this.presses.clear ();
-        this.arms.forEach (AuthoritativeBooleanToggle::clear);
-        this.groups.forEach (AuthoritativeBooleanToggle::clear);
-        this.monitors.forEach (AuthoritativeBooleanToggle::clear);
     }
 
     @Override
@@ -109,21 +99,17 @@ public final class CurrentTrackFooterView implements ControllerView
         if (!snapshot.pressedControls ().contains (STOP) || !session.shape ().isPresent ())
             return this.presses.begin (input.controlId (), binding.intent (ControllerActionId.NAVIGATE_SELECTED_TARGET), new TrackPress (index));
         this.stopGesture.consume ();
-        final SessionTrackSnapshot track = index < session.tracks ().size () ? session.tracks ().get (index) : SessionTrackSnapshot.empty ();
+        final TrackSnapshot track = index < session.tracks ().size () ? session.tracks ().get (index) : TrackSnapshot.empty ();
         return this.presses.begin (input.controlId (), binding.intent (ControllerActionId.STOP_VISIBLE_SESSION_TRACK), new ButtonPresses.Press ().then (latest -> {
             final ConsumeControllerButtonEffect consume = new ConsumeControllerButtonEffect (input.controlId ());
-            final SessionBankSnapshot live = latest.bridge ().sessionBank ();
-            final boolean unchanged = track.exists () && live.generation () == session.generation () && live.shape ().equals (session.shape ()) && index < live.tracks ().size () && live.tracks ().get (index).channelId ().equals (track.channelId ());
-            return unchanged ? List.of (consume, new StopSessionTrackEffect (session.generation (), session.shape (), index, track.channelId (), true)) : List.of (consume);
+            return track.exists () ? List.of (consume, new TrackEffect (track.channelId (), TrackEffect.Action.STOP_IMMEDIATELY)) : List.of (consume);
         }));
     }
 
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        final List<CoreEffect> effects = new ArrayList<> (this.advanceToggles (snapshot));
-        effects.addAll (this.presses.handle (event, snapshot));
-        return List.copyOf (effects);
+        return this.presses.handle (event, snapshot);
     }
 
     /** Holding goes to the parent group; releasing does what the modifiers held at that moment say. */
@@ -159,7 +145,7 @@ public final class CurrentTrackFooterView implements ControllerView
     private Intent captureRelease (final int index, final ControllerSnapshot snapshot)
     {
         final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
-        final CurrentTrackTarget target = target (bank, index);
+        final TrackSnapshot track = index < bank.tracks ().size () ? bank.tracks ().get (index) : TrackSnapshot.empty ();
         final Set<ControlId> pressed = snapshot.pressedControls ();
         final Operation operation;
         final ControlId consume;
@@ -170,85 +156,39 @@ public final class CurrentTrackFooterView implements ControllerView
         else
         {
             consume = null;
-            if (target == null)
-                operation = Operation.NONE;
-            else
-            {
-                final CurrentTrackSnapshot track = bank.tracks ().get (index);
-                if (pressed.contains (SHIFT) && canMonitor (track)) operation = Operation.MONITOR;
-                else operation = !track.track ().selected () ? Operation.SELECT : isGroup (track) ? pressed.contains (SHIFT) ? Operation.GROUP_TOGGLE : Operation.ENTER : Operation.DEVICE;
-            }
+            if (pressed.contains (SHIFT) && canMonitor (track)) operation = Operation.MONITOR;
+            else operation = !track.selected () ? Operation.SELECT : track.group () ? pressed.contains (SHIFT) ? Operation.GROUP_TOGGLE : Operation.ENTER : Operation.DEVICE;
         }
-        return new Intent (operation, target, this.pages.origin (), consume);
+        return new Intent (operation, track.channelId (), this.pages.origin (), consume);
     }
 
     private List<CoreEffect> execute (final Intent intent, final ControllerSnapshot snapshot)
     {
-        final List<CoreEffect> effects = new ArrayList<> ();
         final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
-        final CurrentTrackTarget target = intent.target ();
-        if (target == null || !target.equals (target (bank, target.trackIndex ())))
-            return List.copyOf (effects);
-        final CurrentTrackSnapshot track = bank.tracks ().get (target.trackIndex ());
-        switch (intent.operation ())
+        final String channelId = intent.channelId ();
+        final int index = bank.indexOf (channelId);
+        if (index < 0)
+            return List.of ();
+        final TrackSnapshot track = bank.tracks ().get (index);
+        return switch (intent.operation ())
         {
-            case SELECT -> effects.add (new CurrentTrackActionEffect (target, CurrentTrackActionEffect.Action.SELECT));
-            case DUPLICATE -> effects.add (new CurrentTrackActionEffect (target, CurrentTrackActionEffect.Action.DUPLICATE));
-            case REMOVE -> effects.add (new CurrentTrackActionEffect (target, CurrentTrackActionEffect.Action.REMOVE));
-            case ARM -> effects.addAll (this.arms.get (target.trackIndex ()).update (target, track.track ().recordArmed (), snapshot.monotonicTimeNanos (), true, (key, value) -> new SetCurrentTrackBooleanEffect (key, SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, value.booleanValue ())));
-            case MONITOR -> effects.addAll (this.updateMonitor (target, track, snapshot, true));
-            case GROUP_TOGGLE ->
-            {
-                if (isGroup (track))
-                    effects.addAll (this.groups.get (target.trackIndex ()).update (target, track.groupExpanded (), snapshot.monotonicTimeNanos (), true, (key, value) -> new SetCurrentTrackBooleanEffect (key, SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, value.booleanValue ())));
-            }
-            case ENTER ->
-            {
-                if (isGroup (track) && track.track ().selected () && target.channelId ().equals (bank.cursorChannelId ()))
-                {
-                    effects.add (new SetCurrentTrackBooleanEffect (target, SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, true));
-                    effects.add (new CurrentTrackActionEffect (target, CurrentTrackActionEffect.Action.ENTER_SELECTED_GROUP));
-                }
-            }
+            case NONE -> List.of ();
+            case SELECT -> List.of (new TrackEffect (channelId, TrackEffect.Action.SELECT));
+            case DUPLICATE -> List.of (new TrackEffect (channelId, TrackEffect.Action.DUPLICATE));
+            case REMOVE -> List.of (new TrackEffect (channelId, TrackEffect.Action.REMOVE));
+            case ARM -> this.toggles.press (channelId, Property.RECORD_ARMED, snapshot);
+            case MONITOR -> this.toggles.press (channelId, Property.MONITORING, snapshot);
+            case GROUP_TOGGLE -> track.group () ? this.toggles.press (channelId, Property.GROUP_EXPANDED, snapshot) : List.of ();
+            case ENTER -> track.group () && track.selected () && channelId.equals (bank.cursorChannelId ()) ? List.of (
+                new TrackEffect (channelId, new TrackEffect.Switch (Property.GROUP_EXPANDED, true)),
+                new TrackEffect (channelId, TrackEffect.Action.ENTER_GROUP)) : List.of ();
             case DEVICE ->
             {
-                if (track.track ().selected () && !isGroup (track) && this.pages.matches (intent.pageOrigin ()))
+                if (track.selected () && !track.group () && this.pages.matches (intent.pageOrigin ()))
                     this.pages.select (intent.pageOrigin (), this.pages.resolve ("DEVICE_PARAMS"));
+                yield List.of ();
             }
-            case NONE -> { }
-        }
-        return List.copyOf (effects);
-    }
-
-    private List<CoreEffect> advanceToggles (final ControllerSnapshot snapshot)
-    {
-        final List<CoreEffect> effects = new ArrayList<> ();
-        final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
-        for (int index = 0; index < 8; index++)
-        {
-            final CurrentTrackTarget target = target (bank, index);
-            if (target == null)
-            {
-                this.arms.get (index).clear ();
-                this.groups.get (index).clear ();
-                this.monitors.get (index).clear ();
-                continue;
-            }
-            final CurrentTrackSnapshot track = bank.tracks ().get (index);
-            effects.addAll (this.arms.get (index).update (target, track.track ().recordArmed (), snapshot.monotonicTimeNanos (), false, (key, value) -> new SetCurrentTrackBooleanEffect (key, SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, value.booleanValue ())));
-            if (isGroup (track))
-                effects.addAll (this.groups.get (index).update (target, track.groupExpanded (), snapshot.monotonicTimeNanos (), false, (key, value) -> new SetCurrentTrackBooleanEffect (key, SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, value.booleanValue ())));
-            else
-                this.groups.get (index).clear ();
-            effects.addAll (this.updateMonitor (target, track, snapshot, false));
-        }
-        return List.copyOf (effects);
-    }
-
-    /** Leaves automatic mode on the first toggle, matching the Track Details Monitor switch. */
-    private List<CoreEffect> updateMonitor (final CurrentTrackTarget target, final CurrentTrackSnapshot track, final ControllerSnapshot snapshot, final boolean pressed)
-    {
-        return this.monitors.get (target.trackIndex ()).update (target, track.monitoring (), snapshot.monotonicTimeNanos (), pressed, (key, value) -> new SetCurrentTrackMonitorEffect (key, value.booleanValue () ? TrackMonitorMode.ON : TrackMonitorMode.OFF));
+        };
     }
 
     @Override
@@ -261,41 +201,24 @@ public final class CurrentTrackFooterView implements ControllerView
         final Map<ControlId, RgbColor> lights = new LinkedHashMap<> (visuals.lights ());
         for (int index = 0; index < bank.tracks ().size (); index++)
         {
-            final CurrentTrackSnapshot track = bank.tracks ().get (index);
-            if (track.track ().activated () && canMonitor (track))
+            final TrackSnapshot track = bank.tracks ().get (index);
+            if (track.activated () && canMonitor (track))
                 lights.put (BUTTONS.get (index), track.monitoring () ? MONITORING : NOT_MONITORING);
         }
         return new ViewOutput (lights, Map.of (), visuals.display ());
     }
 
 
-    private static CurrentTrackTarget target (final CurrentTrackBankSnapshot bank, final int index)
-    {
-        if (index < 0 || index >= bank.tracks ().size () || !bank.tracks ().get (index).track ().exists ())
-            return null;
-        return new CurrentTrackTarget (bank.generation (), bank.bankId (), index, bank.tracks ().get (index).track ().channelId ());
-    }
-
-    private static boolean isGroup (final CurrentTrackSnapshot track)
-    {
-        return track.track ().type () == SessionTrackType.GROUP || track.track ().type () == SessionTrackType.GROUP_OPEN;
-    }
-
     /** Only tracks with their own input monitor; Shift keeps its group and plain meanings elsewhere. */
-    private static boolean canMonitor (final CurrentTrackSnapshot track)
+    private static boolean canMonitor (final TrackSnapshot track)
     {
-        return switch (track.track ().type ())
+        return switch (track.type ())
         {
             case AUDIO, INSTRUMENT, HYBRID -> true;
             default -> false;
         };
     }
 
-    private static List<AuthoritativeBooleanToggle<CurrentTrackTarget>> lanes ()
-    {
-        return java.util.stream.IntStream.range (0, 8).mapToObj (ignored -> new AuthoritativeBooleanToggle<CurrentTrackTarget> ()).toList ();
-    }
-
     private enum Operation { NONE, SELECT, DUPLICATE, REMOVE, ARM, MONITOR, GROUP_TOGGLE, ENTER, DEVICE }
-    private record Intent (Operation operation, CurrentTrackTarget target, PageNavigation.Origin pageOrigin, ControlId consume) { }
+    private record Intent (Operation operation, String channelId, PageNavigation.Origin pageOrigin, ControlId consume) { }
 }
