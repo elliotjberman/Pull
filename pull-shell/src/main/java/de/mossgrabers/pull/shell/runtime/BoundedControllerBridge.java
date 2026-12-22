@@ -979,9 +979,7 @@ final class BoundedControllerBridge implements ControllerBridge
             return NoteViewSnapshot.empty ();
         final de.mossgrabers.framework.view.Views preferred = this.surface.getViewManager ().getPreferredView (selected.position ());
         final ControllerNoteView preferredView = preferred == null ? ControllerNoteView.NONE : ControllerNoteView.fromStableId (preferred.name ());
-        final GroupChildrenSnapshot children = !selected.group () ? GroupChildrenSnapshot.empty () : new GroupChildrenSnapshot (selected.generation (), selected.trackID (),
-            this.selectedTarget.groupChildren ().stream ().map (child -> new GroupChildrenSnapshot.Child (child.channelId (), child.canHoldNotes (), child.hasDrumMachine ())).toList (),
-            this.selectedTarget.groupChildrenLimited ());
+        final GroupChildrenSnapshot children = !selected.group () ? GroupChildrenSnapshot.empty () : new GroupChildrenSnapshot (selected.generation (), selected.trackID (), this.selectedTarget.groupChildren ());
         return new NoteViewSnapshot (selected.generation (), selected.trackID (), selected.position (), preferredView,
             this.surface.isDrumControllerApplicable (), this.model.isDrumDeviceSearchLimited (), toApiSnapshot (pads), children);
     }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
 import com.bitwig.extension.controller.api.BooleanValue;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.CursorTrack;
@@ -48,16 +49,10 @@ class GroupChildTargetTest
         fake.rows.add (masterOf ("group", false));
 
         assertEquals (List.of (
-            new GroupChildTarget.Child ("drums", true, true),
-            new GroupChildTarget.Child ("synth", true, false),
-            new GroupChildTarget.Child ("audio", false, false),
-            new GroupChildTarget.Child ("inner-group", false, false)), fake.target.children ());
-        assertFalse (fake.target.limited ());
-
-        fake.childCount = GroupChildTarget.CHILDREN + 1;
-        assertFalse (fake.target.limited (), "eight children and the group's own master row");
-        fake.childCount = GroupChildTarget.CHILDREN + 2;
-        assertTrue (fake.target.limited ());
+            new Child ("drums", true, true),
+            new Child ("synth", true, false),
+            new Child ("audio", false, false),
+            new Child ("inner-group", false, false)), fake.target.children ());
     }
 
 
@@ -82,8 +77,8 @@ class GroupChildTargetTest
         fake.rows.add (new Row ("drums", "group", true, false, true));
 
         assertEquals (List.of (
-            new GroupChildTarget.Child ("inner-group", false, false),
-            new GroupChildTarget.Child ("drums", true, true)), fake.target.children (), "a nested group cannot vouch for the rows, and must not empty them");
+            new Child ("inner-group", false, false),
+            new Child ("drums", true, true)), fake.target.children (), "a nested group cannot vouch for the rows, and must not empty them");
 
         fake.target.request ("group", "inner-group");
         assertEquals (List.of (), fake.moves);
@@ -98,7 +93,6 @@ class GroupChildTargetTest
         fake.selectedIsGroup = false;
 
         assertEquals (List.of (), fake.target.children ());
-        assertFalse (fake.target.limited ());
     }
 
 
@@ -284,7 +278,6 @@ class GroupChildTargetTest
         private String selectedId = "group";
         private boolean selectedExists = true;
         private boolean selectedIsGroup = true;
-        private int childCount = -1;
         private String proxyId = "";
         private String proxyParentId = "";
         private boolean proxyPinned;
@@ -296,7 +289,6 @@ class GroupChildTargetTest
             final DeviceMatcher matcher = nativeProxy (DeviceMatcher.class, Fake::unexpected);
             final TrackBank bank = nativeProxy (TrackBank.class, (name, args) -> switch (name)
             {
-                case "itemCount" -> integer ( () -> this.childCount < 0 ? this.rows.size () : this.childCount);
                 case "getItemAt" -> this.rowProxies.get (((Integer) args[0]).intValue ());
                 default -> unexpected (name, args);
             });

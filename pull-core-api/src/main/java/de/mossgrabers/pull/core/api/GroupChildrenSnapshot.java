@@ -13,14 +13,13 @@ import java.util.Objects;
  * @param selectionGeneration Selected-track generation the children were read under
  * @param selectionId Stable identity of the selected group, or empty while no group is selected
  * @param children The children in track order, up to {@link #CAPACITY}
- * @param limited Whether the group has more direct children than were read
  */
-public record GroupChildrenSnapshot (long selectionGeneration, String selectionId, List<Child> children, boolean limited)
+public record GroupChildrenSnapshot (long selectionGeneration, String selectionId, List<Child> children)
 {
     /** Direct children read beneath a selected group. */
     public static final int CAPACITY = 8;
 
-    private static final GroupChildrenSnapshot EMPTY = new GroupChildrenSnapshot (0, "", List.of (), false);
+    private static final GroupChildrenSnapshot EMPTY = new GroupChildrenSnapshot (0, "", List.of ());
 
 
     /**

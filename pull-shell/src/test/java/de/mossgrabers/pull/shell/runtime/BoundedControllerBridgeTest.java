@@ -110,7 +110,6 @@ import static de.mossgrabers.pull.shell.testing.TestProxies.proxy;
 import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedProxy;
 import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -1079,13 +1078,13 @@ class BoundedControllerBridgeTest
     {
         final BridgeFixture fixture = new BridgeFixture ();
         fixture.selected.group = true;
-        fixture.selected.children = List.of (new de.mossgrabers.framework.daw.midi.GroupChild ("child-a", true, true));
+        fixture.selected.children = List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true));
         final DesiredBridgeSubscriptions wanted = new DesiredBridgeSubscriptions (Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.NOTE_VIEW, BridgeSubscription.DRUM_PADS),
             de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (1, "track-a", "child-a"));
 
         fixture.bridge.refresh (1, wanted, DesiredParameterBanks.empty ());
         assertEquals (List.of ("track-a/child-a"), fixture.selected.padsRequests);
-        assertEquals (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot (1, "track-a", List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true)), false),
+        assertEquals (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot (1, "track-a", List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true))),
             fixture.bridge.snapshot ().noteView ().groupChildren ());
         assertEquals ("track-a", fixture.bridge.snapshot ().noteView ().padsTrack ().channelId (), "a requested child is not the pads track until the host shows it");
         assertEquals ("track-a", fixture.bridge.snapshot ().drum ().targetChannelId ());
@@ -1992,7 +1991,7 @@ class BoundedControllerBridgeTest
         private boolean noteInputRouteActive;
         private int snapshotCount;
         private boolean group;
-        private List<de.mossgrabers.framework.daw.midi.GroupChild> children = List.of ();
+        private List<de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child> children = List.of ();
         /** Distinct consecutive pads requests, as "group/child". */
         private final List<String> padsRequests = new ArrayList<> ();
         private final Pads pads = new Pads ();
@@ -2006,7 +2005,7 @@ class BoundedControllerBridgeTest
 
 
         @Override
-        public List<de.mossgrabers.framework.daw.midi.GroupChild> groupChildren ()
+        public List<de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child> groupChildren ()
         {
             return this.children;
         }

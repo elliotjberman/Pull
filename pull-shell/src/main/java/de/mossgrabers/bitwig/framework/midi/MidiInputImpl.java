@@ -380,17 +380,6 @@ public class MidiInputImpl implements IMidiInput
     }
 
 
-    /**
-     * Get the MIDI input port.
-     *
-     * @return The MIDI input port
-     */
-    public MidiIn getPort ()
-    {
-        return this.port;
-    }
-
-
     private static void setAction (final HardwareAction action, final HardwareActionMatcher matcher)
     {
         action.setActionMatcher (matcher);

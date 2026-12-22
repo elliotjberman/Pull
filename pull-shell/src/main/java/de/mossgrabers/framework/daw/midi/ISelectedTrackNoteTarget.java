@@ -3,6 +3,8 @@
 
 package de.mossgrabers.framework.daw.midi;
 
+import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
+
 import java.util.List;
 
 
@@ -103,20 +105,9 @@ public interface ISelectedTrackNoteTarget extends IPadsNoteTarget
      *
      * @return The children, or none while the selection is not a group
      */
-    default List<GroupChild> groupChildren ()
+    default List<Child> groupChildren ()
     {
         return List.of ();
-    }
-
-
-    /**
-     * Test whether the selected group has more direct children than are read.
-     *
-     * @return True when {@link #groupChildren()} is not the whole group
-     */
-    default boolean groupChildrenLimited ()
-    {
-        return false;
     }
 
 

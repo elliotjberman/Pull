@@ -7,6 +7,8 @@ import com.bitwig.extension.controller.api.CursorTrack;
 import com.bitwig.extension.controller.api.Track;
 import com.bitwig.extension.controller.api.TrackBank;
 
+import de.mossgrabers.pull.core.api.GroupChildrenSnapshot;
+import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
 import de.mossgrabers.pull.shell.SelectionDebug;
 
 import java.util.ArrayList;
@@ -32,29 +34,20 @@ import java.util.List;
  * cursor's track and pin state across controller restarts.</p>
  *
  * <p>Bitwig's rows beneath a group are not only its child tracks. The last row is the group's own
- * master under the group's channel UUID, and it is counted. A nested group is a row whose parent
+ * master under the group's channel UUID. A nested group is a row whose parent
  * proxy reports the nested group itself, because a group's parent proxy is its own master. So
  * the master row is never a child, and only a track row can show whose rows these are.</p>
  */
 public final class GroupChildTarget
 {
     /** Direct children read beneath a selected group. */
-    public static final int CHILDREN = 8;
+    public static final int CHILDREN = GroupChildrenSnapshot.CAPACITY;
 
     /** Refreshes to wait for a pin or a move to be observed before submitting it again. */
     private static final int RESUBMIT_AFTER = 64;
 
     private static final String PIN = "PIN ";
     private static final String MOVE = "MOVE ";
-
-    /**
-     * One direct child of the selected group.
-     *
-     * @param id The child's channel UUID
-     * @param canHoldNotes True for a track that takes notes and is not itself a group
-     * @param hasDrumMachine True when the fixed positions on the child hold a Drum Machine
-     */
-    public record Child (String id, boolean canHoldNotes, boolean hasDrumMachine) { }
 
     private final CursorTrack selection;
     private final TrackBank rows;
@@ -82,7 +75,6 @@ public final class GroupChildTarget
         selection.isGroup ().markInterested ();
 
         this.rows = selection.createTrackBank (CHILDREN, 0, 0, false);
-        this.rows.itemCount ().markInterested ();
         for (int i = 0; i < CHILDREN; i++)
         {
             final Track row = this.rows.getItemAt (i);
@@ -133,13 +125,6 @@ public final class GroupChildTarget
             found.add (new Child (id, !nestedGroup && row.canHoldNoteData ().get (), !this.rowMachines[i].machines ().isEmpty ()));
         }
         return found;
-    }
-
-    /** The selected group has more direct children than are read. */
-    public boolean limited ()
-    {
-        // The count includes the group's own master row.
-        return !this.selectedGroupId ().isEmpty () && this.rows.itemCount ().get () - 1 > CHILDREN;
     }
 
     /**

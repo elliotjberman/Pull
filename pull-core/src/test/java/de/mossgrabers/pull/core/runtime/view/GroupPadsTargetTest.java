@@ -216,7 +216,7 @@ class GroupPadsTargetTest
             final SelectedTrackSnapshot selected = track (7, "group", this.group, true);
             final ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, this.drumApplicable, 36, GridPressureConfiguration.OFF);
             final NoteViewSnapshot note = new NoteViewSnapshot (7, this.noteTargetId, 0, ControllerNoteView.NONE, this.drumApplicable, false, this.padsTrack,
-                new GroupChildrenSnapshot (this.childrenGeneration, this.childrenSelectionId, this.children, false));
+                new GroupChildrenSnapshot (this.childrenGeneration, this.childrenSelectionId, this.children));
             final DrumPadSnapshot pad = new DrumPadSnapshot (0, 36, "pad-a", true, "Kick", WHITE, true, true, false, false, false, 0.5, 0.5, 0);
             final DrumContextSnapshot drum = this.drumTargetId.isEmpty () ? DrumContextSnapshot.empty () : new DrumContextSnapshot (1, this.drumTargetGeneration, this.drumTargetId, "kit", true, 36, List.of (pad));
             final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), selected, layout, note, NoteRepeatSnapshot.empty (), drum, ParameterBridgeSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty ());

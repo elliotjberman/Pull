@@ -21,11 +21,11 @@ import com.bitwig.extension.controller.api.StringValue;
 import com.bitwig.extension.controller.api.Track;
 
 import de.mossgrabers.bitwig.framework.daw.GroupChildTarget;
-import de.mossgrabers.framework.daw.midi.GroupChild;
 import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
 import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
 import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
 
 
 /**
@@ -163,19 +163,9 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
 
     /** {@inheritDoc} */
     @Override
-    public List<GroupChild> groupChildren ()
+    public List<Child> groupChildren ()
     {
-        if (this.groupChild == null)
-            return List.of ();
-        return this.groupChild.children ().stream ().map (child -> new GroupChild (child.id (), child.canHoldNotes (), child.hasDrumMachine ())).toList ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean groupChildrenLimited ()
-    {
-        return this.groupChild != null && this.groupChild.limited ();
+        return this.groupChild == null ? List.of () : this.groupChild.children ();
     }
 
 
