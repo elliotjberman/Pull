@@ -12,7 +12,6 @@ import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-import com.bitwig.extension.api.Color;
 import com.bitwig.extension.controller.api.AbsoluteHardwareControl;
 import com.bitwig.extension.controller.api.HardwareButton;
 import com.bitwig.extension.controller.api.HardwareLightVisualState;
@@ -32,7 +31,6 @@ import de.mossgrabers.framework.controller.hardware.IHwButton;
 import de.mossgrabers.framework.controller.hardware.IHwFader;
 import de.mossgrabers.framework.controller.hardware.IHwGraphicsDisplay;
 import de.mossgrabers.framework.controller.hardware.IHwLight;
-import de.mossgrabers.framework.controller.hardware.IHwPianoKeyboard;
 import de.mossgrabers.framework.controller.hardware.IHwRelativeKnob;
 import de.mossgrabers.framework.controller.hardware.IHwSurfaceFactory;
 import de.mossgrabers.framework.controller.valuechanger.RelativeEncoding;
@@ -82,20 +80,6 @@ public class HwSurfaceFactoryImpl implements IHwSurfaceFactory
         final String id = createID (surfaceID, buttonID.name ());
         final HardwareButton hwButton = this.hardwareSurface.createHardwareButton (id);
         return new HwButtonImpl (this.host, hwButton, label, this.buttonTimeoutOptimizer);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IHwLight createLight (final int surfaceID, final OutputID outputID, final Supplier<ColorEx> supplier, final Consumer<ColorEx> sendValueConsumer)
-    {
-        final Supplier<InternalHardwareLightState> valueSupplier = () -> new RawColorLightState (supplier.get ());
-        final Consumer<InternalHardwareLightState> hardwareUpdater = state -> {
-            final HardwareLightVisualState visualState = state == null ? null : state.getVisualState ();
-            final Color c = visualState == null ? Color.blackColor () : visualState.getColor ();
-            sendValueConsumer.accept (new ColorEx (c.getRed (), c.getGreen (), c.getBlue ()));
-        };
-        return this.createMultiStateHardwareLight (surfaceID, outputID, valueSupplier, hardwareUpdater);
     }
 
 
@@ -235,18 +219,6 @@ public class HwSurfaceFactoryImpl implements IHwSurfaceFactory
     {
         final String id = createID (surfaceID, outputID.name ());
         return new HwGraphicsDisplayImpl (this.hardwareSurface.createHardwarePixelDisplay (id, ((BitmapImpl) bitmap).bitmap ()));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IHwPianoKeyboard createPianoKeyboard (final int surfaceID, final int numKeys)
-    {
-        final int octave = 0;
-        final int startKeyInOctave = 0;
-
-        final String id = createID (surfaceID, "KEYBOARD");
-        return new HwPianoKeyboardImpl (this.hardwareSurface.createPianoKeyboard (id, numKeys, octave, startKeyInOctave));
     }
 
 

@@ -48,18 +48,6 @@ public interface ISettingsUI
 
 
     /**
-     * Returns a boolean setting on the number of provided options.
-     *
-     * @param label The name of the setting, must not be null
-     * @param category The name of the category, may not be null
-     * @param initialValue The initial boolean value, must be one of the items specified with the
-     *            option argument
-     * @return The object that encapsulates the requested boolean setting
-     */
-    IBooleanSetting getBooleanSetting (final String label, final String category, final boolean initialValue);
-
-
-    /**
      * Returns a string setting.
      *
      * @param label The name of the setting, must not be null
@@ -87,21 +75,6 @@ public interface ISettingsUI
 
 
     /**
-     * Returns a double setting.
-     *
-     * @param label The name of the setting, must not be null
-     * @param category The name of the category, may not be null
-     * @param minValue The minimum value
-     * @param maxValue The maximum value
-     * @param stepResolution The step size
-     * @param unit The unit to display
-     * @param initialValue The initial value
-     * @return The object that encapsulates the requested setting
-     */
-    IDoubleSetting getNumberSetting (final String label, final String category, final double minValue, final double maxValue, final double stepResolution, final String unit, final double initialValue);
-
-
-    /**
      * Returns a signal setting.
      *
      * @param label The name of the setting, must not be null
@@ -110,14 +83,4 @@ public interface ISettingsUI
      * @return The object that encapsulates the requested setting
      */
     ISignalSetting getSignalSetting (final String label, final String category, final String title);
-
-
-    /**
-     * Returns an action setting.
-     *
-     * @param label The name of the setting, must not be null
-     * @param category The name of the category, may not be null
-     * @return The object that encapsulates the requested action setting
-     */
-    IActionSetting getActionSetting (final String label, final String category);
 }

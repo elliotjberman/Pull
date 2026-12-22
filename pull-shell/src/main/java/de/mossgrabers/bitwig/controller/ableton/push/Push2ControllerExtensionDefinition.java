@@ -39,7 +39,7 @@ public class Push2ControllerExtensionDefinition extends AbstractControllerExtens
     {
         final ReloadableControllerRuntime runtime = new ReloadableControllerRuntime (host);
         final HostImpl frameworkHost = new HostImpl (host);
-        final IControllerSetup setup = new PushControllerSetup (frameworkHost, new BitwigSetupFactory (frameworkHost), new SettingsUIImpl (host, host.getPreferences ()), new SettingsUIImpl (host, host.getDocumentState ()), runtime);
+        final IControllerSetup setup = new PushControllerSetup (frameworkHost, new BitwigSetupFactory (frameworkHost), new SettingsUIImpl (host.getPreferences ()), new SettingsUIImpl (host.getDocumentState ()), runtime);
         return new ReloadableControllerSetup (setup, runtime);
     }
 
