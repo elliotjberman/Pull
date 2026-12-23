@@ -11,7 +11,6 @@ import de.mossgrabers.pull.core.ui.component.TextContent;
 import de.mossgrabers.pull.core.ui.component.Toggle;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import static de.mossgrabers.pull.core.ui.PageStyle.*;
 

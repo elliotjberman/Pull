@@ -119,7 +119,6 @@ public class HwRelativeKnobImpl extends AbstractHwContinuousControl implements I
     @Override
     public void bind (final IParameter parameter)
     {
-        this.markBindingChanged ();
         if (!this.hasValueArbitrator () && this.binding != null)
             this.binding.removeBinding ();
 

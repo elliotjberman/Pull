@@ -113,7 +113,7 @@ class MasterParameterTouchTest
 
     private static ParameterTargetRef target (final int index)
     {
-        return new ParameterTargetRef (ParameterTargetKind.LIVE, "master-" + index, 1);
+        return new ParameterTargetRef (ParameterTargetKind.LIVE, "master-" + index);
     }
 
     private static ControllerSnapshot snapshot (final Set<ControlId> touched, final Set<ControlId> pressed)

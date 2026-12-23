@@ -119,7 +119,7 @@ class ParameterOwnerAlignmentTest
 
     private static ControllerInputEvent motion () { return new ControllerInputEvent (1, 1, KNOB, InputKind.RELATIVE, InputPhase.UPDATE, 1); }
     private static ControllerInputEvent touch (final InputPhase phase) { return new ControllerInputEvent (1, 1, KNOB, InputKind.TOUCH, phase, phase == InputPhase.END ? 0 : 127); }
-    private static ParameterTargetRef target (final Page page, final String epoch) { return new ParameterTargetRef (ParameterTargetKind.LIVE, page.name () + epoch, 1); }
+    private static ParameterTargetRef target (final Page page, final String epoch) { return new ParameterTargetRef (ParameterTargetKind.LIVE, page.name () + epoch); }
 
 
     private static ControllerSnapshot snapshot (final Page page, final String ownerEpoch, final String parameterEpoch, final boolean touched, final boolean modifiers, final boolean unclassified)
@@ -127,7 +127,7 @@ class ParameterOwnerAlignmentTest
         final String owner = page == Page.TRACK ? "track-" + parameterEpoch : "project-" + parameterEpoch;
         final ParameterTargetIdentitySnapshot identity = unclassified ? ParameterTargetIdentitySnapshot.empty () : new ParameterTargetIdentitySnapshot (page.domain, owner, 0, 0);
         final ParameterTargetSnapshot parameter = new ParameterTargetSnapshot (target (page, parameterEpoch), "VALUE", 64, 64, "VALUE", 128, 0, Optional.empty (), identity);
-        final TrackSnapshot selected = track ("track-" + ownerEpoch).name ("Track").generation (1).selected (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
+        final TrackSnapshot selected = track ("track-" + ownerEpoch).name ("Track").selected (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
         final MasterSnapshot master = new MasterSnapshot (true, "project-" + ownerEpoch, "Project", true, false, false, false, false, "Master", COLOR, true, true, false, 0, 0);
         final ControllerBridgeSnapshot empty = ControllerBridgeSnapshot.empty ();
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), empty.layout (), empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (Map.of (page.slot, parameter), Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), master, empty.project (), new AutomationSnapshot ("project-" + ownerEpoch, true, true));

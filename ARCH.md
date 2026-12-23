@@ -1,6 +1,6 @@
 # Pull architecture
 
-Working source: Core API 67, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 68, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
@@ -155,12 +155,12 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Capability | Capacity / identity |
 | --- | --- |
 | Session | 8×8 and 8×4; exact project/channel/scene locations, at most 72 acquired launch presses. Cleanup precedes controller bank rebind; external loss fails closed. |
-| Current-track banks | Two main windows and one effect bank, eight tracks each; one is published with its meters. Navigation is fenced by its generation; track changes need only the channel ID. |
+| Current-track banks | Two main windows and one effect bank, eight tracks each; one is published with its meters. Navigation compares bank and track identity; track changes need only the channel ID. |
 | Named parameters | Named project/device remotes, selected/visible channel roles, layer/pad roles, Groove, Master/Cue and globals. Note exposes 17 attributes for at most 128 selected cells; only requested banks are sampled. |
 | Retained track cursors | 64 slots: 52 mix, two device/page, one note editor, one eight-slot clip scanner, eight one-slot launch actuators. Private flat 64-track discovery; explicit overflow, project/UUID/assignment fences, later host readiness, exact retirement. Unrequested pool sampling is idle after its initial catalog. |
 | Retained Device pages | Two pinned child devices, each with a named independent eight-remote page. Opaque child generations, later device equality, unfiltered page/slot addresses and coherent property observations, invalidation revisions; retiring cleanup keeps its own resource. |
 | Retained note editor | One pooled track with a pinned 128-step × 128-key clip window; at most 128 selected cells. Project/clip/grid/selection revisions, independent readback, per-note Snapback values. API 25 has no grid ACK or stable note ID; observed deletion permanently retires the captured generation. |
-| Selected-track clips | Shared pooled scanner and launch resources. Core requests target generation/UUID and absolute scene page; no other-track catalog. Accepted pages accumulate clips in scene order for the current target only; selection/existence and scene-count changes invalidate catalog generation/IDs. Two coherent host samples precede page readiness; held actuators retain exact cleanup independent of scanning. |
+| Selected-track clips | Shared pooled scanner and launch resources. Core requests target UUID and absolute scene page; no other-track catalog. Accepted pages accumulate clips in scene order for the current target only; selection/existence and scene-count changes invalidate catalog generation/IDs. Two coherent host samples precede page readiness; held actuators retain exact cleanup independent of scanning. |
 | Drum | Nine fixed positions on a track: the first Drum Machine in its chain and the instruments of the first eight layers of its root instrument or FX Layer; up to eight machines, sixteen pads each. No cursor devices or equality values. Full instances on the private selection-following track and on one group-child proxy that is kept pinned; presence-only instances on the selected track's first eight children. Legacy Drum64 retains its 64-pad windows on the selected track. [Contract](docs/drum-machines.md). |
 | Deferred navigation | One pending selection per sibling bank, one parent-track proxy per nonempty bank; project/parent/cursor/count and row-position fences. One group-entry owner per native cursor, one submitted selection and one latest continuation. |
 | Note copying | Four private pinned track/clip windows per editor shape, at most 128 pending cells each. Frozen project/track/scene/grid targets, per-note observed completion, generation-fenced callbacks and a bounded batch deadline. |
@@ -170,7 +170,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Learned controls | 128 banks of four permanent semantic endpoints, allocated per document to track UUIDs. All 64 physical PAD actions remain ordinary-dispatch-only. |
 
 For ordinary native roles without persistent controller overrides, parameter references fence
-domain, owner, page, slot/role and generation. Selected/current/rendered
+domain, owner, page and slot/role. Selected/current/rendered
 owners must agree. Old cleanup addressability is separate from new-write eligibility. Named selected/visible Volume/Pan
 use pooled UUID actuators; selected mix survives visible-bank paging and exact outgoing touches remain
 addressable. Device remotes use opaque retained child owners joined to the same observed page for

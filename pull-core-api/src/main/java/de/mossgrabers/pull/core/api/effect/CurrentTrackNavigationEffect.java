@@ -4,8 +4,8 @@ package de.mossgrabers.pull.core.api.effect;
 
 import java.util.Objects;
 
-/** One primitive against the independently fenced current-bank navigation origin. */
-public record CurrentTrackNavigationEffect (long navigationGeneration, String bankId, Operation operation) implements CoreEffect
+/** One primitive against the observed current bank. */
+public record CurrentTrackNavigationEffect (String bankId, Operation operation) implements CoreEffect
 {
     public enum Operation
     {
@@ -18,7 +18,7 @@ public record CurrentTrackNavigationEffect (long navigationGeneration, String ba
     {
         bankId = Objects.requireNonNull (bankId, "bankId");
         operation = Objects.requireNonNull (operation, "operation");
-        if (navigationGeneration <= 0 || bankId.isBlank () || bankId.length () > 128)
+        if (bankId.isBlank () || bankId.length () > 128)
             throw new IllegalArgumentException ("bank navigation requires an observed bounded origin");
     }
 }

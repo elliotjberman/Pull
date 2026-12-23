@@ -4,7 +4,6 @@ package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
 import de.mossgrabers.pull.core.api.TrackSnapshot;
-import de.mossgrabers.pull.core.api.TrackType;
 import de.mossgrabers.pull.core.api.output.DisplayIcon;
 import de.mossgrabers.pull.core.ui.page.TrackFooterPresentation;
 import java.util.ArrayList;

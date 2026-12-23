@@ -14,12 +14,11 @@ final class TrackSnapshots
     private TrackSnapshots () { }
 
 
-    static TrackSnapshot capture (final ITrack track, final long generation)
+    static TrackSnapshot capture (final ITrack track)
     {
         if (!track.doesExist () || track.getChannelID ().isBlank () || track.getPosition () < 0)
-            return TrackSnapshot.empty (generation);
+            return TrackSnapshot.empty ();
         return new TrackSnapshot (
-            generation,
             track.getChannelID (),
             track.getName (),
             track.getPosition (),

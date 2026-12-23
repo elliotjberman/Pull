@@ -103,8 +103,8 @@ public final class TransportControlView implements ControllerView
         if (!RECORD_BUTTON.equals (control)) return ControllerView.super.inputTarget (control, kind, snapshot);
         final TrackSnapshot track = snapshot.bridge ().selectedTrack ();
         return new InputTarget.Composite (List.of (
-            new InputTarget.Context (control, "selected-track", track.channelId (), track.generation ()),
-            new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity (), 0)));
+            new InputTarget.Context (control, "selected-track", track.channelId ()),
+            new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity ())));
     }
 
     @Override

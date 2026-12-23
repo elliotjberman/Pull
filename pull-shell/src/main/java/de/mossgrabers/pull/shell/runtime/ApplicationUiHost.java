@@ -28,8 +28,6 @@ final class ApplicationUiHost
     private final IApplication application;
     private final IArranger arranger;
     private final IMixer mixer;
-    private Identity identity;
-    private long generation;
     private ApplicationUiSnapshot snapshot = ApplicationUiSnapshot.empty ();
 
     ApplicationUiHost (final IModel model)
@@ -46,22 +44,11 @@ final class ApplicationUiHost
 
     ApplicationUiSnapshot refresh (final boolean requested)
     {
-        if (!requested)
-        {
-            this.identity = null;
-            this.snapshot = ApplicationUiSnapshot.empty ();
-            return this.snapshot;
-        }
-        final Identity live = this.liveIdentity ();
-        if (!Objects.equals (live, this.identity))
-        {
-            this.identity = live;
-            this.generation++;
-        }
+        final ApplicationUiContext live = requested ? this.liveContext () : null;
         if (live == null)
             this.snapshot = ApplicationUiSnapshot.empty ();
         else
-            this.snapshot = new ApplicationUiSnapshot (this.generation, live.projectId (), live.panelLayout (),
+            this.snapshot = new ApplicationUiSnapshot (live.projectId (), live.panelLayout (),
                 new ArrangerUiSnapshot (this.arranger.isClipLauncherVisible (), this.arranger.isIoSectionVisible (), this.arranger.areCueMarkersVisible (), this.arranger.isTimelineVisible (), this.arranger.areEffectTracksVisible (), this.arranger.isPlaybackFollowEnabled (), this.arranger.hasDoubleRowTrackHeight ()),
                 new MixerUiSnapshot (this.mixer.isClipLauncherSectionVisible (), this.mixer.isIoSectionVisible (), this.mixer.isCrossFadeSectionVisible (), this.mixer.isDeviceSectionVisible (), this.mixer.isMeterSectionVisible (), this.mixer.isSendSectionVisible ()));
         return this.snapshot;
@@ -155,21 +142,18 @@ final class ApplicationUiHost
 
     private boolean isCurrent (final ApplicationUiContext context)
     {
-        final Identity live = this.liveIdentity ();
-        return this.snapshot.available () && this.snapshot.context ().equals (context) && live != null &&
-            context.projectId ().equals (live.projectId ()) && context.panelLayout ().equals (live.panelLayout ());
+        return this.snapshot.available () && context.equals (this.snapshot.context ()) && context.equals (this.liveContext ());
     }
 
-    private Identity liveIdentity ()
+    private ApplicationUiContext liveContext ()
     {
         if (this.application == null || this.arranger == null || this.mixer == null || this.model.getApplication () != this.application || this.model.getArranger () != this.arranger || this.model.getMixer () != this.mixer || this.model.getProject () == null)
             return null;
         final String project = this.model.getProject ().getIdentity ();
         final String layout = this.application.getPanelLayout ();
-        return project == null || project.isBlank () || layout == null || layout.length () > 128 ? null : new Identity (project, layout);
+        return project == null || project.isBlank () || layout == null || layout.length () > 128 ? null : new ApplicationUiContext (project, layout);
     }
 
-    private record Identity (String projectId, String panelLayout) { }
     record PreparedLayout (SetApplicationLayoutEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedPanel (ToggleApplicationPanelEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedArranger (SetArrangerBooleanEffect effect) implements ControllerBridge.PreparedAction { }

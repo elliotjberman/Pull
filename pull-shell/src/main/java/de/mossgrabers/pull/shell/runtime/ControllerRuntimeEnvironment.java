@@ -702,7 +702,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
         final Map<ControlId, ControllerBridge.ParameterTouchLease> preparedParameterTouches = this.controllerBridge == null ? Map.of () : this.controllerBridge.prepareParameterTouches (parameterTouches, sampledParameterBanks);
         final Map<ParameterTargetRef, ControllerBridge.ParameterLease> preparedParameterLeases = this.controllerBridge == null ? Map.of () : this.controllerBridge.prepareParameterLeases (parameterInteraction, sampledParameterBanks);
         final List<PreparedAction> preparedActions = this.prepareEffects (result.effects (), preparedBindings, preparedParameterLeases);
-        return new PreparedResult (preparedOutput, result.desiredOutput ().lights ().keySet (), result.desiredInputRoutes (), result.desiredBridgeSubscriptions (), preparedControllerState, preparedNoteRepeat, result.desiredControllerActions (), parameterBanks, parameterInteraction, executionRequirements, preparedParameterLeases, preparedParameterTouches, this.clipCatalog.generation (), preparedBindings, preparedActions);
+        return new PreparedResult (preparedOutput, result.desiredOutput ().lights ().keySet (), result.desiredInputRoutes (), result.desiredBridgeSubscriptions (), preparedControllerState, preparedNoteRepeat, result.desiredControllerActions (), parameterBanks, parameterInteraction, executionRequirements, preparedParameterLeases, preparedParameterTouches, preparedBindings, preparedActions);
     }
 
 
@@ -741,7 +741,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
             this.controllerBridge.applyNoteRepeat (prepared.desiredNoteRepeat ());
         }
 
-        this.clipHost.setDesiredBindings (prepared.catalogGeneration (), prepared.desiredClipBindings ());
+        this.clipHost.setDesiredBindings (prepared.desiredClipBindings ());
         boolean acquisitionFailed = false;
         for (final PreparedAction action: prepared.actions ())
         {
@@ -776,7 +776,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
 
         try
         {
-            this.clipHost.setDesiredBindings (this.clipCatalog.generation (), Map.of ());
+            this.clipHost.setDesiredBindings (Map.of ());
         }
         catch (final RuntimeException failure)
         {
@@ -831,7 +831,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
 
         try
         {
-            this.clipHost.setDesiredBindings (this.clipCatalog.generation (), Map.of ());
+            this.clipHost.setDesiredBindings (Map.of ());
         }
         catch (final RuntimeException failure)
         {
@@ -1018,8 +1018,6 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
         final ControlId owner = requireFillOwner (effect.owner ());
         if (!this.pressedControls.contains (owner))
             throw new IllegalStateException ("The fill control is not physically held");
-        if (effect.catalogGeneration () != this.clipCatalog.generation ())
-            throw new IllegalArgumentException ("Clip-catalog generation is stale");
 
         final ClipTargetId targetId = new ClipTargetId (effect.target ().value ());
         for (final Map.Entry<ControlId, ClipTargetId> retained: this.fillSession.targets ().entrySet ())
@@ -1036,7 +1034,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
         // Preparing a Bitwig proxy here would reserve the replacement while the current fill is
         // still returning. Keep only an opaque intent; resolve the fresh proxy after base playback
         // has been observed again.
-        return new PreparedPress (owner, effect.catalogGeneration (), targetId, effect.launchPolicy ());
+        return new PreparedPress (owner, targetId, effect.launchPolicy ());
     }
 
 
@@ -1058,12 +1056,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
 
     private boolean applyPress (final PreparedPress press)
     {
-        if (this.clipCatalog.generation () != press.catalogGeneration ())
-        {
-            this.warn ("Prepared fill press was discarded after the clip catalog changed");
-            return false;
-        }
-        return this.fillSession.requestLaunch (new PendingLaunch (press.owner (), press.catalogGeneration (), press.targetId (), press.launchPolicy ()), this.hostSampleRevision);
+        return this.fillSession.requestLaunch (new PendingLaunch (press.owner (), press.targetId (), press.launchPolicy ()), this.hostSampleRevision);
     }
 
 
@@ -1351,7 +1344,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
                 this.pending = null;
                 return true;
             }
-            if (ControllerRuntimeEnvironment.this.clipCatalog.generation () != requested.catalogGeneration () || !requested.targetId ().equals (ControllerRuntimeEnvironment.this.armedClipTargets.get (requested.owner ())))
+            if (!requested.targetId ().equals (ControllerRuntimeEnvironment.this.armedClipTargets.get (requested.owner ())))
             {
                 this.pending = null;
                 ControllerRuntimeEnvironment.this.warn ("Pending fill press was discarded after its catalog binding changed");
@@ -1361,7 +1354,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
             final DrumFillClipHost.LaunchTarget target;
             try
             {
-                target = Objects.requireNonNull (ControllerRuntimeEnvironment.this.clipHost.prepare (requested.owner (), requested.catalogGeneration (), requested.targetId ()), "prepared launch target");
+                target = Objects.requireNonNull (ControllerRuntimeEnvironment.this.clipHost.prepare (requested.owner (), requested.targetId ()), "prepared launch target");
             }
             catch (final Throwable failure)
             {
@@ -1377,7 +1370,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
                 return false;
             }
 
-            final LaunchLease lease = new LaunchLease (requested.owner (), requested.catalogGeneration (), requested.targetId (), requested.launchPolicy (), target);
+            final LaunchLease lease = new LaunchLease (requested.owner (), requested.targetId (), requested.launchPolicy (), target);
             this.pending = null;
             this.active = lease;
             this.returnRequested = false;
@@ -1488,20 +1481,18 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
     }
 
 
-    private record PendingLaunch (ControlId owner, long catalogGeneration, ClipTargetId targetId, ClipLaunchPolicy launchPolicy)
+    private record PendingLaunch (ControlId owner, ClipTargetId targetId, ClipLaunchPolicy launchPolicy)
     {
         private PendingLaunch
         {
             owner = requireFillOwner (owner);
-            if (catalogGeneration < 0)
-                throw new IllegalArgumentException ("catalogGeneration must not be negative");
             targetId = Objects.requireNonNull (targetId, "targetId");
             launchPolicy = Objects.requireNonNull (launchPolicy, "launchPolicy");
         }
     }
 
 
-    private record PreparedResult (DesiredHardwareOutput output, Set<ControlId> explicitLightOwners, DesiredInputRoutes desiredInputRoutes, DesiredBridgeSubscriptions desiredBridgeSubscriptions, DesiredControllerState desiredControllerState, DesiredNoteRepeat desiredNoteRepeat, DesiredControllerActions desiredControllerActions, DesiredParameterBanks desiredParameterBanks, DesiredParameterInteraction desiredParameterInteraction, CoreExecutionRequirements executionRequirements, Map<ParameterTargetRef, ControllerBridge.ParameterLease> parameterLeases, Map<ControlId, ControllerBridge.ParameterTouchLease> parameterTouches, long catalogGeneration, Map<ControlId, ClipTargetId> desiredClipBindings, List<PreparedAction> actions) implements PreparedCoreResult
+    private record PreparedResult (DesiredHardwareOutput output, Set<ControlId> explicitLightOwners, DesiredInputRoutes desiredInputRoutes, DesiredBridgeSubscriptions desiredBridgeSubscriptions, DesiredControllerState desiredControllerState, DesiredNoteRepeat desiredNoteRepeat, DesiredControllerActions desiredControllerActions, DesiredParameterBanks desiredParameterBanks, DesiredParameterInteraction desiredParameterInteraction, CoreExecutionRequirements executionRequirements, Map<ParameterTargetRef, ControllerBridge.ParameterLease> parameterLeases, Map<ControlId, ControllerBridge.ParameterTouchLease> parameterTouches, Map<ControlId, ClipTargetId> desiredClipBindings, List<PreparedAction> actions) implements PreparedCoreResult
     {
         private PreparedResult
         {
@@ -1619,7 +1610,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
     }
 
 
-    private record PreparedPress (ControlId owner, long catalogGeneration, ClipTargetId targetId, ClipLaunchPolicy launchPolicy) implements PreparedAction
+    private record PreparedPress (ControlId owner, ClipTargetId targetId, ClipLaunchPolicy launchPolicy) implements PreparedAction
     {
     }
 
@@ -1638,7 +1629,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
     }
 
 
-    private record LaunchLease (ControlId owner, long catalogGeneration, ClipTargetId targetId, ClipLaunchPolicy launchPolicy, DrumFillClipHost.LaunchTarget target)
+    private record LaunchLease (ControlId owner, ClipTargetId targetId, ClipLaunchPolicy launchPolicy, DrumFillClipHost.LaunchTarget target)
     {
     }
 

@@ -6,13 +6,13 @@ package de.mossgrabers.pull.core.api;
 import java.util.Objects;
 
 /** Exact project and native panel-layout origin of an application UI request. */
-public record ApplicationUiContext (long generation, String projectId, String panelLayout)
+public record ApplicationUiContext (String projectId, String panelLayout)
 {
     public ApplicationUiContext
     {
         projectId = Objects.requireNonNull (projectId, "projectId");
         panelLayout = Objects.requireNonNull (panelLayout, "panelLayout");
-        if (generation <= 0 || projectId.isBlank () || panelLayout.length () > 128)
+        if (projectId.isBlank () || panelLayout.length () > 128)
             throw new IllegalArgumentException ("application UI context requires a live project and bounded panel layout");
     }
 }

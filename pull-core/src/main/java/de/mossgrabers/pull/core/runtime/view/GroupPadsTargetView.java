@@ -41,10 +41,10 @@ public final class GroupPadsTargetView implements ControllerView
     {
         final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final GroupChildrenSnapshot children = snapshot.bridge ().noteView ().groupChildren ();
-        if (!selected.exists () || !selected.group () || selected.generation () != children.selectionGeneration () || !selected.channelId ().equals (children.selectionId ()))
+        if (!selected.exists () || !selected.group () || !selected.channelId ().equals (children.selectionId ()))
             return DesiredPadsTarget.inactive ();
         return children.children ().stream ().filter (child -> child.canHoldNotes () && child.hasDrumMachine ()).findFirst ()
-            .map (child -> new DesiredPadsTarget (children.selectionGeneration (), children.selectionId (), child.channelId ()))
+            .map (child -> new DesiredPadsTarget (children.selectionId (), child.channelId ()))
             .orElse (DesiredPadsTarget.inactive ());
     }
 }

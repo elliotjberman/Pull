@@ -6,14 +6,14 @@ package de.mossgrabers.pull.core.api;
 import java.util.Objects;
 
 /** One requested page of the private selected-track clip window; an empty ID relinquishes it. */
-public record DesiredClipScan (long targetGeneration, String channelId, int sceneStart)
+public record DesiredClipScan (String channelId, int sceneStart)
 {
     public DesiredClipScan
     {
         channelId = Objects.requireNonNull (channelId, "channelId");
-        if (targetGeneration < 0 || sceneStart < 0 || !channelId.isEmpty () && targetGeneration == 0)
-            throw new IllegalArgumentException ("Invalid clip scan target or page");
-        if (channelId.isEmpty () && (targetGeneration != 0 || sceneStart != 0))
+        if (sceneStart < 0)
+            throw new IllegalArgumentException ("Invalid clip scan page");
+        if (channelId.isEmpty () && sceneStart != 0)
             throw new IllegalArgumentException ("Inactive clip scans must be empty");
     }
 
@@ -24,6 +24,6 @@ public record DesiredClipScan (long targetGeneration, String channelId, int scen
 
     public static DesiredClipScan inactive ()
     {
-        return new DesiredClipScan (0, "", 0);
+        return new DesiredClipScan ("", 0);
     }
 }

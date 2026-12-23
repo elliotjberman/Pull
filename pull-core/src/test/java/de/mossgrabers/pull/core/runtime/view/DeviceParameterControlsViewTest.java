@@ -444,7 +444,7 @@ class DeviceParameterControlsViewTest
             this.page ("DEVICE_PARAMS");
         }
 
-        private ParameterTargetRef target (final int index) { return new ParameterTargetRef (ParameterTargetKind.LIVE, this.parameterOwner + ":" + index, this.assignment); }
+        private ParameterTargetRef target (final int index) { return new ParameterTargetRef (ParameterTargetKind.LIVE, this.parameterOwner + ":" + this.assignment + ":" + index); }
         private void tick () { this.revision++; this.result = this.core.handle (new SnapshotChangedEvent (this.revision, this.revision), this.snapshot ()); }
         private void hostTick () { this.revision++; this.result = this.core.handle (new ControllerTickEvent (this.revision, this.revision), this.snapshot ()); }
         private void shift (final InputPhase phase)

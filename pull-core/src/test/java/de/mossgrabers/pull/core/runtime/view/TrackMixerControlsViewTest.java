@@ -144,7 +144,7 @@ class TrackMixerControlsViewTest
     private static ControlId upper (final int index) { return PushControlIds.button ("ROW2_" + (index + 1)); }
     private static ControllerInputEvent touch (final ControlId control, final InputPhase phase) { return new ControllerInputEvent (1, 1, control, InputKind.TOUCH, phase, phase == InputPhase.END ? 0 : 127); }
     private static ControllerInputEvent relative (final ControlId control, final long value) { return new ControllerInputEvent (1, 1, control, InputKind.RELATIVE, InputPhase.UPDATE, value); }
-    private static ParameterTargetRef target (final ParameterSlot slot) { return new ParameterTargetRef (ParameterTargetKind.LIVE, slot.bank ().name () + slot.index (), 1); }
+    private static ParameterTargetRef target (final ParameterSlot slot) { return new ParameterTargetRef (ParameterTargetKind.LIVE, slot.bank ().name () + slot.index ()); }
     private long revision;
     private ControllerSnapshot snapshot (final boolean enabled, final int sends, final Set<ControlId> touched, final Set<ControlId> pressed)
     {
@@ -156,11 +156,11 @@ class TrackMixerControlsViewTest
             final ParameterSlot slot = ParameterSlot.selectedTrackSend (index);
             parameters.put (slot, new ParameterTargetSnapshot (target (slot), "Send " + index, 64, 64, "64 units", 128, 0, Optional.of (enabled), new ParameterTargetIdentitySnapshot ("channel-send", "track-a", 0, index)));
         }
-        final TrackSnapshot selected = track ("track-a").name ("Track").generation (1).selected (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
+        final TrackSnapshot selected = track ("track-a").name ("Track").selected (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
         final List<TrackSnapshot> tracks = new ArrayList<> ();
         tracks.add (track ("track-a").name ("Track").selected (true).color (COLOR).build ());
         for (int index = 1; index < 8; index++) tracks.add (TrackSnapshot.empty ());
-        final CurrentTrackBankSnapshot bank = bank (1, "main", 0, tracks, "track-a", false, 1, true);
+        final CurrentTrackBankSnapshot bank = bank ("main", 0, tracks, "track-a", false, true);
         final ControllerBridgeSnapshot empty = ControllerBridgeSnapshot.empty ();
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), empty.layout (), empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (parameters, Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), empty.master (), empty.project (), new AutomationSnapshot ("project-a", false, true), CONFIG, bank);
         return new ControllerSnapshot (++this.revision, this.revision, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), pressed, touched);

@@ -139,7 +139,7 @@ allocated tracks, not merely current tracks; exhaustion must fail closed with a 
 
 Core parses the raw hidden DocumentState payload containing document master UUID and track UUIDs.
 Matching waits for observed storage acknowledgement; leases fence the document, selected-track
-UUID/generation, and storage revision. Corrupt storage or exhausted capacity leaves the four pads
+UUID, and storage revision. Corrupt storage or exhausted capacity leaves the four pads
 amber and inert. This mechanism does not enumerate or validate Bitwig's native learned targets.
 TODO: prove duplicate native-binding behavior, registry undo/project boundaries, safe clearing and
 recycling, and stronger document identity before claiming a general lifecycle solution.

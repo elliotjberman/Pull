@@ -155,7 +155,7 @@ class TransportSettingsViewsTest
     void metronomeVolumeUsesTheIndependentSlotAndCalibratedShiftResponse ()
     {
         final Fixture f = new Fixture (new TransportSettingsPageView (false, new AutomationControlState ()));
-        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "metronome-volume", 0);
+        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "metronome-volume");
         f.parameters = Map.of (ParameterSlot.METRONOME_VOLUME, new ParameterTargetSnapshot (target, "Metronome Volume", 512, 512, "-6 dB", -1, 0));
         final CoreResult normal = f.turn ("KNOB8", 2);
         assertEquals (List.of (new AdjustParameterValueEffect (target, 2)), normal.effects ());

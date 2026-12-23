@@ -22,7 +22,7 @@ final class PadsTrack
         final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot note = snapshot.bridge ().noteView ();
         final TrackSnapshot pads = note.padsTrack ();
-        final boolean published = selected.exists () && pads.exists () && selected.generation () == note.targetGeneration () && selected.channelId ().equals (note.targetChannelId ());
+        final boolean published = selected.exists () && pads.exists () && selected.channelId ().equals (note.targetChannelId ());
         return published ? pads : selected;
     }
 

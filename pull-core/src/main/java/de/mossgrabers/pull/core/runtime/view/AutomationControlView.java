@@ -60,7 +60,7 @@ public final class AutomationControlView implements ControllerView
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
-        return BUTTON.equals (control) ? new InputTarget.Context (control, "automation-project", snapshot.bridge ().automation ().projectIdentity (), 0) : ControllerView.super.inputTarget (control, kind, snapshot);
+        return BUTTON.equals (control) ? new InputTarget.Context (control, "automation-project", snapshot.bridge ().automation ().projectIdentity ()) : ControllerView.super.inputTarget (control, kind, snapshot);
     }
 
     @Override

@@ -83,7 +83,7 @@ public class NavigationView implements ControllerView
     private List<CoreEffect> request (final ControlId control, final ControllerSnapshot snapshot)
     {
         final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
-        if (bank.navigationGeneration () == 0)
+        if (bank.bankId ().isEmpty ())
             return List.of ();
         final boolean shift = snapshot.pressedControls ().contains (SHIFT);
         final Operation operation;
@@ -97,7 +97,7 @@ public class NavigationView implements ControllerView
             operation = LEFT.equals (control) ? Operation.TRACK_PAGE_PREVIOUS : Operation.TRACK_PAGE_NEXT;
         else
             operation = LEFT.equals (control) ? Operation.TRACK_SCROLL_PREVIOUS : Operation.TRACK_SCROLL_NEXT;
-        return List.of (new CurrentTrackNavigationEffect (bank.navigationGeneration (), bank.bankId (), operation));
+        return List.of (new CurrentTrackNavigationEffect (bank.bankId (), operation));
     }
 
     @Override

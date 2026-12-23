@@ -106,7 +106,7 @@ public final class NoteViewControllerView implements ControllerView
         // A group's child has no note layout to choose; its pads stay on the Drum layout.
         if (!requested.isPresent () || !sameTarget (selected, target) || PadsTrack.onGroupChild (snapshot))
             return ResolvedControllerAction.of (binding.intent (), List::of);
-        final CoreEffect effect = new SetNoteViewPreferenceEffect (target.targetGeneration (), target.targetChannelId (), target.trackPosition (), requested);
+        final CoreEffect effect = new SetNoteViewPreferenceEffect (target.targetChannelId (), target.trackPosition (), requested);
         return ResolvedControllerAction.of (binding.intent (), () -> {
             this.selection.selectPreferredNoteView (target, requested, snapshot.bridge ().layout ());
             return List.of (effect);
@@ -164,7 +164,7 @@ public final class NoteViewControllerView implements ControllerView
 
     private static boolean sameTarget (final TrackSnapshot selected, final NoteViewSnapshot noteView)
     {
-        return selected.exists () && selected.canHoldNotes () && selected.generation () == noteView.targetGeneration () && selected.channelId ().equals (noteView.targetChannelId ()) && selected.position () == noteView.trackPosition ();
+        return selected.exists () && selected.canHoldNotes () && selected.channelId ().equals (noteView.targetChannelId ()) && selected.position () == noteView.trackPosition ();
     }
 
 

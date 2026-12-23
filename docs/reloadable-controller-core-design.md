@@ -120,7 +120,7 @@ second fill beneath the first, and never appears as the active session owner.
 2. Submit its native ALT release/Return through that exact actuator.
 3. Observe a later sample in which the same acquired fill is no longer busy.
 4. Retire the exact actuator and wait one further host sample.
-5. Revalidate the latest pending owner, catalog generation and armed binding; only then acquire
+5. Revalidate the latest pending owner and armed binding; only then acquire
    and launch it, if still held and eligible.
 
 A pre-launch false sample cannot acknowledge Return. A failed release retains the exact lease for

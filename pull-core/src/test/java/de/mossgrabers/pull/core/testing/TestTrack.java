@@ -21,7 +21,6 @@ public final class TestTrack
 {
     private final String channelId;
     private String name;
-    private long generation;
     private int position;
     private TrackType type = TrackType.INSTRUMENT;
     private boolean selected;
@@ -48,7 +47,6 @@ public final class TestTrack
     public static TestTrack track (final String channelId) { return new TestTrack (channelId); }
 
     public TestTrack name (final String value) { this.name = value; return this; }
-    public TestTrack generation (final long value) { this.generation = value; return this; }
     public TestTrack position (final int value) { this.position = value; return this; }
     public TestTrack type (final TrackType value) { this.type = value; return this; }
     public TestTrack selected (final boolean value) { this.selected = value; return this; }
@@ -65,23 +63,23 @@ public final class TestTrack
 
     public TrackSnapshot build ()
     {
-        return new TrackSnapshot (this.generation, this.channelId, this.name, this.position, this.type, true, this.selected, this.expanded, this.notes, this.audio, this.active, this.armed, this.monitorMode, this.monitoring, this.muted, this.soloed, false, this.playing, this.color);
+        return new TrackSnapshot (this.channelId, this.name, this.position, this.type, true, this.selected, this.expanded, this.notes, this.audio, this.active, this.armed, this.monitorMode, this.monitoring, this.muted, this.soloed, false, this.playing, this.color);
     }
 
 
     /** Eight silent slots, the given tracks first. */
-    public static CurrentTrackBankSnapshot bank (final long generation, final String bankId, final int offset, final List<TrackSnapshot> tracks, final String cursor, final boolean pinned, final long parentGeneration, final boolean parentAvailable)
+    public static CurrentTrackBankSnapshot bank (final String bankId, final int offset, final List<TrackSnapshot> tracks, final String cursor, final boolean pinned, final boolean parentAvailable)
     {
-        return bank (generation, bankId, offset, tracks, Collections.nCopies (CurrentTrackBankSnapshot.CAPACITY, TrackMeterSnapshot.silent ()), cursor, pinned, parentGeneration, parentAvailable);
+        return bank (bankId, offset, tracks, Collections.nCopies (CurrentTrackBankSnapshot.CAPACITY, TrackMeterSnapshot.silent ()), cursor, pinned, parentAvailable);
     }
 
 
     /** Eight slots with the given levels, the given tracks first. */
-    public static CurrentTrackBankSnapshot bank (final long generation, final String bankId, final int offset, final List<TrackSnapshot> tracks, final List<TrackMeterSnapshot> meters, final String cursor, final boolean pinned, final long parentGeneration, final boolean parentAvailable)
+    public static CurrentTrackBankSnapshot bank (final String bankId, final int offset, final List<TrackSnapshot> tracks, final List<TrackMeterSnapshot> meters, final String cursor, final boolean pinned, final boolean parentAvailable)
     {
         final List<TrackSnapshot> slots = new ArrayList<> (tracks);
         while (slots.size () < CurrentTrackBankSnapshot.CAPACITY)
             slots.add (TrackSnapshot.empty ());
-        return new CurrentTrackBankSnapshot (generation, bankId, offset, slots, meters, cursor, pinned, parentGeneration, parentAvailable, BankNavigationSnapshot.empty (), BankNavigationSnapshot.empty (), 0, 0);
+        return new CurrentTrackBankSnapshot (bankId, offset, slots, meters, cursor, pinned, parentAvailable, BankNavigationSnapshot.empty (), BankNavigationSnapshot.empty (), 0);
     }
 }

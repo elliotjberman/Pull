@@ -59,39 +59,39 @@ public sealed interface InputTarget
     }
 
     /** Frozen native drum-note address and pressure interpretation. */
-    record DrumPad (ControlId control, long selectedGeneration, String channelId, long drumGeneration, String deviceId, int midiNote, GridPressureConfiguration pressure) implements InputTarget
+    record DrumPad (ControlId control, String channelId, long drumGeneration, String deviceId, int midiNote, GridPressureConfiguration pressure) implements InputTarget
     {
         public DrumPad
         {
             Objects.requireNonNull (control, "control");
             Objects.requireNonNull (pressure, "pressure");
-            if (selectedGeneration < 0 || drumGeneration < 0 || midiNote < 0 || midiNote > 127 || Objects.requireNonNull (channelId, "channelId").isBlank () || Objects.requireNonNull (deviceId, "deviceId").isBlank ())
+            if (drumGeneration < 0 || midiNote < 0 || midiNote > 127 || Objects.requireNonNull (channelId, "channelId").isBlank () || Objects.requireNonNull (deviceId, "deviceId").isBlank ())
                 throw new IllegalArgumentException ("Invalid drum-pad target");
         }
     }
 
     /** Selected note target and applicability; preference changes do not replace the target. */
-    record Note (ControlId control, long selectedGeneration, String selectedChannel, long noteGeneration, String noteChannel, int position, boolean drumApplicable) implements InputTarget
+    record Note (ControlId control, String selectedChannel, String noteChannel, int position, boolean drumApplicable) implements InputTarget
     {
         public Note
         {
             Objects.requireNonNull (control, "control");
             Objects.requireNonNull (selectedChannel, "selectedChannel");
             Objects.requireNonNull (noteChannel, "noteChannel");
-            if (selectedGeneration < 0 || noteGeneration < 0 || position < -1)
+            if (position < -1)
                 throw new IllegalArgumentException ("Invalid selected note target");
         }
     }
 
-    /** An independent control bound to a host-owned context with an identity/generation; an empty owner denotes an observed empty slot. */
-    record Context (ControlId control, String scope, String owner, long generation) implements InputTarget
+    /** An independent control bound to a host-owned context by identity; an empty owner denotes an observed empty slot. */
+    record Context (ControlId control, String scope, String owner) implements InputTarget
     {
         public Context
         {
             Objects.requireNonNull (control, "control");
             Objects.requireNonNull (owner, "owner");
-            if (Objects.requireNonNull (scope, "scope").isBlank () || generation < 0)
-                throw new IllegalArgumentException ("Context requires a scope, owner, and nonnegative generation");
+            if (Objects.requireNonNull (scope, "scope").isBlank ())
+                throw new IllegalArgumentException ("Context requires a scope and owner");
         }
     }
 }

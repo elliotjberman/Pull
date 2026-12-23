@@ -128,7 +128,7 @@ final class RetainedDevicePageHost implements RetainedDeviceParameters
         lease.last = observed;
         if (++lease.confirmations < 2)
             return;
-        lease.ready = new DevicePage (lease.owner, lease.generation, lease.source.page (), this.access.parameters (lease.handle.slot ()), this.access.channels (lease.handle.slot (), lease.generation),
+        lease.ready = new DevicePage (lease.owner, lease.source.page (), this.access.parameters (lease.handle.slot ()), this.access.channels (lease.handle.slot (), lease.generation),
             () -> this.current (lease), () -> this.addressable (lease));
     }
 

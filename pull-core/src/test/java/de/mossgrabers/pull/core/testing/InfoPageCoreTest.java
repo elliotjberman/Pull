@@ -29,9 +29,9 @@ class InfoPageCoreTest
         assertEquals (new RgbColor (255, 255, 255), light (host, "ROW2_1"));
         assertEquals (new RgbColor (30, 30, 30), light (host, "ROW2_2"));
         for (int i = 3; i <= 8; i++) assertEquals (new RgbColor (0, 0, 0), light (host, "ROW2_" + i));
-        host.bridge (bridge (false, 1, new ControllerHardwareSnapshot (1, 1, 2, 53, 7, -1)));
+        host.bridge (bridge (false, "main", new ControllerHardwareSnapshot (1, 2, 53, 7, -1)));
         assertTrue (text (host).containsAll (List.of ("1.2 Build 53", "7", "-1")), "signed serial is observed data, not the availability sentinel");
-        host.bridge (bridge (false, 1, new ControllerHardwareSnapshot (2, 1, 3, 54, 8, 12345)));
+        host.bridge (bridge (false, "main", new ControllerHardwareSnapshot (1, 3, 54, 8, 12345)));
         assertTrue (text (host).containsAll (List.of ("1.3 Build 54", "8", "12345")));
         assertFalse (text (host).contains ("1.2 Build 53"));
         host.requestPage (SELECT, "TRACK");
@@ -74,8 +74,8 @@ class InfoPageCoreTest
     {
         final var host = configuration (false, page);
         edge (host, "ROW1_3", true);
-        host.bridge (bridge (false, 2, ControllerHardwareSnapshot.empty ()));
-        host.bridge (bridge (false, 1, ControllerHardwareSnapshot.empty ()));
+        host.bridge (bridge (false, "effect", ControllerHardwareSnapshot.empty ()));
+        host.bridge (bridge (false, "main", ControllerHardwareSnapshot.empty ()));
         edge (host, "ROW1_3", false);
         assertTrue (effects (host, TrackEffect.class).isEmpty ());
         edge (host, "ROW1_3", true);
@@ -149,7 +149,7 @@ class InfoPageCoreTest
     {
         final var provider = new PullCoreProvider ();
         final var host = new FakeCoreHost (provider.create (), provider.descriptor ().requiredCapabilities ());
-        host.initialBridge (bridge (session, 1, ControllerHardwareSnapshot.empty ()));
+        host.initialBridge (bridge (session, "main", ControllerHardwareSnapshot.empty ()));
         host.start (Optional.empty ());
         return host;
     }
@@ -158,14 +158,14 @@ class InfoPageCoreTest
     private static RgbColor light (final FakeCoreHost host, final String name) { return host.effects ().desiredOutput ().lights ().get (PushControlIds.button (name)); }
     private static List<String> text (final FakeCoreHost host) { return host.effects ().desiredOutput ().display ().commands ().stream ().filter (DisplayCommand.TextBox.class::isInstance).map (DisplayCommand.TextBox.class::cast).map (DisplayCommand.TextBox::text).toList (); }
     private static <T> List<T> effects (final FakeCoreHost host, final Class<T> type) { return host.effects ().executionOrder ().stream ().filter (type::isInstance).map (type::cast).toList (); }
-    private static ControllerBridgeSnapshot bridge (final boolean session, final long generation, final ControllerHardwareSnapshot hardware)
+    private static ControllerBridgeSnapshot bridge (final boolean session, final String bankId, final ControllerHardwareSnapshot hardware)
     {
         final var e = ControllerBridgeSnapshot.empty ();
         final var tracks = IntStream.range (0, 8).mapToObj (i -> track ("track-" + i).name ("Track " + i).position (i).type (TrackType.AUDIO).selected (i == 0).color (new RgbColor (100, 150, 200)).build ()).toList ();
-        final var current = bank (generation, "main", 0, tracks, "track-0", false, 1, false);
+        final var current = bank (bankId, 0, tracks, "track-0", false, false);
         final var bank = session ? new SessionBankSnapshot (3, new SessionBankShape (8, 8), 0, 0, tracks) : SessionBankSnapshot.empty ();
         final var layout = new ControllerLayoutSnapshot (1, session ? "SESSION" : "PLAY", "TRACK", false, false, 0, GridPressureConfiguration.OFF);
-        final var selected = track ("track-0").name ("Track 0").generation (1).type (TrackType.AUDIO).holds (false, true).selected (true).playing (true).color (new RgbColor (100, 150, 200)).build ();
+        final var selected = track ("track-0").name ("Track 0").type (TrackType.AUDIO).holds (false, true).selected (true).playing (true).color (new RgbColor (100, 150, 200)).build ();
         return new ControllerBridgeSnapshot (e.transport (), selected, bank, layout, e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), current, e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), hardware);
     }
 }

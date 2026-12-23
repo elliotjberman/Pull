@@ -24,7 +24,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
         if (!selected.exists () || !sameTarget (selected, preference) || !pads.canHoldNotes () || !preference.drumControllerApplicable () || PadsTrack.awaitingGroupChild (snapshot))
             return new ResolvedNoteViewer (ControllerNoteView.NONE, DesiredNoteInputRoute.disabled (), false);
 
-        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (pads.generation (), pads.channelId ());
+        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (pads.channelId ());
         return new ResolvedNoteViewer (ControllerNoteView.NONE, route, automaticRollAttached (snapshot, preference, ControllerNoteView.NONE));
     }
 
@@ -55,7 +55,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
             layout = pads.canHoldNotes () && alignedDrumTarget ? ControllerNoteView.DRUM_PAD : ControllerNoteView.NONE;
         else
             layout = resolveLayout (pads, preferredView, alignedDrumTarget);
-        final DesiredNoteInputRoute noteInputRoute = layout.isPresent () && pads.canHoldNotes () ? DesiredNoteInputRoute.selectedTrack (pads.generation (), pads.channelId ()) : DesiredNoteInputRoute.disabled ();
+        final DesiredNoteInputRoute noteInputRoute = layout.isPresent () && pads.canHoldNotes () ? DesiredNoteInputRoute.selectedTrack (pads.channelId ()) : DesiredNoteInputRoute.disabled ();
         return new ResolvedNoteViewer (layout, noteInputRoute, automaticRollAttached (snapshot, preference, layout));
     }
 
@@ -76,7 +76,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
 
     private static boolean sameTarget (final TrackSnapshot selected, final NoteViewSnapshot preference)
     {
-        return selected.generation () == preference.targetGeneration () && selected.channelId ().equals (preference.targetChannelId ()) && selected.position () == preference.trackPosition ();
+        return selected.channelId ().equals (preference.targetChannelId ()) && selected.position () == preference.trackPosition ();
     }
 
 

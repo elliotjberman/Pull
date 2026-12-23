@@ -327,7 +327,7 @@ final class SessionBankHost
         final List<TrackSnapshot> tracks = new ArrayList<> (currentIdentity.shape ().tracks ());
         for (int index = 0; index < currentIdentity.shape ().tracks (); index++)
         {
-            tracks.add (TrackSnapshots.capture (bank.getItem (index), this.generation));
+            tracks.add (TrackSnapshots.capture (bank.getItem (index)));
         }
         final SessionClipWindowSnapshot clips = clipsRequested ? this.captureClips (currentIdentity, tracks) : SessionClipWindowSnapshot.empty ();
         return new SessionBankSnapshot (this.generation, currentIdentity.shape (), currentIdentity.trackOffset (), currentIdentity.sceneOffset (), tracks, clips);

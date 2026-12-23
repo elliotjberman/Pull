@@ -81,7 +81,6 @@ class SelectedParameterBankHostTest
         final var write = fixture.host.prepare (new SetParameterEnabledEffect (target, false));
         fixture.host.acquireTouches (fixture.host.prepareTouches (new DesiredParameterTouches (Map.of (OWNER, target)), BANKS));
         fixture.privateChannel.set ("track-b");
-        fixture.generation.incrementAndGet ();
         fixture.selected.set (new TrackFixture ("track-b").track);
         assertThrows (IllegalStateException.class, () -> fixture.host.apply (write));
         // Production refreshes before the core can reconcile and release its old desired touch.
@@ -117,7 +116,6 @@ class SelectedParameterBankHostTest
         private final TrackFixture track = new TrackFixture ("track-a");
         private final AtomicReference<ITrack> selected = new AtomicReference<> (this.track.track);
         private final AtomicReference<String> privateChannel = new AtomicReference<> ("track-a");
-        private final AtomicLong generation = new AtomicLong (1);
         private final AtomicLong sendGeneration = new AtomicLong (1);
         private final ParameterTargetHost host;
 
@@ -128,7 +126,7 @@ class SelectedParameterBankHostTest
             final IProject project = proxy (IProject.class, (method, args) -> "getIdentity".equals (method) ? "project-a" : null);
             final ITransport transport = proxy (ITransport.class, (method, args) -> null);
             final IModel model = proxy (IModel.class, (method, args) -> switch (method) { case "getTransport" -> transport; case "getProject" -> project; case "getCurrentTrackBank" -> bank; case "getValueChanger" -> changer; default -> null; });
-            final ISelectedTrackNoteTarget privateTarget = proxy (ISelectedTrackNoteTarget.class, (method, args) -> switch (method) { case "doesExist" -> true; case "getChannelID" -> this.privateChannel.get (); case "getGeneration" -> this.generation.get (); default -> null; });
+            final ISelectedTrackNoteTarget privateTarget = proxy (ISelectedTrackNoteTarget.class, (method, args) -> switch (method) { case "doesExist" -> true; case "getChannelID" -> this.privateChannel.get (); default -> null; });
             // All mix roles belong to the independently acquired track, including its sends.
             final var mix = new RetainedTrackParameters.TrackMix ("track-a", 1, this.track.volume.parameter, this.track.pan.parameter, java.util.Arrays.stream (this.track.sends).map (send -> send.parameter).toList (), this.sendGeneration::get, () -> true);
             final RetainedTrackParameters retained = new RetainedTrackParameters ()

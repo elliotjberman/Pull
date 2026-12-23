@@ -134,7 +134,7 @@ class BoundedControllerBridgeTest
         fixture.hardwareInquiry.reply.handleMidi ("F07E7F060200211D0101000001020301010000000802F7");
         assertFalse (fixture.bridge.snapshot ().controllerHardware ().available (), "incoming identity is not a published snapshot until later capture");
         fixture.bridge.refresh (3, requested, DesiredParameterBanks.empty ());
-        final var observed = new ControllerHardwareSnapshot (1, 1, 2, 131, 2, Integer.MIN_VALUE + 1);
+        final var observed = new ControllerHardwareSnapshot (1, 2, 131, 2, Integer.MIN_VALUE + 1);
         assertEquals (observed, fixture.bridge.snapshot ().controllerHardware (), "the raw signed serial is valid identity data");
 
         fixture.bridge.applyParameterLeases (Map.of (), DesiredParameterBanks.empty ());
@@ -142,7 +142,7 @@ class BoundedControllerBridgeTest
         fixture.bridge.activateCoreGeneration (1);
         fixture.bridge.activateCoreGeneration (2);
         fixture.bridge.refresh (4, requested, DesiredParameterBanks.empty ());
-        assertEquals (observed, fixture.bridge.snapshot ().controllerHardware (), "core replacement does not change observed hardware revision");
+        assertEquals (observed, fixture.bridge.snapshot ().controllerHardware (), "core replacement does not change observed hardware");
     }
 
 
@@ -153,7 +153,7 @@ class BoundedControllerBridgeTest
         final var requested = subscriptions (BridgeSubscription.CONTROLLER_HARDWARE);
         fixture.hardwareInquiry.reply.handleMidi ("F07E7F060200211D01010000010203017F7F7F7F0F02F7");
         fixture.bridge.refresh (1, requested, DesiredParameterBanks.empty ());
-        final var original = new ControllerHardwareSnapshot (1, 1, 2, 131, 2, -1);
+        final var original = new ControllerHardwareSnapshot (1, 2, 131, 2, -1);
         assertEquals (original, fixture.bridge.snapshot ().controllerHardware (), "serial -1 remains valid when the identity fields are observed");
 
         fixture.hardwareInquiry.allowSampling = false;
@@ -161,7 +161,7 @@ class BoundedControllerBridgeTest
         assertEquals (ControllerHardwareSnapshot.empty (), fixture.bridge.snapshot ().controllerHardware ());
         fixture.hardwareInquiry.allowSampling = true;
         fixture.bridge.refresh (3, requested, DesiredParameterBanks.empty ());
-        assertEquals (original, fixture.bridge.snapshot ().controllerHardware (), "unchanged resubscription retains the observed revision");
+        assertEquals (original, fixture.bridge.snapshot ().controllerHardware (), "resubscription reads the same hardware");
 
         fixture.hardwareInquiry.allowSampling = false;
         fixture.hardwareInquiry.reply.handleMidi ("F07E7F060200211D0101000001030301010000000002F7");
@@ -170,7 +170,7 @@ class BoundedControllerBridgeTest
         fixture.bridge.refresh (5, DesiredBridgeSubscriptions.empty (), DesiredParameterBanks.empty ());
         fixture.hardwareInquiry.allowSampling = true;
         fixture.bridge.refresh (6, requested, DesiredParameterBanks.empty ());
-        assertEquals (new ControllerHardwareSnapshot (2, 1, 4, 131, 3, 2), fixture.bridge.snapshot ().controllerHardware (), "generation counts observed tuples, not all physical replies");
+        assertEquals (new ControllerHardwareSnapshot (1, 4, 131, 3, 2), fixture.bridge.snapshot ().controllerHardware (), "only the latest complete reply is published");
     }
 
 
@@ -316,7 +316,7 @@ class BoundedControllerBridgeTest
         final var translation = new de.mossgrabers.pull.core.api.DesiredNoteInputTranslation (true, keys, de.mossgrabers.pull.core.api.DesiredNoteInputTranslation.silent ().velocityTranslation ());
         final var upper = new de.mossgrabers.pull.core.api.DesiredControllerState (
             new de.mossgrabers.pull.core.api.DesiredControllerWorkspace ("Upper", Set.of (de.mossgrabers.pull.core.api.ControllerViewFacet.SESSION_CLIP_GRID_UPPER, de.mossgrabers.pull.core.api.ControllerViewFacet.DRUM_CONTROLLER_LOWER), upperShape),
-            new de.mossgrabers.pull.core.api.DesiredNotePerformance (inactive.layout (), de.mossgrabers.pull.core.api.DesiredNoteInputRoute.selectedTrack (fixture.selected.getGeneration (), fixture.selected.getChannelID ()), translation));
+            new de.mossgrabers.pull.core.api.DesiredNotePerformance (inactive.layout (), de.mossgrabers.pull.core.api.DesiredNoteInputRoute.selectedTrack (fixture.selected.getChannelID ()), translation));
         final var idle = new java.util.concurrent.atomic.AtomicBoolean (false);
         fixture.bridge.setNoteInputLifecycleIdle (idle::get);
         for (int tick = 2; tick <= 4; tick++)
@@ -347,11 +347,11 @@ class BoundedControllerBridgeTest
         fixture.bridge.refresh (1, subscriptions, DesiredParameterBanks.empty ());
         final var original = fixture.bridge.snapshot ().selectedTrack ().color ();
         final var prepared = fixture.bridge.prepare (new TrackEffect ("track-a", new TrackEffect.Color (color)));
-        fixture.selected.switchTo (2, "track-b");
+        fixture.selected.channelID = "track-b";
         fixture.bridge.apply (prepared);
         assertTrue (fixture.selected.colorWrites.isEmpty ());
 
-        fixture.selected.switchTo (3, "track-a");
+        fixture.selected.channelID = "track-a";
         fixture.bridge.apply (prepared);
         assertEquals (List.of ("track-a:" + color), fixture.selected.colorWrites);
         fixture.bridge.refresh (2, subscriptions, DesiredParameterBanks.empty ());
@@ -425,14 +425,14 @@ class BoundedControllerBridgeTest
     {
         final BridgeFixture fixture = new BridgeFixture ();
         fixture.bridge.refresh (1, subscriptions (BridgeSubscription.SELECTED_TRACK), DesiredParameterBanks.empty ());
-        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SetNoteViewPreferenceEffect (1, "track-a", 2, ControllerNoteView.DRUM_PAD));
+        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SetNoteViewPreferenceEffect ("track-a", 2, ControllerNoteView.DRUM_PAD));
 
-        fixture.selected.switchTo (2, "track-b");
+        fixture.selected.channelID = "track-b";
         fixture.bridge.apply (prepared);
         assertNull (fixture.surface.getViewManager ().getPreferredView (2));
 
         fixture.bridge.refresh (2, subscriptions (BridgeSubscription.SELECTED_TRACK), DesiredParameterBanks.empty ());
-        fixture.bridge.apply (fixture.bridge.prepare (new SetNoteViewPreferenceEffect (2, "track-b", 2, ControllerNoteView.DRUM_PAD)));
+        fixture.bridge.apply (fixture.bridge.prepare (new SetNoteViewPreferenceEffect ("track-b", 2, ControllerNoteView.DRUM_PAD)));
         assertEquals (Views.DRUM_PAD, fixture.surface.getViewManager ().getPreferredView (2));
     }
 
@@ -557,7 +557,7 @@ class BoundedControllerBridgeTest
         assertFalse (fixture.bridge.controllerMappingContextMatches (ControllerMappingContext.empty ()));
         final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SetControllerMappingStorageEffect (original, "", "owner-a payload"));
 
-        fixture.selected.switchTo (2, "track-b");
+        fixture.selected.channelID = "track-b";
         assertFalse (fixture.bridge.controllerMappingContextMatches (original));
         fixture.bridge.apply (prepared);
         assertTrue (fixture.mappingStorage.submitted.isEmpty ());
@@ -1048,29 +1048,27 @@ class BoundedControllerBridgeTest
         fixture.selected.group = true;
         fixture.selected.children = List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true));
         final DesiredBridgeSubscriptions wanted = new DesiredBridgeSubscriptions (Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.NOTE_VIEW, BridgeSubscription.DRUM_PADS),
-            de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (1, "track-a", "child-a"));
+            de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget ("track-a", "child-a"));
 
         fixture.bridge.refresh (1, wanted, DesiredParameterBanks.empty ());
         assertEquals (List.of ("track-a/child-a"), fixture.selected.padsRequests);
-        assertEquals (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot (1, "track-a", List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true))),
+        assertEquals (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot ("track-a", List.of (new de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child ("child-a", true, true))),
             fixture.bridge.snapshot ().noteView ().groupChildren ());
         assertEquals ("track-a", fixture.bridge.snapshot ().noteView ().padsTrack ().channelId (), "a requested child is not the pads track until the host shows it");
         assertEquals ("track-a", fixture.bridge.snapshot ().drum ().targetChannelId ());
 
-        fixture.selected.pads.engage ("child-a", 5);
+        fixture.selected.pads.engage ("child-a");
         fixture.bridge.refresh (2, wanted, DesiredParameterBanks.empty ());
         final DrumContextSnapshot drum = fixture.bridge.snapshot ().drum ();
         assertEquals ("child-a", drum.targetChannelId ());
-        assertEquals (5, drum.targetGeneration ());
         assertEquals ("child-a", fixture.bridge.snapshot ().noteView ().padsTrack ().channelId ());
-        assertEquals (5, fixture.bridge.snapshot ().noteView ().padsTrack ().generation ());
         assertEquals ("track-a", fixture.bridge.snapshot ().selectedTrack ().channelId (), "selection stays on the group");
 
         final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (new SetDrumBankPositionEffect (drum.generation (), drum.targetChannelId (), 52, false));
         fixture.selected.pads.disengage ();
         fixture.bridge.apply (prepared);
         assertEquals (List.of (), fixture.drum.scrollRequests, "an effect prepared for the child is dropped once the child is not engaged");
-        fixture.selected.pads.engage ("child-a", 5);
+        fixture.selected.pads.engage ("child-a");
         fixture.bridge.apply (prepared);
         assertEquals (List.of (Integer.valueOf (52)), fixture.drum.scrollRequests);
     }
@@ -1082,11 +1080,11 @@ class BoundedControllerBridgeTest
         final BridgeFixture fixture = new BridgeFixture ();
         fixture.selected.group = true;
         final ControllerMappingContext group = fixture.mappingContext ();
-        final ControllerMappingContext child = new ControllerMappingContext (5, "child-a", group.storageRevision (), group.documentId ());
+        final ControllerMappingContext child = new ControllerMappingContext ("child-a", group.storageRevision (), group.documentId ());
         assertTrue (fixture.bridge.controllerMappingContextMatches (group));
         assertFalse (fixture.bridge.controllerMappingContextMatches (child));
 
-        fixture.selected.pads.engage ("child-a", 5);
+        fixture.selected.pads.engage ("child-a");
 
         assertTrue (fixture.bridge.controllerMappingContextMatches (child));
         assertFalse (fixture.bridge.controllerMappingContextMatches (group), "a context captured before the child was engaged is stale");
@@ -1100,9 +1098,8 @@ class BoundedControllerBridgeTest
         fixture.selected.group = true;
         final Set<BridgeSubscription> domains = Set.of (BridgeSubscription.SELECTED_TRACK, BridgeSubscription.NOTE_VIEW);
 
-        fixture.bridge.refresh (1, new DesiredBridgeSubscriptions (domains, de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (9, "track-a", "child-a")), DesiredParameterBanks.empty ());
-        fixture.bridge.refresh (2, new DesiredBridgeSubscriptions (domains, de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget (1, "other-group", "child-a")), DesiredParameterBanks.empty ());
-        fixture.bridge.refresh (3, new DesiredBridgeSubscriptions (domains), DesiredParameterBanks.empty ());
+        fixture.bridge.refresh (1, new DesiredBridgeSubscriptions (domains, de.mossgrabers.pull.core.api.DesiredClipScan.inactive (), new de.mossgrabers.pull.core.api.DesiredPadsTarget ("other-group", "child-a")), DesiredParameterBanks.empty ());
+        fixture.bridge.refresh (2, new DesiredBridgeSubscriptions (domains), DesiredParameterBanks.empty ());
 
         assertEquals (List.of ("/"), fixture.selected.padsRequests, "each refresh asked for the selected track itself");
     }
@@ -1266,7 +1263,7 @@ class BoundedControllerBridgeTest
             fixture.bridge.activateCoreGeneration (1);
             applyMidi (fixture, 0xB1, 1, 127);
 
-            fixture.selected.switchTo (2, "track-b");
+            fixture.selected.channelID = "track-b";
             fixture.bridge.refresh (2, DesiredBridgeSubscriptions.empty (), DesiredParameterBanks.empty ());
 
             assertEquals (List.of ("midi:neutral"), debugLifecycle, "selected-target loss cannot synthesize a physical END");
@@ -1480,7 +1477,7 @@ class BoundedControllerBridgeTest
         private final de.mossgrabers.pull.core.api.ShellCapabilities capabilities;
         private final Set<de.mossgrabers.pull.core.api.ControlId> pressed = new HashSet<> ();
         private final List<de.mossgrabers.pull.core.api.effect.CoreEffect> requests = new ArrayList<> ();
-        private final ParameterTargetRef target = new ParameterTargetRef (de.mossgrabers.pull.core.api.ParameterTargetKind.LIVE, "tempo-test", 1);
+        private final ParameterTargetRef target = new ParameterTargetRef (de.mossgrabers.pull.core.api.ParameterTargetKind.LIVE, "tempo-test");
         private long sequence;
         private long revision;
         private double tempo = 120;
@@ -1662,7 +1659,7 @@ class BoundedControllerBridgeTest
         private ControllerMappingContext mappingContext ()
         {
             final var storage = this.mappingStorageHost.snapshot ();
-            return new ControllerMappingContext (this.selected.getGeneration (), this.selected.getChannelID (), storage.revision (), storage.documentId ());
+            return new ControllerMappingContext (this.selected.getChannelID (), storage.revision (), storage.documentId ());
         }
 
 
@@ -1995,10 +1992,9 @@ class BoundedControllerBridgeTest
             private String childId;
 
 
-            private void engage (final String id, final long childGeneration)
+            private void engage (final String id)
             {
                 this.childId = id;
-                this.switchTo (childGeneration, id);
             }
 
 
@@ -2009,16 +2005,9 @@ class BoundedControllerBridgeTest
 
 
             @Override
-            public long getGeneration ()
-            {
-                return this.childId == null ? MutableSelectedTarget.this.getGeneration () : super.getGeneration ();
-            }
-
-
-            @Override
             public String getChannelID ()
             {
-                return this.childId == null ? MutableSelectedTarget.this.getChannelID () : super.getChannelID ();
+                return this.childId == null ? MutableSelectedTarget.this.getChannelID () : this.childId;
             }
 
 
@@ -2034,7 +2023,7 @@ class BoundedControllerBridgeTest
             {
                 if (this.childId == null)
                     return MutableSelectedTarget.this.snapshot ();
-                return new TrackSnapshot (this.generation, this.channelID, "Kit", 3, TrackType.INSTRUMENT, true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, false, new RgbColor (0, 0, 0));
+                return new TrackSnapshot (this.childId, "Kit", 3, TrackType.INSTRUMENT, true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, false, new RgbColor (0, 0, 0));
             }
         }
 
@@ -2050,7 +2039,7 @@ class BoundedControllerBridgeTest
         public TrackSnapshot snapshot ()
         {
             this.snapshotCount++;
-            return new TrackSnapshot (this.generation, this.channelID, "Drums", 2, this.group ? TrackType.GROUP : TrackType.INSTRUMENT, true, true, false, !this.group, false, true, this.armed, TrackMonitorMode.AUTO, false, false, false, false, false, this.observedColor);
+            return new TrackSnapshot (this.channelID, "Drums", 2, this.group ? TrackType.GROUP : TrackType.INSTRUMENT, true, true, false, !this.group, false, true, this.armed, TrackMonitorMode.AUTO, false, false, false, false, false, this.observedColor);
         }
 
 

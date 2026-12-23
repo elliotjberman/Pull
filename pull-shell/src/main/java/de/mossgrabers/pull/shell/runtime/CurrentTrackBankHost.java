@@ -35,10 +35,7 @@ final class CurrentTrackBankHost
     private CurrentTrackBankSnapshot snapshot = CurrentTrackBankSnapshot.empty ();
     private Window identity;
     private ParentIdentity parentIdentity;
-    private long generation;
-    private long parentGeneration;
     private NavigationIdentity navigationIdentity;
-    private long navigationGeneration;
 
     CurrentTrackBankHost (final IModel model, final Collection<ITrackBank> mainBanks)
     {
@@ -61,24 +58,10 @@ final class CurrentTrackBankHost
     boolean refresh ()
     {
         final Window current = this.window (this.model.getCurrentTrackBank ());
-        final ParentIdentity parent = this.parent ();
-        final NavigationIdentity navigation = this.navigation (current);
-        if (!Objects.equals (current, this.identity))
-        {
-            this.identity = current;
-            this.generation++;
-        }
-        if (!Objects.equals (parent, this.parentIdentity))
-        {
-            this.parentIdentity = parent;
-            this.parentGeneration++;
-        }
-        if (!Objects.equals (navigation, this.navigationIdentity))
-        {
-            this.navigationIdentity = navigation;
-            this.navigationGeneration++;
-        }
-        final CurrentTrackBankSnapshot next = current == null ? CurrentTrackBankSnapshot.empty () : this.capture (current, parent);
+        this.identity = current;
+        this.parentIdentity = this.parent ();
+        this.navigationIdentity = this.navigation (current);
+        final CurrentTrackBankSnapshot next = current == null ? CurrentTrackBankSnapshot.empty () : this.capture (current, this.parentIdentity);
         final boolean changed = !next.equals (this.snapshot);
         this.snapshot = next;
         return changed;
@@ -106,7 +89,7 @@ final class CurrentTrackBankHost
 
     PreparedParent prepare (final NavigateTrackParentEffect effect)
     {
-        if (!this.snapshot.parentAvailable () || effect.parentGeneration () != this.snapshot.parentGeneration () || !effect.cursorChannelId ().equals (this.snapshot.cursorChannelId ()))
+        if (!this.snapshot.parentAvailable () || !effect.cursorChannelId ().equals (this.snapshot.cursorChannelId ()))
             throw new IllegalArgumentException ("main parent navigation target is stale");
         return new PreparedParent (effect);
     }
@@ -115,7 +98,7 @@ final class CurrentTrackBankHost
     {
         final ITrackBank bank = this.model.getCurrentTrackBank ();
         final NavigationIdentity live = this.navigation (this.window (bank));
-        if (effect.navigationGeneration () != this.snapshot.navigationGeneration () || !effect.bankId ().equals (this.snapshot.bankId ()) || live == null || !live.equals (this.navigationIdentity))
+        if (!effect.bankId ().equals (this.snapshot.bankId ()) || live == null || !live.equals (this.navigationIdentity))
             throw new IllegalArgumentException ("current-bank navigation origin is stale");
         final ISceneBank scenes = bank.getSceneBank ();
         final ICursorTrack cursor = this.model.getCursorTrack ();
@@ -140,7 +123,7 @@ final class CurrentTrackBankHost
     {
         final CurrentTrackNavigationEffect effect = prepared.effect ();
         final ITrackBank bank = this.model.getCurrentTrackBank ();
-        if (effect.navigationGeneration () != this.navigationGeneration || bank != prepared.bank () || !prepared.origin ().equals (this.navigation (this.window (bank))))
+        if (bank != prepared.bank () || !prepared.origin ().equals (this.navigation (this.window (bank))))
             return;
         final ISceneBank scenes = bank.getSceneBank ();
         final ICursorTrack cursor = this.model.getCursorTrack ();
@@ -163,7 +146,7 @@ final class CurrentTrackBankHost
     {
         final NavigateTrackParentEffect effect = action.effect ();
         final ParentIdentity live = this.parent ();
-        if (effect.parentGeneration () == this.parentGeneration && live != null && live.equals (this.parentIdentity) && live.available () && effect.cursorChannelId ().equals (live.cursorId ()))
+        if (live != null && live.equals (this.parentIdentity) && live.available () && effect.cursorChannelId ().equals (live.cursorId ()))
             this.model.getTrackBank ().selectParent ();
     }
 
@@ -176,12 +159,12 @@ final class CurrentTrackBankHost
         for (int index = 0; index < CurrentTrackBankSnapshot.CAPACITY; index++)
         {
             final ITrack track = bank.getItem (index);
-            tracks.add (TrackSnapshots.capture (track, this.generation));
+            tracks.add (TrackSnapshots.capture (track));
             meters.add (track.doesExist () ? new TrackMeterSnapshot (clamp (track.getVuLeft () / maximum), clamp (track.getVuRight () / maximum)) : TrackMeterSnapshot.silent ());
         }
         final ICursorTrack cursor = this.model.getCursorTrack ();
         final ISceneBank scenes = bank.getSceneBank ();
-        return new CurrentTrackBankSnapshot (this.generation, current.bankId (), current.offset (), tracks, meters, cursor.doesExist () ? cursor.getChannelID () : "", cursor.isPinned (), this.parentGeneration, parent != null && parent.available (), navigationSnapshot (bank), navigationSnapshot (scenes), scenes == null ? 0 : Math.max (0, scenes.getScrollPosition ()), this.navigationGeneration);
+        return new CurrentTrackBankSnapshot (current.bankId (), current.offset (), tracks, meters, cursor.doesExist () ? cursor.getChannelID () : "", cursor.isPinned (), parent != null && parent.available (), navigationSnapshot (bank), navigationSnapshot (scenes), scenes == null ? 0 : Math.max (0, scenes.getScrollPosition ()));
     }
 
     private Window window (final ITrackBank bank)

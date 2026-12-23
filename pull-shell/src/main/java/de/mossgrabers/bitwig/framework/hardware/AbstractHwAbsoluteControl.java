@@ -113,7 +113,6 @@ public abstract class AbstractHwAbsoluteControl<T extends AbsoluteHardwareContro
     @Override
     public void bind (final IParameter parameter)
     {
-        this.markBindingChanged ();
         if (!this.hasValueArbitrator () && this.binding != null)
             this.binding.removeBinding ();
 

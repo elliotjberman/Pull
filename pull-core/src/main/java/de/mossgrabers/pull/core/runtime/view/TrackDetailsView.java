@@ -51,7 +51,7 @@ final class TrackDetailsView implements ControllerView
 
     static InputTarget target (final ControlId control, final TrackSnapshot track)
     {
-        return track.exists () ? new InputTarget.Context (control, "selected-track", track.channelId (), track.generation ()) : null;
+        return track.exists () ? new InputTarget.Context (control, "selected-track", track.channelId ()) : null;
     }
 
     @Override
@@ -74,7 +74,7 @@ final class TrackDetailsView implements ControllerView
 
     boolean pickingColor (final TrackSnapshot track)
     {
-        if (this.colorTarget != null && (!track.exists () || track.generation () != this.colorTarget.generation () || !track.channelId ().equals (this.colorTarget.channelId ())))
+        if (this.colorTarget != null && (!track.exists () || !track.channelId ().equals (this.colorTarget.channelId ())))
             this.colorTarget = null;
         return this.colorTarget != null;
     }

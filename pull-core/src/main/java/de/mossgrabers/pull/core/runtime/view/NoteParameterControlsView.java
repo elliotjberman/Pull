@@ -55,7 +55,7 @@ public final class NoteParameterControlsView implements ControllerView
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
         final var note = observed (snapshot);
-        return note == null || note.parameterOwner ().isBlank () || (roles (snapshot)[column (control)] != null && this.parameterGroup (control, snapshot).isEmpty ()) ? null : new InputTarget.Context (control, note.page (), note.parameterOwner (), 0);
+        return note == null || note.parameterOwner ().isBlank () || (roles (snapshot)[column (control)] != null && this.parameterGroup (control, snapshot).isEmpty ()) ? null : new InputTarget.Context (control, note.page (), note.parameterOwner ());
     }
 
     @Override public void deactivate () { this.intents.clear (); }

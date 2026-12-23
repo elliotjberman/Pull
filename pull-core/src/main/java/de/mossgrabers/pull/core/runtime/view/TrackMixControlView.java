@@ -48,8 +48,8 @@ public final class TrackMixControlView implements ControllerView
         final var bank = snapshot.bridge ().currentTrackBank ();
         final String first = bank.tracks ().isEmpty () ? "" : bank.tracks ().getFirst ().channelId ();
         return new InputTarget.Composite (List.of (
-            new InputTarget.Context (control, "current-track-bank", bank.bankId (), bank.generation ()),
-            new InputTarget.Context (control, "first-track", first, bank.generation ())));
+            new InputTarget.Context (control, "current-track-bank", bank.bankId ()),
+            new InputTarget.Context (control, "first-track", first)));
     }
 
     @Override

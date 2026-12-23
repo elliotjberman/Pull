@@ -13,13 +13,12 @@ import java.util.Objects;
  * <p>This is a request. The shell honors it only while that group is still the selection, and
  * {@link NoteViewSnapshot#padsTrack()} shows which track the pads address in fact.</p>
  *
- * @param selectionGeneration Selected-track generation the choice was made under
  * @param selectionId Stable identity of the selected group
  * @param childId Stable identity of the wanted child, or empty for no child
  */
-public record DesiredPadsTarget (long selectionGeneration, String selectionId, String childId)
+public record DesiredPadsTarget (String selectionId, String childId)
 {
-    private static final DesiredPadsTarget INACTIVE = new DesiredPadsTarget (0, "", "");
+    private static final DesiredPadsTarget INACTIVE = new DesiredPadsTarget ("", "");
 
 
     /** Validate the request. */
@@ -27,9 +26,7 @@ public record DesiredPadsTarget (long selectionGeneration, String selectionId, S
     {
         selectionId = Objects.requireNonNull (selectionId, "selectionId");
         childId = Objects.requireNonNull (childId, "childId");
-        if (selectionGeneration < 0)
-            throw new IllegalArgumentException ("selectionGeneration must not be negative");
-        if (!childId.isEmpty () && (selectionGeneration == 0 || selectionId.isEmpty ()))
+        if (!childId.isEmpty () && selectionId.isEmpty ())
             throw new IllegalArgumentException ("a child target needs the identity of its selected group");
     }
 

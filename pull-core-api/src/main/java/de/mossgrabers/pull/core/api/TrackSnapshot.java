@@ -12,7 +12,6 @@ import java.util.Objects;
  * Everything Pull can read about one track. It is the same whether the track is the selected one,
  * the one the pads play, or one in a bank, and {@code TrackEffect} can change any of them.
  *
- * @param generation Changes whenever the place this was read from starts showing another track
  * @param channelId Permanent identity of the track, or empty while there is none
  * @param name Track name
  * @param position Position in its bank or group, or {@code -1} while there is no track
@@ -32,10 +31,10 @@ import java.util.Objects;
  * @param clipPlaying True if a launcher clip is playing
  * @param color Track color
  */
-public record TrackSnapshot (long generation, String channelId, String name, int position, TrackType type, boolean exists, boolean selected, boolean groupExpanded, boolean canHoldNotes, boolean canHoldAudio, boolean activated, boolean recordArmed, TrackMonitorMode monitorMode, boolean monitoring, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, RgbColor color)
+public record TrackSnapshot (String channelId, String name, int position, TrackType type, boolean exists, boolean selected, boolean groupExpanded, boolean canHoldNotes, boolean canHoldAudio, boolean activated, boolean recordArmed, TrackMonitorMode monitorMode, boolean monitoring, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, RgbColor color)
 {
     private static final int           MAX_NAME = 128;
-    private static final TrackSnapshot EMPTY    = empty (0);
+    private static final TrackSnapshot EMPTY    = new TrackSnapshot ("", "", -1, TrackType.UNKNOWN, false, false, false, false, false, false, false, TrackMonitorMode.OFF, false, false, false, false, false, new RgbColor (0, 0, 0));
 
 
     /** Validate the description and bound the name. */
@@ -48,8 +47,6 @@ public record TrackSnapshot (long generation, String channelId, String name, int
         name = Objects.requireNonNullElse (name, "");
         if (name.length () > MAX_NAME)
             name = name.substring (0, MAX_NAME);
-        if (generation < 0)
-            throw new IllegalArgumentException ("generation must not be negative");
         if (exists ? channelId.isBlank () || position < 0 : !channelId.isEmpty () || position != -1)
             throw new IllegalArgumentException ("exactly an existing track has a channel ID and a position");
     }
@@ -57,13 +54,6 @@ public record TrackSnapshot (long generation, String channelId, String name, int
 
     /** Get the description of no track. */
     public static TrackSnapshot empty () { return EMPTY; }
-
-
-    /** Get the description of no track, read from a place that has shown one before. */
-    public static TrackSnapshot empty (final long generation)
-    {
-        return new TrackSnapshot (generation, "", "", -1, TrackType.UNKNOWN, false, false, false, false, false, false, false, TrackMonitorMode.OFF, false, false, false, false, false, new RgbColor (0, 0, 0));
-    }
 
 
     /** Whether the track is a group. */

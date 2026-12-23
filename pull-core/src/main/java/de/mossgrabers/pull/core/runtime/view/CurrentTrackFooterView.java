@@ -124,8 +124,8 @@ public final class CurrentTrackFooterView implements ControllerView
             final CurrentTrackBankSnapshot held = snapshot.bridge ().currentTrackBank ();
             this.then (latest -> {
                 final CurrentTrackBankSnapshot bank = latest.bridge ().currentTrackBank ();
-                return bank.parentAvailable () && bank.parentGeneration () == held.parentGeneration () && bank.cursorChannelId ().equals (held.cursorChannelId ()) ?
-                    List.of (new NavigateTrackParentEffect (held.parentGeneration (), held.cursorChannelId ())) : List.of ();
+                return bank.parentAvailable () && bank.cursorChannelId ().equals (held.cursorChannelId ()) ?
+                    List.of (new NavigateTrackParentEffect (held.cursorChannelId ())) : List.of ();
             });
             return List.of (new ConsumeControllerButtonEffect (BUTTONS.get (this.index)));
         }

@@ -812,7 +812,7 @@ class CompiledWorkspaceTest
     }
 
 
-    private static final ParameterTargetRef PROJECT_TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-1", 0);
+    private static final ParameterTargetRef PROJECT_TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-1");
 
 
     private static ControllerSnapshot parameterSnapshot ()

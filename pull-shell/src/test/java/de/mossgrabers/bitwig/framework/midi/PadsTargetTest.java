@@ -8,7 +8,6 @@ import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedProxy;
 import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.bitwig.extension.controller.api.BooleanValue;
@@ -48,33 +47,6 @@ class PadsTargetTest
         assertEquals ("drums", fixture.pads.getChannelID ());
         assertTrue (fixture.pads.canHoldNotes ());
         assertEquals ("drums", fixture.pads.snapshot ().channelId ());
-        assertEquals (fixture.pads.getGeneration (), fixture.pads.snapshot ().generation ());
-    }
-
-
-    @Test
-    void theSelectedTrackKeepsItsOwnGenerationAndEveryEngagementTakesANewOne ()
-    {
-        final Fixture fixture = new Fixture ();
-        final long selected = fixture.pads.getGeneration ();
-        assertEquals (fixture.selection.getGeneration (), selected, "an ordinary track has one identity everywhere");
-
-        final List<Long> engaged = new ArrayList<> ();
-        fixture.childEngaged.set (true);
-        engaged.add (Long.valueOf (fixture.pads.getGeneration ()));
-        assertEquals (engaged.get (0), Long.valueOf (fixture.pads.getGeneration ()), "an unchanged target keeps its generation");
-        fixture.childId.set ("samples");
-        engaged.add (Long.valueOf (fixture.pads.getGeneration ()));
-
-        fixture.childEngaged.set (false);
-        assertEquals (selected, fixture.pads.getGeneration ());
-
-        fixture.childEngaged.set (true);
-        engaged.add (Long.valueOf (fixture.pads.getGeneration ()));
-
-        assertEquals (3, engaged.stream ().distinct ().count (), "an identity captured during one engagement never matches a later one: " + engaged);
-        assertTrue (engaged.stream ().allMatch (generation -> generation.longValue () > PadsTarget.CHILD_GENERATIONS), "nor any selection generation");
-        assertNotEquals (0L, selected);
     }
 
 

@@ -91,7 +91,7 @@ public final class SessionView implements ControllerView
             if (location != null) return new InputTarget.SessionLocation (location);
             final var bank = snapshot.bridge ().sessionBank ();
             return new InputTarget.Composite (List.of (new InputTarget.SessionBank (control, bank.generation (), bank.shape ()),
-                new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity (), 0)));
+                new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity ())));
         }
         return ControllerView.super.inputTarget (control, kind, snapshot);
     }

@@ -91,7 +91,7 @@ public final class CoreCapabilities
     /** Pre-mutation events and bounded parameter-target snapshots; v5 reports shell-owned touch leases. */
     public static final String SNAPSHOT_PARAMETER_TARGETS = "snapshot.parameter-targets";
 
-    /** Replayable exact parameter leases and generation-fenced absolute effects. */
+    /** Replayable exact parameter leases and identity-fenced absolute effects. */
     public static final String EFFECT_PARAMETER_TARGET = "effect.parameter-target";
 
     /** Authoritative Bitwig Boolean feedback for bounded semantic controller mappings. */

@@ -11,22 +11,7 @@ import de.mossgrabers.pull.core.api.TrackMonitorMode;
 /** Test adapter with inert selected-track mutations. */
 abstract class SelectedTrackNoteTargetAdapter implements ISelectedTrackNoteTarget
 {
-    protected long   generation = 1;
-    protected String channelID  = "track-a";
-
-
-    final void switchTo (final long newGeneration, final String newChannelID)
-    {
-        this.generation = newGeneration;
-        this.channelID = newChannelID;
-    }
-
-
-    @Override
-    public long getGeneration ()
-    {
-        return this.generation;
-    }
+    protected String channelID = "track-a";
 
 
     @Override

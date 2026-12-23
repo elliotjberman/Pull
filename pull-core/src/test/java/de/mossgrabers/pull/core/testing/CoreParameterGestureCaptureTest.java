@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CoreParameterGestureCaptureTest
 {
     private static final ControlId KNOB = PushControlIds.continuous ("KNOB1");
-    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-a-macro", 1);
+    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-a-macro");
 
     @Test
     void leavingMacroPageCancelsImmediatelyAndOldReleaseNeverActsOnReplacement ()
@@ -51,7 +51,7 @@ class CoreParameterGestureCaptureTest
         f.touch (true);
         f.leases = Set.of (TARGET);
         f.tick ();
-        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement-macro", 2);
+        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement-macro");
         f.tick ();
         assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty ());
         f.turn ();
@@ -76,7 +76,7 @@ class CoreParameterGestureCaptureTest
     {
         final Fixture f = new Fixture ();
         f.page ("WORKSPACE");
-        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement-macro", 2);
+        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement-macro");
         f.touch (true);
         assertEquals (Map.of (KNOB, f.target), f.result.desiredParameterTouches ().targets ());
         f.turn ();
@@ -90,7 +90,7 @@ class CoreParameterGestureCaptureTest
         f.page ("WORKSPACE");
         f.touch (true);
         f.leases = Set.of (TARGET);
-        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement-macro", 2);
+        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "replacement-macro");
         f.touch (true);
         assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty (), "duplicate BEGIN cannot revive a cancelled touch");
         f.touch (false);
@@ -133,7 +133,7 @@ class CoreParameterGestureCaptureTest
         f.page ("WORKSPACE");
         f.touch (true);
         f.automation = new AutomationSnapshot ("project-b", true, true);
-        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-b-macro", 2);
+        f.target = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-b-macro");
         f.tick ();
         assertTrue (f.result.effects ().isEmpty ());
         assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty ());

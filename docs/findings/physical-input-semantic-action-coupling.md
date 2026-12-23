@@ -113,7 +113,7 @@ which Push button, footswitch, display gesture, or agent-authored composite prod
   `OBSERVE`.
 - A context-sensitive command is classified from the active command/mode path, not only its button.
 - Non-overlapping actions execute immediately; overlapping actions wait for authoritative restore.
-- An unexpected target-generation change never mutates the replacement target.
+- An unexpected target change never mutates the replacement target.
 
 ## Removal Criteria
 

@@ -61,7 +61,7 @@ public final class ConfigurationPageView implements ControllerView
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
         if (this.kind == Kind.SETUP && KNOBS.contains (control))
-            return new InputTarget.Context (control, "setup-hardware", "", snapshot.bridge ().controllerSettings ().hardware ().available () ? 1 : 0);
+            return new InputTarget.Context (control, "setup-hardware", snapshot.bridge ().controllerSettings ().hardware ().available () ? "available" : "");
         return ControllerView.super.inputTarget (control, kind, snapshot);
     }
 

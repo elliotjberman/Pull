@@ -27,7 +27,7 @@ class TrackDetailsCoreTest
     @Test
     void detailsUseSelectedTrackWhileAnotherTrackIsPinnedAndWaitForMuteReadback ()
     {
-        final FakeCoreHost host = openDetails (selected (12, "Bass", false));
+        final FakeCoreHost host = openDetails (selected ("Bass", false));
         assertTrue (shows (host, "Instrument Track: Bass"));
         assertFalse (shows (host, "Instrument Track: Track 2"));
         final RgbColor before = host.effects ().desiredOutput ().lights ().get (MUTE);
@@ -35,7 +35,7 @@ class TrackDetailsCoreTest
         assertEquals (new TrackEffect ("Bass", new TrackEffect.Switch (TrackEffect.Property.MUTED, true)), host.effects ().executionOrder ().getLast ());
         assertEquals (before, host.effects ().desiredOutput ().lights ().get (MUTE));
 
-        host.bridge (bridge (selected (12, "Bass", true), DesiredNoteInputTranslation.unowned ()));
+        host.bridge (bridge (selected ("Bass", true), DesiredNoteInputTranslation.unowned ()));
         assertNotEquals (before, host.effects ().desiredOutput ().lights ().get (MUTE));
 
         host.controllerButton (MUTE, true);
@@ -51,12 +51,12 @@ class TrackDetailsCoreTest
     @Test
     void trackColorWaitsForNativeSilenceAndCancelsOnSelectionChange ()
     {
-        final TrackSnapshot bass = selected (12, "Bass", false);
+        final TrackSnapshot bass = selected ("Bass", false);
         final FakeCoreHost host = openDetails (bass);
         final DesiredControllerWorkspace original = host.effects ().desiredControllerWorkspace ();
         final DesiredNotePerformance bassPerformance = host.effects ().desiredNotePerformance ();
         assertEquals (ControllerPages.VS_LIVE_BANK, original.sessionBankShape ());
-        assertEquals (DesiredNoteInputRoute.selectedTrack (12, "Bass"), bassPerformance.inputRoute ());
+        assertEquals (DesiredNoteInputRoute.selectedTrack ("Bass"), bassPerformance.inputRoute ());
         click (host, PICKER);
         assertEquals (original, host.effects ().desiredControllerWorkspace ());
         assertEquals (SILENT, host.effects ().desiredNotePerformance ().translation ());
@@ -70,13 +70,13 @@ class TrackDetailsCoreTest
         assertEquals (original, host.effects ().desiredControllerWorkspace ());
         assertEquals (COLOR, host.effects ().desiredOutput ().lights ().get (PAD));
         host.controllerPad (PAD, true);
-        final TrackSnapshot synth = selected (13, "Synth 1", false);
+        final TrackSnapshot synth = selected ("Synth 1", false);
         host.bridge (bridge (synth, SILENT));
         host.controllerPad (PAD, false);
         assertTrue (host.effects ().executionOrder ().isEmpty ());
         assertEquals (original, host.effects ().desiredControllerWorkspace ());
         final DesiredNotePerformance synthPerformance = host.effects ().desiredNotePerformance ();
-        assertEquals (DesiredNoteInputRoute.selectedTrack (13, "Synth 1"), synthPerformance.inputRoute ());
+        assertEquals (DesiredNoteInputRoute.selectedTrack ("Synth 1"), synthPerformance.inputRoute ());
         assertTrue (shows (host, "Instrument Track: Synth 1"));
 
         click (host, PICKER);
@@ -91,14 +91,14 @@ class TrackDetailsCoreTest
     void detailsWaitForTheSelectedTrackCursorWhenMasterIsSelected ()
     {
         final MasterSnapshot master = new MasterSnapshot (true, "Project", "Project", true, false, false, false, false, "Main", COLOR, true, true, false, 0, 0);
-        final FakeCoreHost host = openDetails (bridge (selected (12, "Bass", false), DesiredNoteInputTranslation.unowned (), master));
+        final FakeCoreHost host = openDetails (bridge (selected ("Bass", false), DesiredNoteInputTranslation.unowned (), master));
         assertTrue (shows (host, "Please select a track..."));
         assertEquals (OFF, host.effects ().desiredOutput ().lights ().get (MUTE));
         click (host, MUTE);
         click (host, PICKER);
         assertTrue (host.effects ().executionOrder ().isEmpty ());
 
-        final var selectedMaster = track ("master-id").name ("Main").generation (13).type (TrackType.MASTER).holds (false, true).selected (true).color (COLOR).build ();
+        final var selectedMaster = track ("master-id").name ("Main").type (TrackType.MASTER).holds (false, true).selected (true).color (COLOR).build ();
         host.bridge (bridge (selectedMaster, DesiredNoteInputTranslation.unowned (), master));
         assertTrue (shows (host, "Master Track: Main"));
         click (host, MUTE);
@@ -131,7 +131,7 @@ class TrackDetailsCoreTest
             SessionSettingsSnapshot.empty (), ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), 0, "Linear", List.of (COLOR), ScaleSettingsSnapshot.empty ());
         final var layout = new ControllerLayoutSnapshot (1, "WORKSPACE", "TRACK_DETAILS", false, false, 36, GridPressureConfiguration.OFF, translation);
         final var pinned = DevicePageGallery.sample (DevicePageState.Kind.TRACK_DETAILS);
-        final var note = selected.exists () ? new NoteViewSnapshot (selected.generation (), selected.channelId (), selected.position (), ControllerNoteView.DRUM_PAD, true) : NoteViewSnapshot.empty ();
+        final var note = selected.exists () ? new NoteViewSnapshot (selected.channelId (), selected.position (), ControllerNoteView.DRUM_PAD, true) : NoteViewSnapshot.empty ();
         return new ControllerBridgeSnapshot (TransportSnapshot.empty (), selected, SessionBankSnapshot.empty (), layout, note,
             NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (),
             master, ProjectSnapshot.empty (), AutomationSnapshot.empty (), EncoderConfigurationSnapshot.empty (), CurrentTrackBankSnapshot.empty (),
@@ -139,9 +139,9 @@ class TrackDetailsCoreTest
             ControllerHardwareSnapshot.empty (), new ControllerPageDisplaySnapshot ("TRACK_DETAILS", pinned));
     }
 
-    private static TrackSnapshot selected (final long generation, final String name, final boolean muted)
+    private static TrackSnapshot selected (final String name, final boolean muted)
     {
-        return track (name).generation (generation).selected (true).muted (muted).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
+        return track (name).selected (true).muted (muted).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
     }
 
     private static void click (final FakeCoreHost host, final ControlId button)

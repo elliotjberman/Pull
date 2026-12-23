@@ -146,7 +146,6 @@ class TrackChangesTest
         f.banks.refresh ();
         assertTrue (f.banks.snapshot ().tracks ().get (5).recordArmed ());
         assertFalse (f.banks.snapshot ().tracks ().get (4).recordArmed ());
-        assertEquals (before.generation (), f.banks.snapshot ().generation ());
     }
 
 

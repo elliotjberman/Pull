@@ -70,7 +70,7 @@ exposes no public override-identity check; matching names and values do not excl
 Private retained proxies therefore do not provide universal parameter identity or cleanup guarantees.
 
 Selected Volume/Pan now address the private selected UUID after Session paging moves that track off
-screen. New editing still requires the same authoritative selected target/generation. Visible-bank
+screen. New editing still requires the same authoritative selected target. Visible-bank
 Volume/Pan cancel ordinary editing when their visible binding changes, while an outgoing touch or
 indication can still be released through the exact retained track. Control Return's existing
 selection cancellation and restoration precision remain unchanged.

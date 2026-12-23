@@ -78,7 +78,6 @@ class TrackMixControlViewTest
         f.selected = false;
         final var action = f.resolve ();
         assertEquals (Set.of (ControllerStateScope.ACTIVE_PARAMETERS), action.intent ().invalidates ());
-        f.bankGeneration = 9;
         f.channel = "later-track";
         f.shift = true;
         final var effects = f.dispatch (action).effects ();
@@ -147,7 +146,6 @@ class TrackMixControlViewTest
         private String activeMode = "TRACK";
         private boolean temporary;
         private long generation = 1;
-        private long bankGeneration = 7;
         private String channel = "track-a";
         private boolean selected = true;
         private boolean bankAvailable = true;
@@ -169,7 +167,7 @@ class TrackMixControlViewTest
             final var empty = ControllerBridgeSnapshot.empty ();
             final var tracks = new ArrayList<TrackSnapshot> (Collections.nCopies (8, TrackSnapshot.empty ()));
             tracks.set (0, track (this.channel).name ("First").type (TrackType.AUDIO).selected (this.selected).color (new RgbColor (10, 20, 30)).build ());
-            final var bank = this.bankAvailable ? bank (this.bankGeneration, "main", 0, tracks, "", false, 0, false) : CurrentTrackBankSnapshot.empty ();
+            final var bank = this.bankAvailable ? bank ("main", 0, tracks, "", false, false) : CurrentTrackBankSnapshot.empty ();
             final var layout = new ControllerLayoutSnapshot (this.generation, "PLAY", this.mode, false, false, 0, GridPressureConfiguration.OFF, DesiredNoteInputTranslation.unowned (), this.activeMode, "OLDER", this.temporary);
             final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), empty.sessionBank (), layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank, empty.transportSettings (), new ControllerSettingsSnapshot (true, this.vu, "PAN", 0, CursorSendBankSnapshot.empty ()));
             return new ControllerSnapshot (this.sequence, this.time, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.shift ? Set.of (PushControlIds.button ("SHIFT")) : Set.of (), Set.of ());

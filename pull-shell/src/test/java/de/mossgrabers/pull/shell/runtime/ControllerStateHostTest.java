@@ -55,9 +55,8 @@ class ControllerStateHostTest
     void selectedNoteRouteNeutralizationPreservesRoutedBrowserHolds () throws IOException
     {
         final RoutedCleanupFixture fixture = new RoutedCleanupFixture (this.debugDirectory);
-        fixture.host.apply (state (ControllerNoteView.PLAY, 1, "track-a"));
+        fixture.host.apply (state (ControllerNoteView.PLAY, "track-a"));
         fixture.edge (RoutedCleanupFixture.MASTER, "BEGIN");
-        fixture.target.generation = 2;
         fixture.target.channelID = "track-b";
         // The real routed BEGIN refreshes the selected target synchronously, as live ROW1 does.
         fixture.edge (RoutedCleanupFixture.ROW, "BEGIN");
@@ -75,7 +74,7 @@ class ControllerStateHostTest
         assertTrue (fixture.inputs.isIdle ());
         assertFalse (fixture.admissionActive);
 
-        fixture.host.apply (state (ControllerNoteView.DRUM_PAD, 2, "track-b"));
+        fixture.host.apply (state (ControllerNoteView.DRUM_PAD, "track-b"));
         assertTrue (fixture.target.routeActive);
         fixture.edge (RoutedCleanupFixture.ROW, "BEGIN");
         fixture.debug.cancelActive ("core invalidated");
@@ -98,21 +97,19 @@ class ControllerStateHostTest
         final MutableTarget target = new MutableTarget (events);
         final AtomicReference<ControllerStateHost> reference = new AtomicReference<> ();
         final ControllerStateHost host = new ControllerStateHost (target, new RecordingSurface (events), () -> {
-            target.generation = 2;
             target.channelID = "track-b";
-            reference.get ().apply (state (ControllerNoteView.DRUM_PAD, 2, "track-b"));
+            reference.get ().apply (state (ControllerNoteView.DRUM_PAD, "track-b"));
             assertTrue (target.routeActive, "the old physical route has not yet received detach");
             assertFalse (reference.get ().state ().submittedRoute ().active (), "logical ownership must already be consumed");
         });
         reference.set (host);
-        host.apply (state (ControllerNoteView.PLAY, 1, "track-a"));
+        host.apply (state (ControllerNoteView.PLAY, "track-a"));
         events.clear ();
 
         if (normalExit)
             host.apply (DesiredControllerState.empty ());
         else
         {
-            target.generation = 2;
             target.channelID = "track-b";
             host.refresh ();
         }
@@ -167,7 +164,6 @@ class ControllerStateHostTest
         fixture.host.apply (new DesiredControllerState (original.workspace (), new DesiredNotePerformance (original.notePerformance ().layout (), original.notePerformance ().inputRoute (), new DesiredNoteInputTranslation (true, keys, DesiredNoteInputTranslation.silent ().velocityTranslation ()))));
 
         fixture.target.channelID = "replacement";
-        fixture.target.generation++;
         fixture.host.refresh ();
         assertEquals (DesiredNoteInputTranslation.silent (), fixture.surface.translation);
         assertFalse (fixture.target.routeActive);
@@ -223,7 +219,6 @@ class ControllerStateHostTest
         fixture.host.apply (fixture.performance (ControllerNoteView.PLAY));
         fixture.events.clear ();
         fixture.idle.set (false);
-        fixture.target.generation = 2;
         fixture.target.channelID = "track-b";
 
         fixture.host.refresh ();
@@ -250,7 +245,7 @@ class ControllerStateHostTest
         fixture.host.apply (fixture.performance (ControllerNoteView.PLAY));
         fixture.events.clear ();
 
-        fixture.host.apply (state (ControllerNoteView.PLAY, 2, "track-b"));
+        fixture.host.apply (state (ControllerNoteView.PLAY, "track-b"));
 
         assertEquals (List.of ("layout:NEUTRAL", "midi:neutral", "route:off", "workspace:invalidate"), fixture.events);
         assertFalse (fixture.target.routeActive);
@@ -263,10 +258,9 @@ class ControllerStateHostTest
         final Fixture fixture = new Fixture ();
         fixture.host.apply (fixture.performance (ControllerNoteView.PLAY));
         fixture.events.clear ();
-        fixture.target.generation = 2;
         fixture.target.channelID = "track-b";
 
-        fixture.host.apply (state (ControllerNoteView.DRUM_PAD, 2, "track-b"));
+        fixture.host.apply (state (ControllerNoteView.DRUM_PAD, "track-b"));
 
         assertEquals (List.of ("layout:NEUTRAL", "midi:neutral", "route:off", "workspace:invalidate", "route:on", "workspace:", "layout:DRUM_PAD"), fixture.events);
         assertTrue (fixture.target.routeActive);
@@ -300,7 +294,7 @@ class ControllerStateHostTest
             ignored -> { });
         final ControllerStateHost host = new ControllerStateHost (target, new RecordingSurface (events), () -> events.add ("midi:neutral"));
         host.setInputLifecycleIdle (() -> inputs.gesturesIdle (input -> input.kind () == InputKind.PAD));
-        host.apply (state (ControllerNoteView.PLAY, 1, "track-a"));
+        host.apply (state (ControllerNoteView.PLAY, "track-a"));
 
         inputs.route (pad, InputKind.PAD, InputPhase.BEGIN, 100, () -> { });
         host.apply (DesiredControllerState.empty ());
@@ -321,7 +315,7 @@ class ControllerStateHostTest
         final ControllerStateHost host = new ControllerStateHost (target, new RecordingSurface (events), () -> {
             throw new IllegalStateException ("broken neutralizer");
         });
-        host.apply (state (ControllerNoteView.PLAY, 1, "track-a"));
+        host.apply (state (ControllerNoteView.PLAY, "track-a"));
 
         assertThrows (IllegalStateException.class, host::invalidate);
         assertFalse (target.routeActive);
@@ -333,7 +327,7 @@ class ControllerStateHostTest
     {
         final Fixture fixture = new Fixture ();
         final DesiredControllerWorkspace composite = new DesiredControllerWorkspace ("VS", Set.of (ControllerViewFacet.DRUM_CONTROLLER_LOWER), SessionBankShape.empty ());
-        final DesiredControllerState state = new DesiredControllerState (composite, new DesiredNotePerformance (DesiredControllerLayout.empty (), DesiredNoteInputRoute.selectedTrack (1, "track-a")));
+        final DesiredControllerState state = new DesiredControllerState (composite, new DesiredNotePerformance (DesiredControllerLayout.empty (), DesiredNoteInputRoute.selectedTrack ("track-a")));
 
         fixture.host.apply (fixture.performance (ControllerNoteView.PLAY));
         fixture.events.clear ();
@@ -349,7 +343,7 @@ class ControllerStateHostTest
     {
         final Fixture fixture = new Fixture ();
         final DesiredControllerWorkspace composite = new DesiredControllerWorkspace ("VS", Set.of (ControllerViewFacet.DRUM_CONTROLLER_LOWER), SessionBankShape.empty ());
-        fixture.host.apply (new DesiredControllerState (composite, new DesiredNotePerformance (DesiredControllerLayout.empty (), DesiredNoteInputRoute.selectedTrack (1, "track-a"))));
+        fixture.host.apply (new DesiredControllerState (composite, new DesiredNotePerformance (DesiredControllerLayout.empty (), DesiredNoteInputRoute.selectedTrack ("track-a"))));
         fixture.events.clear ();
 
         fixture.host.refresh ();
@@ -378,7 +372,6 @@ class ControllerStateHostTest
         fixture.host.apply (fixture.performance (ControllerNoteView.PLAY));
         fixture.events.clear ();
         fixture.surface.failNeutral = true;
-        fixture.target.generation = 2;
         fixture.target.channelID = "track-b";
 
         assertThrows (IllegalStateException.class, fixture.host::refresh);
@@ -481,14 +474,14 @@ class ControllerStateHostTest
 
         private DesiredControllerState performance (final ControllerNoteView view)
         {
-            return state (view, this.target.generation, this.target.channelID);
+            return state (view, this.target.channelID);
         }
     }
 
 
-    private static DesiredControllerState state (final ControllerNoteView view, final long generation, final String channelId)
+    private static DesiredControllerState state (final ControllerNoteView view, final String channelId)
     {
-        return new DesiredControllerState (DesiredControllerWorkspace.empty (), new DesiredNotePerformance (DesiredControllerLayout.note (view), DesiredNoteInputRoute.selectedTrack (generation, channelId)));
+        return new DesiredControllerState (DesiredControllerWorkspace.empty (), new DesiredNotePerformance (DesiredControllerLayout.note (view), DesiredNoteInputRoute.selectedTrack (channelId)));
     }
 
 
@@ -574,7 +567,7 @@ class ControllerStateHostTest
         @Override
         public TrackSnapshot snapshot ()
         {
-            return new TrackSnapshot (this.generation, this.channelID, "Track", 0, de.mossgrabers.pull.core.api.TrackType.INSTRUMENT, true, true, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, false, new de.mossgrabers.pull.core.api.output.RgbColor (0, 0, 0));
+            return new TrackSnapshot (this.channelID, "Track", 0, de.mossgrabers.pull.core.api.TrackType.INSTRUMENT, true, true, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, false, new de.mossgrabers.pull.core.api.output.RgbColor (0, 0, 0));
         }
     }
 }

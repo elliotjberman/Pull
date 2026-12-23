@@ -134,7 +134,6 @@ class SelectedTrackTargetStateTest
         final SelectedTrackTargetState state = new SelectedTrackTargetState (new de.mossgrabers.bitwig.framework.daw.HostImpl (host), target, new NoteInputImpl (relaxedProxy (NoteInput.class)));
 
         final TrackSnapshot snapshot = state.snapshot ();
-        assertEquals (1, snapshot.generation ());
         assertEquals ("track-a", snapshot.channelId ());
         assertTrue (snapshot.exists ());
         assertEquals ("Drums", snapshot.name ());
@@ -185,9 +184,9 @@ class SelectedTrackTargetStateTest
         assertEquals (100, state.getPlayingVelocity (48));
 
         targetID.set ("track-b");
-        assertEquals (2, state.getGeneration ());
+        assertEquals ("track-b", state.snapshot ().channelId ());
         targetExists.set (false);
-        assertEquals (3, state.getGeneration ());
+        assertFalse (state.snapshot ().exists ());
         assertThrows (IllegalArgumentException.class, () -> state.getPlayingVelocity (128));
     }
 

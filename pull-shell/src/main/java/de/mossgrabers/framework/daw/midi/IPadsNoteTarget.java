@@ -33,15 +33,6 @@ public interface IPadsNoteTarget
 
 
     /**
-     * Get the identity generation of the target. It changes whenever the target resolves to a
-     * different track or its existence changes.
-     *
-     * @return The target generation
-     */
-    long getGeneration ();
-
-
-    /**
      * Get the stable Bitwig channel ID of the track.
      *
      * @return The channel UUID, or an empty string while no track is resolved

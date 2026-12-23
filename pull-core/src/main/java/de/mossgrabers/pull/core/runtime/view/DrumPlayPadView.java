@@ -93,7 +93,7 @@ public final class DrumPlayPadView implements ControllerView
         final DrumContextSnapshot drum = snapshot.bridge ().drum ();
         final int note = drum.baseMidiNote () + index;
         if (note > 127) return null;
-        return new InputTarget.DrumPad (control, drum.targetGeneration (), drum.targetChannelId (), drum.generation (), drum.deviceId (), note, snapshot.bridge ().layout ().gridPressure ());
+        return new InputTarget.DrumPad (control, drum.targetChannelId (), drum.generation (), drum.deviceId (), note, snapshot.bridge ().layout ().gridPressure ());
     }
 
 

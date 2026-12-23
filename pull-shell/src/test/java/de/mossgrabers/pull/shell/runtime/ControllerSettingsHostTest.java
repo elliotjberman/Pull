@@ -37,11 +37,9 @@ class ControllerSettingsHostTest
         assertEquals (8, initial.cursorSends ().sends ().size ());
         assertEquals ("Send 6", initial.cursorSends ().sends ().get (5).name ());
         fixture.offset = 8;
-        final var scrolled = fixture.host.snapshot ();
-        assertTrue (scrolled.cursorSends ().generation () > initial.cursorSends ().generation ());
-        assertEquals (8, scrolled.cursorSends ().offset ());
+        assertEquals (8, fixture.host.snapshot ().cursorSends ().offset ());
         fixture.channel = "next-cursor";
-        assertTrue (fixture.host.snapshot ().cursorSends ().generation () > scrolled.cursorSends ().generation ());
+        assertEquals ("next-cursor", fixture.host.snapshot ().cursorSends ().channelId ());
         fixture.exists = false;
         assertTrue (fixture.host.snapshot ().cursorSends ().sends ().isEmpty ());
     }

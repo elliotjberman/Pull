@@ -177,7 +177,8 @@
 - Keep selected-track Note routing behind one stable lifecycle owner. The permanent Push
   `NoteInput` is excluded from `All Inputs`; while an aligned note-capable viewer is active, attach
   it with `Track.addNoteSource()` to the pads track: the private selection-following cursor, or
-  the private group-child proxy while a child of the selected group is engaged, never both. The core returns one
+  the private group-child proxy while a child of the selected group is engaged, never both. The route
+  stays on the cursor it was attached through while the pads track is the same track. The core returns one
   complete target-fenced layout-and-route value. Enter by attaching before activating the layout;
   exit by relinquishing the layout, waiting for physical input to become idle, neutralizing
   parent-owned MIDI state, and then detaching. Selection disagreement, a change of pads track and
@@ -193,7 +194,7 @@
   down. Do not model
   this target-neutral effect as selected-track MIDI or promise target-specific cleanup; Bitwig
   decides which normally routed tracks receive both the value and its neutralization.
-- Generation checks at prepare time are not enough for effects aimed through mutable proxies.
+- Checks at prepare time are not enough for effects aimed through mutable proxies.
   Look the track of a `TrackEffect` up by its live channel ID when applying it, never by a slot or
   the selection captured earlier, and do nothing when it is gone. Drum-pad effects
   aim at the pads track, which is the selected track or the engaged child of a selected group:
