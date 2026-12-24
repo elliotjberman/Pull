@@ -54,14 +54,6 @@ public interface IHwContinuousControl extends IHwInputControl
 
 
     /**
-     * Get the generation of the current command, pitch-bend, or parameter binding.
-     *
-     * @return Monotonically increasing binding generation
-     */
-    long getBindingGeneration ();
-
-
-    /**
      * Install the one permanent physical-value arbitration hook. Once installed, the hardware
      * remains attached to a stable callback; later command, pitch-bend and parameter binds only
      * replace the legacy target behind that callback.

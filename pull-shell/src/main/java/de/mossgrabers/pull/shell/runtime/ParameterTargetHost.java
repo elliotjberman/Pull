@@ -44,15 +44,15 @@ import java.util.function.Supplier;
 
 
 /**
- * Bounded Bitwig-facing parameter slots and exact generation-fenced actuator leases.
+ * Bounded Bitwig-facing parameter slots and exact actuator leases.
  *
  * <p>Physical controls select slots outside this class. Opaque target identities describe the
  * current Bitwig actuator behind a slot and are never derived from a Push control identifier.</p>
  */
 final class ParameterTargetHost
 {
-    private static final ParameterTargetRef TEMPO_TARGET = new ParameterTargetRef (ParameterTargetKind.FIXED, "tempo", 0);
-    private static final ParameterTargetRef MASTER_VOLUME_TARGET = new ParameterTargetRef (ParameterTargetKind.FIXED, "master-volume", 0);
+    private static final ParameterTargetRef TEMPO_TARGET = new ParameterTargetRef (ParameterTargetKind.FIXED, "tempo");
+    private static final ParameterTargetRef MASTER_VOLUME_TARGET = new ParameterTargetRef (ParameterTargetKind.FIXED, "master-volume");
     private static final ContinuousID [] TOP_ENCODERS =
     {
         ContinuousID.KNOB1,
@@ -470,7 +470,7 @@ final class ParameterTargetHost
 
 
     /**
-     * Apply one prepared absolute parameter effect with a live generation recheck.
+     * Apply one prepared absolute parameter effect with a live target recheck.
      *
      * @param action Prepared action
      */
@@ -590,7 +590,7 @@ final class ParameterTargetHost
                 if (target == null || target.noteValue != value)
                 {
                     final var identity = new ParameterIdentity ("note-attribute", value.owner (), slot.index () / de.mossgrabers.pull.core.api.NoteParameterRole.values ().length, value.role ().ordinal (), value.role ().name ());
-                    target = new LiveTarget (new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity (), value.generation ()), null, null, identity, value.read (), value.write (), value.current (), 0.000001);
+                    target = new LiveTarget (new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity ()), null, null, identity, value.read (), value.write (), value.current (), 0.000001);
                     target.noteValue = value;
                     this.noteTargets.put (slot, target);
                 }
@@ -762,7 +762,7 @@ final class ParameterTargetHost
             final String project = this.model.getProject ().getIdentity ();
             final BooleanSupplier addressable = () -> parameter.doesExist () && page.addressable ().getAsBoolean () && Objects.equals (project, this.model.getProject ().getIdentity ());
             final var identity = new ParameterIdentity ("retained-device-remote", page.owner (), page.page (), index, parameter.getName ());
-            target = new LiveTarget (new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity (), page.generation ()), null, parameter, identity,
+            target = new LiveTarget (new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity ()), null, parameter, identity,
                 parameter::getValue, value -> parameter.setValueImmediatly ((int) Math.round (value)), () -> addressable.getAsBoolean () && page.current ().getAsBoolean (), addressable, 0.5);
             target.retainedDevice = page;
         }
@@ -782,9 +782,8 @@ final class ParameterTargetHost
         if (this.selectedTarget == null || !this.selectedTarget.doesExist ())
             return null;
         final String channel = this.selectedTarget.getChannelID ();
-        final long generation = this.selectedTarget.getGeneration ();
         return this.reconcileRetainedMixTarget (existing, channel, role, () -> this.selectedTarget.doesExist () &&
-            generation == this.selectedTarget.getGeneration () && channel.equals (this.selectedTarget.getChannelID ()));
+            channel.equals (this.selectedTarget.getChannelID ()));
     }
 
 
@@ -844,7 +843,7 @@ final class ParameterTargetHost
             final BooleanSupplier addressable = () -> mix.addressable ().getAsBoolean () && (page == null || page.addressable ().getAsBoolean ()) && roleGeneration == mix.generation (role) && parameter.doesExist () &&
                 Objects.equals (project, this.model.getProject ().getIdentity ());
             final var identity = new ParameterIdentity (role == 0 ? "channel-volume" : role == 1 ? "channel-pan" : role == 10 ? "channel-crossfade" : "channel-send", mix.trackId (), 0, role == 10 ? 0 : Math.max (0, role - 2), parameter.getName ());
-            target = new LiveTarget (new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity (), mix.assignmentGeneration ()), null, parameter, identity,
+            target = new LiveTarget (new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity ()), null, parameter, identity,
                 parameter::getValue, value -> parameter.setValueImmediatly ((int) Math.round (value)), () -> eligible.getAsBoolean () && addressable.getAsBoolean (), addressable, 0.5);
             if (page == null) target.retainedTrack = mix;
             else target.retainedDevice = page;
@@ -868,7 +867,7 @@ final class ParameterTargetHost
         if (target == null || target.parameter != parameter || !target.isCurrent ())
         {
             target = parameterTarget (
-                new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity (), 0),
+                new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity ()),
                 null,
                 parameter,
                 new ParameterIdentity (domain, projectIdentity, 0, role, parameter.getName ()),
@@ -901,7 +900,7 @@ final class ParameterTargetHost
         if (target == null || target.parameter != parameter || !target.targetIdentity.equals (targetIdentity))
         {
             target = parameterTarget (
-                new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity (), bank.getPageBank ().getSelectedItemPosition ()),
+                new ParameterTargetRef (ParameterTargetKind.LIVE, this.nextIdentity ()),
                 null,
                 parameter,
                 targetIdentity,

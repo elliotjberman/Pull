@@ -73,7 +73,7 @@ validation and later read-back bound V1 operation; they do not establish those s
   track endpoints plus four inert legacy shared endpoints.
 - `ControllerMappingBinding` contains physical control, semantic endpoint, requested literal value,
   and `ControllerMappingContext`. Complete desired bindings remain bounded to 64 physical controls.
-- `ControllerMappingContext` carries selected-target generation and channel UUID, storage revision,
+- `ControllerMappingContext` carries the pads-track channel UUID, storage revision,
   and document UUID. It fences the selected bank against the authoritative context used to choose it.
 - `ControllerMappingTarget` preserves observed target presence and a finite normalized value in
   `[0,1]`. Absent-target presence does not erase the independently observed value.
@@ -96,7 +96,7 @@ feedback, and amber failure indication. No toggle phase needs to survive a core 
 
 Stable owns eager absolute-control creation, permanent IDs/labels, raw target/storage observation,
 opaque storage execution, physical matcher translation, lifecycle fencing, and RGB transmission.
-It validates selected-track UUID/generation, document UUID, and observed storage revision when
+It validates pads-track UUID, document UUID, and observed storage revision when
 accepting/applying a lease. It does not parse the registry or choose which bank means a track.
 
 Required invariants:
@@ -135,7 +135,7 @@ migrate the shared assignments automatically. New per-track bank IDs remain perm
   persistence and explicit general lifecycle TODOs.
 - Inputs/variants: existing PAD29–32/PAD, positive press endpoint requests, ignored learned release
   and zero-velocity Note On, and unchanged modifier variants; no additional MIDI callback.
-- State: private selected-track UUID/generation, observed document master UUID, opaque storage value
+- State: private selected-track UUID, observed document master UUID, opaque storage value
   and revision, and raw endpoint target presence/value with observer readiness.
 - Effects: one bounded opaque document-storage write. Native absolute mappings remain the target
   actuators; core does not introduce parameter-target writes for these pads.

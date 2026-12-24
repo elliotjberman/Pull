@@ -100,10 +100,9 @@ The shell supplies the mechanism and no choice:
   and the group is still the selection. A submitted move is not an engagement.
 - `PadsTarget` is the note target the Drum paths use: the engaged child, otherwise the selected
   track. It is an `IPadsNoteTarget`, which has identity, playing notes and the note route but no
-  track controls, so nothing can mute, arm or stop a child through it. On the selected track its
-  generation is the selection's. Each engagement of a child,
-  and each change of the track under the proxy, takes a new generation from a range no selection
-  generation reaches. Attaching the note input to one side always detaches the other.
+  track controls, so nothing can mute, arm or stop a child through it. Its identity is the
+  channel UUID of the track it shows. Attaching the note input to one side always detaches the
+  other.
 
 Core chooses. `GroupPadsTargetView` requests the first child that takes notes and has a Drum
 Machine, from children fenced to the current selection; it requests nothing for an ordinary
@@ -131,7 +130,7 @@ Bitwig publishes it; the controller adds no acknowledgement of its own.
 
 ## Capability audit
 
-This is a bounded capability replacement, Core API 66 / Bitwig API 25. It removes
+This is a bounded capability replacement, Core API 67 / Bitwig API 25. It removes
 `DrumContextSnapshot.modelAligned` and the per-tree retained cursors, and installs the banks
 above, the child bank and the group-child proxy. `NoteViewSnapshot` gains the pads track and the
 selected group's children; `DesiredBridgeSubscriptions` gains the requested pads target.

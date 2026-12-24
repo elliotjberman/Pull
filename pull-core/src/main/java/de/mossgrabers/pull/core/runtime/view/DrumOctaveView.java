@@ -186,7 +186,7 @@ public final class DrumOctaveView implements ControllerView
         final NoteViewSnapshot note = snapshot.bridge ().noteView ();
         final DrumContextSnapshot drum = snapshot.bridge ().drum ();
         return DrumTarget.machinesObserved (snapshot) && drum.generation () > 0 && note.drumControllerApplicable () &&
-            selected.generation () == note.targetGeneration () && selected.channelId ().equals (note.targetChannelId ()) && selected.position () == note.trackPosition ();
+            selected.channelId ().equals (note.targetChannelId ()) && selected.position () == note.trackPosition ();
     }
 
 
@@ -212,7 +212,7 @@ public final class DrumOctaveView implements ControllerView
             this.notification = null;
             return List.of (rangeNotification (base));
         }
-        this.notification = new PendingNotification (drum.targetGeneration (), drum.targetChannelId (), drum.deviceId (), base, snapshot.revision ());
+        this.notification = new PendingNotification (drum.targetChannelId (), drum.deviceId (), base, snapshot.revision ());
         final List<CoreEffect> effects = new ArrayList<> ();
         effects.add (new SetDrumBankPositionEffect (drum.generation (), drum.targetChannelId (), base, false));
         effects.addAll (alignWindows (snapshot, base));
@@ -250,29 +250,29 @@ public final class DrumOctaveView implements ControllerView
     }
 
 
-    private record PendingNotification (long targetGeneration, String targetChannelId, String deviceId, int base, long requestRevision)
+    private record PendingNotification (String targetChannelId, String deviceId, int base, long requestRevision)
     {
         private boolean sameTarget (final ControllerSnapshot snapshot)
         {
             final DrumContextSnapshot drum = snapshot.bridge ().drum ();
-            return this.targetGeneration == drum.targetGeneration () && this.targetChannelId.equals (drum.targetChannelId ()) && this.deviceId.equals (drum.deviceId ());
+            return this.targetChannelId.equals (drum.targetChannelId ()) && this.deviceId.equals (drum.deviceId ());
         }
     }
 
 
-    private record PendingPosition (long contextGeneration, long targetGeneration, String targetChannelId, String deviceId, int originalBase, int requestedBase)
+    private record PendingPosition (long contextGeneration, String targetChannelId, String deviceId, int originalBase, int requestedBase)
     {
         private static PendingPosition capture (final ControllerSnapshot snapshot, final int requested)
         {
             final DrumContextSnapshot drum = snapshot.bridge ().drum ();
-            return new PendingPosition (drum.generation (), drum.targetGeneration (), drum.targetChannelId (), drum.deviceId (), snapshot.bridge ().layout ().drumBaseMidiNote (), requested);
+            return new PendingPosition (drum.generation (), drum.targetChannelId (), drum.deviceId (), snapshot.bridge ().layout ().drumBaseMidiNote (), requested);
         }
 
 
         private boolean matches (final ControllerSnapshot snapshot)
         {
             final DrumContextSnapshot drum = snapshot.bridge ().drum ();
-            return this.contextGeneration == drum.generation () && this.targetGeneration == drum.targetGeneration () && this.targetChannelId.equals (drum.targetChannelId ()) && this.deviceId.equals (drum.deviceId ()) && this.originalBase == snapshot.bridge ().layout ().drumBaseMidiNote ();
+            return this.contextGeneration == drum.generation () && this.targetChannelId.equals (drum.targetChannelId ()) && this.deviceId.equals (drum.deviceId ()) && this.originalBase == snapshot.bridge ().layout ().drumBaseMidiNote ();
         }
     }
 }

@@ -800,7 +800,7 @@ class SessionClipWindowHostTest
         private CurrentTrackTarget currentTarget ()
         {
             final var snapshot = this.currentTracks.snapshot ();
-            return new CurrentTrackTarget (snapshot.generation (), snapshot.bankId (), 0, snapshot.tracks ().getFirst ().track ().channelId ());
+            return new CurrentTrackTarget (snapshot.bankId (), 0, snapshot.tracks ().getFirst ().track ().channelId ());
         }
 
 

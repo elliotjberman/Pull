@@ -52,15 +52,15 @@ class ButtonPressesTest
         final Fixture f = new Fixture ();
         final var waiting = f.begin ();
         f.edge (InputPhase.END);
-        f.view.target = 2;
+        f.view.target = "second";
         f.tick ();
-        f.view.target = 1;
+        f.view.target = "first";
         f.tick ();
         f.dispatch (waiting);
         assertEquals (List.of ("1 cancelled"), f.view.done);
 
         f.dispatch (f.begin ());
-        f.view.target = 2;
+        f.view.target = "second";
         f.tick ();
         f.edge (InputPhase.LONG);
         f.edge (InputPhase.END);
@@ -73,12 +73,12 @@ class ButtonPressesTest
         private final ButtonPresses presses = new ButtonPresses ();
         private final List<String> done = new ArrayList<> ();
         private int count;
-        private long target = 1;
+        private String target = "first";
 
         @Override public String id () { return "press"; }
         @Override public ViewProfile profile () { return ViewProfile.fixed ("default", Set.of (new SurfaceClaim (SurfaceArea.MASTER_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT)), Set.of ()); }
         @Override public Set<ControllerActionBinding> actionBindings () { return Set.of (BINDING); }
-        @Override public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot) { return new InputTarget.Context (control, "press", "", this.target); }
+        @Override public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot) { return new InputTarget.Context (control, "press", this.target); }
         @Override public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget previous, final ControllerSnapshot snapshot) { this.presses.cancel (control); return List.of (); }
         @Override public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot) { return this.presses.handle (event, snapshot); }
 

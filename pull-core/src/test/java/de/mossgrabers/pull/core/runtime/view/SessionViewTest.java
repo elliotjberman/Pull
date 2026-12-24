@@ -38,7 +38,7 @@ class SessionViewTest
                     final var target = f.target (column, row);
                     assertEquals (List.of (new SessionActionEffect (target, alternate ? Action.LAUNCH_ALT : Action.LAUNCH)), f.edge (control, true));
                     final var before = f.view.render (f.snapshot ());
-                    f.selectedGeneration++;
+                    f.selectedTrack++;
                     f.modifier ("SHIFT", !alternate);
                     assertEquals (List.of (new SessionActionEffect (target, alternate ? Action.RELEASE_ALT : Action.RELEASE)), f.edge (control, false));
                     assertEquals (before, f.view.render (f.snapshot ()), "launch submission and unrelated selection do not invent playback feedback");
@@ -329,7 +329,7 @@ class SessionViewTest
         final Set<ControlId> pressed = new HashSet<> ();
         long sequence = 1;
         long generation = 1;
-        long selectedGeneration = 1;
+        int selectedTrack = 1;
         String project = "project";
         int trackOffset;
         int sceneOffset;
@@ -388,7 +388,7 @@ class SessionViewTest
             final var extent = new BankNavigationSnapshot (128, true, true, true, true);
             final var bank = new SessionBankSnapshot (this.generation, this.shape, this.trackOffset, this.sceneOffset, tracks, new SessionClipWindowSnapshot (this.shape, this.aligned, slots, scenes, extent, extent));
             final var e = ControllerBridgeSnapshot.empty ();
-            final var selected = new SelectedTrackSnapshot (this.selectedGeneration, "selected-" + this.selectedGeneration, "Selected", 0, "INSTRUMENT", true, false, false, true, false, true, false, TrackMonitorMode.OFF, false, false, false, false, .5, .5, BLUE);
+            final var selected = new SelectedTrackSnapshot ("selected-" + this.selectedTrack, "Selected", 0, "INSTRUMENT", true, false, false, true, false, true, false, TrackMonitorMode.OFF, false, false, false, false, .5, .5, BLUE);
             final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127,
                 new SessionSettingsSnapshot (true, this.selectOnLaunch, this.recordAction, 16, this.stripe));
             final var bridge = new ControllerBridgeSnapshot (e.transport (), selected, bank, e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (),

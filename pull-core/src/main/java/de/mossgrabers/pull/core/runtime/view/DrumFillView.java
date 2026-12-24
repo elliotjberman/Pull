@@ -104,9 +104,9 @@ public final class DrumFillView implements ControllerView
     @Override
     public void reconcile (final ControllerSnapshot snapshot)
     {
-        final boolean applicable = ownsFillPads (snapshot);
+        final boolean applicable = DrumTarget.machinesObserved (snapshot);
         final var selected = PadsTrack.of (snapshot);
-        this.desiredScan = this.scanner.reconcile (selected.generation (), applicable ? selected.channelId () : "", snapshot.clipCatalog ());
+        this.desiredScan = this.scanner.reconcile (applicable ? selected.channelId () : "", snapshot.clipCatalog ());
         this.desiredBindings = applicable && snapshot.clipCatalog ().scan ().matches (this.desiredScan) ? canonicalBindings (snapshot) : Map.of ();
     }
 
@@ -142,7 +142,7 @@ public final class DrumFillView implements ControllerView
 
         if (button.pressed ())
         {
-            if (!ownsFillPads (snapshot))
+            if (!DrumTarget.machinesObserved (snapshot))
                 return List.of ();
             return pressEffects (snapshot, this.desiredBindings, button.controlId ());
         }
@@ -154,7 +154,7 @@ public final class DrumFillView implements ControllerView
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)
     {
-        if (!ownsFillPads (snapshot))
+        if (!DrumTarget.machinesObserved (snapshot))
             return new ViewOutput (Map.of (), this.desiredBindings);
 
         final Map<ControlId, RgbColor> lights = new LinkedHashMap<> ();
@@ -173,13 +173,6 @@ public final class DrumFillView implements ControllerView
             lights.put (FILL_LIGHTS.get (index), color);
         }
         return new ViewOutput (lights, this.desiredBindings);
-    }
-
-
-    private static boolean ownsFillPads (final ControllerSnapshot snapshot)
-    {
-        final var selected = PadsTrack.of (snapshot);
-        return DrumTarget.machinesObserved (snapshot) && selected.generation () > 0 && !selected.channelId ().isEmpty ();
     }
 
 
@@ -213,6 +206,6 @@ public final class DrumFillView implements ControllerView
         if (!isReady (snapshot, desiredBindings, owner))
             return List.of ();
 
-        return List.of (new PressClipTargetEffect (owner, snapshot.clipCatalog ().generation (), desiredBindings.get (owner), FILL_LAUNCH_POLICY));
+        return List.of (new PressClipTargetEffect (owner, desiredBindings.get (owner), FILL_LAUNCH_POLICY));
     }
 }

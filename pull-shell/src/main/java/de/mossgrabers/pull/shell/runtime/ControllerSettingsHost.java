@@ -43,8 +43,6 @@ final class ControllerSettingsHost
     private final ModeManager modes;
     private final Supplier<int[]> velocityCurve;
     private ControllerHardwareSettingsSnapshot hardware = ControllerHardwareSettingsSnapshot.empty ();
-    private CursorIdentity cursorIdentity;
-    private long generation;
 
     ControllerSettingsHost (final PushConfiguration configuration, final IModel model, final ModeManager modes, final Supplier<int[]> velocityCurve)
     {
@@ -86,16 +84,7 @@ final class ControllerSettingsHost
         final ICursorTrack cursor = this.model.getCursorTrack ();
         final ISendBank bank = cursor == null ? null : cursor.getSendBank ();
         if (cursor == null || !cursor.doesExist () || cursor.getChannelID () == null || cursor.getChannelID ().isBlank () || bank == null)
-        {
-            this.cursorIdentity = null;
             return CursorSendBankSnapshot.empty ();
-        }
-        final CursorIdentity identity = new CursorIdentity (this.model.getProject ().getIdentity (), cursor.getChannelID (), bank.getScrollPosition ());
-        if (!identity.equals (this.cursorIdentity))
-        {
-            this.cursorIdentity = identity;
-            this.generation++;
-        }
         final ArrayList<CursorSendBankSnapshot.Send> sends = new ArrayList<> (CursorSendBankSnapshot.CAPACITY);
         for (int index = 0; index < Math.min (CursorSendBankSnapshot.CAPACITY, bank.getPageSize ()); index++)
         {
@@ -103,7 +92,7 @@ final class ControllerSettingsHost
             final boolean exists = send != null && send.doesExist ();
             sends.add (new CursorSendBankSnapshot.Send (exists, exists ? Objects.requireNonNullElse (send.getName (), "") : ""));
         }
-        return new CursorSendBankSnapshot (this.generation, identity.channel (), identity.offset (), sends);
+        return new CursorSendBankSnapshot (cursor.getChannelID (), bank.getScrollPosition (), sends);
     }
 
     PreparedBoolean prepare (final SetControllerBooleanSettingEffect effect) { return new PreparedBoolean (effect); }
@@ -166,5 +155,4 @@ final class ControllerSettingsHost
     record PreparedBoolean (SetControllerBooleanSettingEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedInteger (SetControllerIntegerSettingEffect effect) implements ControllerBridge.PreparedAction { }
     record PreparedMode (SetControllerModeSettingEffect effect) implements ControllerBridge.PreparedAction { }
-    private record CursorIdentity (String project, String channel, int offset) { }
 }

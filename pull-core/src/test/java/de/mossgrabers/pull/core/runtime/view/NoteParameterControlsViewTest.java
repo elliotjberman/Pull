@@ -165,7 +165,7 @@ class NoteParameterControlsViewTest
             this.tick ();
             this.requests = new LegacyControllerPageRequests (this.result.desiredControllerState ().page ().acknowledgedRequestSequence (), List.of ());
         }
-        ParameterTargetRef target (final NoteParameterRole role, final int cell) { return new ParameterTargetRef (ParameterTargetKind.LIVE, this.owner + ":" + role.slot (cell).index (), 1); }
+        ParameterTargetRef target (final NoteParameterRole role, final int cell) { return new ParameterTargetRef (ParameterTargetKind.LIVE, this.owner + ":" + role.slot (cell).index ()); }
         double request (final int cell) { return ((SetCurrentParameterValueEffect) this.result.effects ().get (cell)).value (); }
         void tick () { this.revision++; this.result = this.core.handle (new SnapshotChangedEvent (this.revision, this.revision), this.snapshot ()); }
         void hostTick () { this.revision++; this.result = this.core.handle (new ControllerTickEvent (this.revision, this.revision), this.snapshot ()); }

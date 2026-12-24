@@ -165,7 +165,7 @@ public final class MasterControlView implements ControllerView
         {
             final MasterSnapshot master = snapshot.bridge ().master ();
             return ParameterAlignment.masterContextAligned (snapshot)
-                ? new de.mossgrabers.pull.core.view.InputTarget.Context (control, "project", master.projectIdentity (), 0) : null;
+                ? new de.mossgrabers.pull.core.view.InputTarget.Context (control, "project", master.projectIdentity ()) : null;
         }
         return ControllerView.super.inputTarget (control, kind, snapshot);
     }

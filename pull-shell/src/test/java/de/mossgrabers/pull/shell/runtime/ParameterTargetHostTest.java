@@ -195,7 +195,7 @@ class ParameterTargetHostTest
         private final MutableParameter parameter = new MutableParameter (32);
         private final AtomicBoolean current = new AtomicBoolean (true);
         private final AtomicBoolean addressable = new AtomicBoolean (true);
-        private final DevicePage page = new DevicePage ("opaque-child", 7, 9, java.util.Collections.nCopies (8, this.parameter.proxy ()), Map.of (), this.current::get, this.addressable::get);
+        private final DevicePage page = new DevicePage ("opaque-child", 9, java.util.Collections.nCopies (8, this.parameter.proxy ()), Map.of (), this.current::get, this.addressable::get);
         private final DesiredParameterBanks banks = new DesiredParameterBanks (Set.of (ParameterBankId.SELECTED_DEVICE_REMOTE));
         private final ParameterTargetHost host;
         private Set<String> cleanupOwners = Set.of ();
@@ -637,7 +637,6 @@ class ParameterTargetHostTest
     private static final class MutableContinuous
     {
         private IParameter parameter;
-        private long generation;
 
 
         private IHwRelativeKnob proxy ()
@@ -646,13 +645,11 @@ class ParameterTargetHostTest
                 if ("bind".equals (method.getName ()) && arguments != null && arguments.length == 1 && (arguments[0] == null || arguments[0] instanceof IParameter))
                 {
                     this.parameter = (IParameter) arguments[0];
-                    this.generation++;
                     return null;
                 }
                 return switch (method.getName ())
                 {
                     case "getBoundParameter" -> this.parameter;
-                    case "getBindingGeneration" -> Long.valueOf (this.generation);
                     default -> relaxedValue (method.getReturnType ());
                 };
             });

@@ -75,7 +75,6 @@ class CurrentTrackFooterViewTest
         f.begin (false);
         f.pressed.clear ();
         f.channel = "new-visible";
-        f.bankGeneration++;
         assertTrue (f.edge (InputPhase.END).isEmpty ());
         f.begin (false);
         assertEquals (List.of (new CurrentTrackActionEffect (f.target (0), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.END));
@@ -154,7 +153,7 @@ class CurrentTrackFooterViewTest
             final var effects = f.edge (InputPhase.LONG);
             assertEquals (new ConsumeControllerButtonEffect (ROW), effects.getFirst ());
             assertEquals (available ? 2 : 1, effects.size ());
-            if (available) assertEquals (new NavigateTrackParentEffect (8, "track-0"), effects.getLast ());
+            if (available) assertEquals (new NavigateTrackParentEffect ("track-0"), effects.getLast ());
             assertTrue (f.edge (InputPhase.LONG).isEmpty ());
             assertTrue (f.edge (InputPhase.END).isEmpty ());
         }
@@ -179,7 +178,6 @@ class CurrentTrackFooterViewTest
         f.begin (true);
         assertTrue (f.edge (InputPhase.END).isEmpty ());
         f.channel = "other";
-        f.bankGeneration++;
         assertTrue (f.dispatch ().isEmpty ());
     }
 
@@ -191,7 +189,7 @@ class CurrentTrackFooterViewTest
         f.begin (true);
         assertEquals (List.of (new ConsumeControllerButtonEffect (ROW)), f.edge (InputPhase.LONG));
         assertTrue (f.edge (InputPhase.END).isEmpty ());
-        assertEquals (List.of (new NavigateTrackParentEffect (8, "track-0")), f.dispatch ());
+        assertEquals (List.of (new NavigateTrackParentEffect ("track-0")), f.dispatch ());
         assertTrue (f.dispatch ().isEmpty ());
     }
 
@@ -367,7 +365,6 @@ class CurrentTrackFooterViewTest
         String channel = "track-0";
         String cursor = "track-0";
         String name = "Instrument";
-        long bankGeneration = 2;
         long sequence = 1;
         boolean selected;
         boolean exists = true;
@@ -419,7 +416,7 @@ class CurrentTrackFooterViewTest
             return new ControllerInputEvent (this.sequence, this.sequence, this.row, InputKind.BUTTON, phase, phase == InputPhase.END ? 0 : 127);
         }
         RgbColor light () { return this.view.render (this.snapshot ()).lights ().get (ROW); }
-        CurrentTrackTarget target (final int index) { return new CurrentTrackTarget (this.bankGeneration, "bank-a", index, index == 0 ? this.channel : "track-" + index); }
+        CurrentTrackTarget target (final int index) { return new CurrentTrackTarget ("bank-a", index, index == 0 ? this.channel : "track-" + index); }
         ControllerSnapshot snapshot ()
         {
             final List<CurrentTrackSnapshot> tracks = new ArrayList<> ();
@@ -428,7 +425,7 @@ class CurrentTrackFooterViewTest
                 if (index == 0 && !this.exists) tracks.add (CurrentTrackSnapshot.empty ());
                 else tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot (index == 0 ? this.channel : "track-" + index, index, index == 0 ? this.name : "Track " + index, true, index == 0 && this.selected, this.active, index == 0 && this.armed, false, false, false, this.group ? SessionTrackType.GROUP : this.type, BLUE), this.group && this.expanded, 0, 0, index == 0 ? this.monitorMode : TrackMonitorMode.OFF, index == 0 && this.monitoring));
             }
-            final var bank = new CurrentTrackBankSnapshot (this.bankGeneration, "bank-a", 0, tracks, this.cursor, this.pinned, 8, this.parent);
+            final var bank = new CurrentTrackBankSnapshot ("bank-a", 0, tracks, this.cursor, this.pinned, this.parent);
             final var empty = ControllerBridgeSnapshot.empty ();
             final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), this.session, this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
             return new ControllerSnapshot (this.sequence, this.sequence, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());

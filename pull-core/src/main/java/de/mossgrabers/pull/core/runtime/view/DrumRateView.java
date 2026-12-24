@@ -81,7 +81,7 @@ public final class DrumRateView implements ControllerView
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
         final var selected = PadsTrack.of (snapshot);
-        return isEnabled (snapshot) ? new InputTarget.Context (control, "drum-roll", selected.channelId (), selected.generation ()) : null;
+        return isEnabled (snapshot) ? new InputTarget.Context (control, "drum-roll", selected.channelId ()) : null;
     }
 
 

@@ -9,13 +9,11 @@ import java.util.Objects;
 
 
 /** Persist one selected-target-fenced controller Note-view preference. */
-public record SetNoteViewPreferenceEffect (long targetGeneration, String channelId, int trackPosition, ControllerNoteView view) implements CoreEffect
+public record SetNoteViewPreferenceEffect (String channelId, int trackPosition, ControllerNoteView view) implements CoreEffect
 {
     /** Validate the exact selected target and installed Note view. */
     public SetNoteViewPreferenceEffect
     {
-        if (targetGeneration < 0)
-            throw new IllegalArgumentException ("targetGeneration must not be negative");
         channelId = Objects.requireNonNull (channelId, "channelId");
         if (channelId.isBlank ())
             throw new IllegalArgumentException ("channelId must not be blank");

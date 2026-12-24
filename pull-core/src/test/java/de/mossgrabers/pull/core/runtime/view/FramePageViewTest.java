@@ -66,7 +66,6 @@ class FramePageViewTest
         assertEquals (new RgbColor (255, 255, 255), fixture.tick ().desiredOutput ().lights ().get (key (false, 0)));
         assertEquals (new RgbColor (30, 30, 30), fixture.tick ().desiredOutput ().lights ().get (key (false, 2)));
         fixture.layout = "EDIT";
-        fixture.generation++;
         assertEquals (new RgbColor (255, 255, 255), fixture.tick ().desiredOutput ().lights ().get (key (false, 2)));
     }
 
@@ -81,7 +80,6 @@ class FramePageViewTest
         assertEquals (List.of (new SetArrangerBooleanEffect (fixture.ui ().context (), SetArrangerBooleanEffect.Property.CLIP_LAUNCHER_VISIBLE, false)), fixture.tick ().effects ());
         fixture.click (true, 0);
         fixture.layout = "MIX";
-        fixture.generation++;
         assertTrue (fixture.tick ().effects ().isEmpty ());
         assertFalse (fixture.tick ().executionRequirements ().ticksRequested ());
     }
@@ -93,11 +91,9 @@ class FramePageViewTest
         assertTrue (fixture.edge (true, 1, InputPhase.END).effects ().isEmpty ());
         fixture.edge (true, 1, InputPhase.BEGIN);
         fixture.layout = "MIX";
-        fixture.generation++;
         assertTrue (fixture.edge (true, 1, InputPhase.END).effects ().isEmpty ());
         fixture.edge (false, 4, InputPhase.BEGIN);
         fixture.project = "project-b";
-        fixture.generation++;
         assertTrue (fixture.edge (false, 4, InputPhase.END).effects ().isEmpty ());
         fixture.edge (false, 0, InputPhase.BEGIN);
         fixture.available = false;
@@ -150,7 +146,6 @@ class FramePageViewTest
         private final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Frame", List.of (this.view)));
         private String project = "project-a";
         private String layout;
-        private long generation = 1;
         private long sequence;
         private boolean available = true;
         private final boolean [] arranger = new boolean [7];
@@ -165,7 +160,7 @@ class FramePageViewTest
         private CoreResult tick () { this.sequence++; return this.workspace.handle (new ControllerTickEvent (this.sequence, this.sequence), this.snapshot ()); }
         private ApplicationUiSnapshot ui ()
         {
-            return !this.available ? ApplicationUiSnapshot.empty () : new ApplicationUiSnapshot (this.generation, this.project, this.layout,
+            return !this.available ? ApplicationUiSnapshot.empty () : new ApplicationUiSnapshot (this.project, this.layout,
                 new ArrangerUiSnapshot (this.arranger[0], this.arranger[1], this.arranger[2], this.arranger[3], this.arranger[4], this.arranger[5], this.arranger[6]),
                 new MixerUiSnapshot (this.mixer[0], this.mixer[1], this.mixer[2], this.mixer[3], this.mixer[4], this.mixer[5]));
         }

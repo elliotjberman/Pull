@@ -60,7 +60,7 @@ public final class MetronomeControlView implements ControllerView
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
-        return BUTTON.equals (control) ? new InputTarget.Composite (List.of (new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity (), 0), new InputTarget.Context (control, "transport-settings-project", snapshot.bridge ().transportSettings ().projectIdentity (), 0))) : ControllerView.super.inputTarget (control, kind, snapshot);
+        return BUTTON.equals (control) ? new InputTarget.Composite (List.of (new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity ()), new InputTarget.Context (control, "transport-settings-project", snapshot.bridge ().transportSettings ().projectIdentity ()))) : ControllerView.super.inputTarget (control, kind, snapshot);
     }
 
     @Override

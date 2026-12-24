@@ -48,8 +48,8 @@ public final class TrackMixControlView implements ControllerView
         final var bank = snapshot.bridge ().currentTrackBank ();
         final String first = bank.tracks ().isEmpty () ? "" : bank.tracks ().getFirst ().track ().channelId ();
         return new InputTarget.Composite (List.of (
-            new InputTarget.Context (control, "current-track-bank", bank.bankId (), bank.generation ()),
-            new InputTarget.Context (control, "first-track", first, bank.generation ())));
+            new InputTarget.Context (control, "current-track-bank", bank.bankId ()),
+            new InputTarget.Context (control, "first-track", first)));
     }
 
     @Override
@@ -97,7 +97,7 @@ public final class TrackMixControlView implements ControllerView
         final var bank = snapshot.bridge ().currentTrackBank ();
         if (bank.tracks ().isEmpty () || bank.tracks ().stream ().anyMatch (track -> track.track ().selected ())) return null;
         final var first = bank.tracks ().getFirst ().track ();
-        return first.exists () ? new CurrentTrackTarget (bank.generation (), bank.bankId (), 0, first.channelId ()) : null;
+        return first.exists () ? new CurrentTrackTarget (bank.bankId (), 0, first.channelId ()) : null;
     }
 
     /** Enters the page on press. Releasing a long press returns to the captured page, even after an intervening one. */

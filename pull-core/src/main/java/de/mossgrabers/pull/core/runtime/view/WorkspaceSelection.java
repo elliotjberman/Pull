@@ -177,7 +177,7 @@ public final class WorkspaceSelection
         final ControllerNoteView preferred = Objects.requireNonNull (view, "view");
         if (!preferred.isPresent () || checked.targetChannelId ().isBlank () || checked.trackPosition () < 0)
             throw new IllegalArgumentException ("preferred note view requires an existing selected target");
-        this.preferredNoteViewRequest = new PreferredNoteViewRequest (checked.targetGeneration (), checked.targetChannelId (), checked.trackPosition (), preferred);
+        this.preferredNoteViewRequest = new PreferredNoteViewRequest (checked.targetChannelId (), checked.trackPosition (), preferred);
     }
 
 
@@ -263,11 +263,11 @@ public final class WorkspaceSelection
     }
 
 
-    private record PreferredNoteViewRequest (long generation, String channelId, int position, ControllerNoteView view)
+    private record PreferredNoteViewRequest (String channelId, int position, ControllerNoteView view)
     {
         private boolean matches (final NoteViewSnapshot snapshot)
         {
-            return this.generation == snapshot.targetGeneration () && this.position == snapshot.trackPosition () && this.channelId.equals (snapshot.targetChannelId ());
+            return this.position == snapshot.trackPosition () && this.channelId.equals (snapshot.targetChannelId ());
         }
     }
 }

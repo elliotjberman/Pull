@@ -71,7 +71,7 @@ final class TransportSettingsPageView implements ControllerView
         if (kind != InputKind.BUTTON || !SurfaceArea.SOFT_KEYS_LOWER.controls ().contains (control))
             return ControllerView.super.inputTarget (control, kind, snapshot);
         final String identity = this.automationPage ? snapshot.bridge ().automation ().projectIdentity () : snapshot.bridge ().transportSettings ().projectIdentity ();
-        return identity.isBlank () ? null : new InputTarget.Context (control, "project-transport-settings", identity, 0);
+        return identity.isBlank () ? null : new InputTarget.Context (control, "project-transport-settings", identity);
     }
 
     @Override

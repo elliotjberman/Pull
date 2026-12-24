@@ -56,7 +56,7 @@ public final class UndoRedoView implements ControllerView
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
-        return UNDO.equals (control) ? new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity (), 0)
+        return UNDO.equals (control) ? new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity ())
             : ControllerView.super.inputTarget (control, kind, snapshot);
     }
 

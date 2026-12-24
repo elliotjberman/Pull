@@ -76,7 +76,6 @@ class TrackMixControlViewTest
         f.selected = false;
         final var action = f.resolve ();
         assertEquals (Set.of (ControllerStateScope.ACTIVE_PARAMETERS), action.intent ().invalidates ());
-        f.bankGeneration = 9;
         f.channel = "later-track";
         f.shift = true;
         final var effects = f.dispatch (action).effects ();
@@ -84,7 +83,7 @@ class TrackMixControlViewTest
         assertEquals ("TRACK", f.navigation.legacyAlias (), "cancelled selection cannot also change page");
         f.edge (InputPhase.END);
         f.shift = false;
-        assertEquals (List.of (new CurrentTrackActionEffect (new CurrentTrackTarget (9, "main", 0, "later-track"), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.BEGIN).effects ());
+        assertEquals (List.of (new CurrentTrackActionEffect (new CurrentTrackTarget ("main", 0, "later-track"), CurrentTrackActionEffect.Action.SELECT)), f.edge (InputPhase.BEGIN).effects ());
         final Fixture empty = new Fixture ();
         empty.bankAvailable = false;
         assertTrue (empty.edge (InputPhase.BEGIN).effects ().isEmpty ());
@@ -145,7 +144,6 @@ class TrackMixControlViewTest
         private String activeMode = "TRACK";
         private boolean temporary;
         private long generation = 1;
-        private long bankGeneration = 7;
         private String channel = "track-a";
         private boolean selected = true;
         private boolean bankAvailable = true;
@@ -167,7 +165,7 @@ class TrackMixControlViewTest
             final var empty = ControllerBridgeSnapshot.empty ();
             final var tracks = new ArrayList<CurrentTrackSnapshot> (Collections.nCopies (8, CurrentTrackSnapshot.empty ()));
             tracks.set (0, new CurrentTrackSnapshot (new SessionTrackSnapshot (this.channel, 0, "First", true, this.selected, true, false, false, false, false, SessionTrackType.AUDIO, new RgbColor (10, 20, 30)), false, 0, 0));
-            final var bank = this.bankAvailable ? new CurrentTrackBankSnapshot (this.bankGeneration, "main", 0, tracks, "", false, 0, false) : CurrentTrackBankSnapshot.empty ();
+            final var bank = this.bankAvailable ? new CurrentTrackBankSnapshot ("main", 0, tracks, "", false, false) : CurrentTrackBankSnapshot.empty ();
             final var layout = new ControllerLayoutSnapshot (this.generation, "PLAY", this.mode, false, false, 0, GridPressureConfiguration.OFF, DesiredNoteInputTranslation.unowned (), this.activeMode, "OLDER", this.temporary);
             final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), empty.sessionBank (), layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank, empty.transportSettings (), new ControllerSettingsSnapshot (true, this.vu, "PAN", 0, CursorSendBankSnapshot.empty ()));
             return new ControllerSnapshot (this.sequence, this.time, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.shift ? Set.of (PushControlIds.button ("SHIFT")) : Set.of (), Set.of ());

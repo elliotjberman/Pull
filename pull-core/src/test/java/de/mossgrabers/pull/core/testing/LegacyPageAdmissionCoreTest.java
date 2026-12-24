@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Exercises compatibility request admission through the real core's parameter barrier. */
 class LegacyPageAdmissionCoreTest
 {
-    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "legacy-page-tempo", 1);
+    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "legacy-page-tempo");
 
     @Test
     void infoTabReleasedDuringRestorationWaitsForLaterParameterReadback ()

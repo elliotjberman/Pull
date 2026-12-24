@@ -350,7 +350,7 @@ class ParameterSnapbackIntegrationTest
 
     private static final class AsyncParameterBridge implements ControllerBridge
     {
-        private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "integration-target", 1);
+        private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "integration-target");
 
         private final IHwContinuousControl control = proxyControl ();
         private ControllerBridgeSnapshot snapshot = new ControllerBridgeSnapshot (
@@ -574,7 +574,7 @@ class ParameterSnapbackIntegrationTest
 
 
         @Override
-        public void setDesiredBindings (final long catalogGeneration, final Map<ControlId, ClipTargetId> bindings)
+        public void setDesiredBindings (final Map<ControlId, ClipTargetId> bindings)
         {
             // No clips are present.
         }
@@ -588,7 +588,7 @@ class ParameterSnapbackIntegrationTest
 
 
         @Override
-        public LaunchTarget prepare (final ControlId owner, final long catalogGeneration, final ClipTargetId targetId)
+        public LaunchTarget prepare (final ControlId owner, final ClipTargetId targetId)
         {
             throw new UnsupportedOperationException ("No clips are present");
         }

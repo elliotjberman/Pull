@@ -41,7 +41,7 @@ class ProjectMacroTouchTest
 {
     private static final ControlId KNOB = PushControlIds.continuous ("KNOB1");
     private static final ControlId DELETE = PushControlIds.button ("DELETE");
-    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-a-macro", 1);
+    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-a-macro");
     private static final AutomationSnapshot WRITING = new AutomationSnapshot ("project-a", true, true);
 
     @Test

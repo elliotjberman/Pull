@@ -20,7 +20,7 @@ import java.util.Set;
 /** Serializes selected-track toggles across later authoritative read-back. */
 final class SelectedTrackBooleanToggles
 {
-    private final Map<SelectedTrackBoolean, AuthoritativeBooleanToggle<Target>> lanes = new EnumMap<> (SelectedTrackBoolean.class);
+    private final Map<SelectedTrackBoolean, AuthoritativeBooleanToggle<String>> lanes = new EnumMap<> (SelectedTrackBoolean.class);
 
 
     SelectedTrackBooleanToggles ()
@@ -40,16 +40,15 @@ final class SelectedTrackBooleanToggles
             return List.of ();
         }
 
-        final Target target = new Target (selected.generation (), selected.channelId ());
         final List<CoreEffect> effects = new ArrayList<> (properties.size ());
         for (final SelectedTrackBoolean property: properties)
         {
             effects.addAll (this.lanes.get (property).update (
-                target,
+                selected.channelId (),
                 value (selected, property),
                 snapshot.monotonicTimeNanos (),
                 pressed.filter (property::equals).isPresent (),
-                (identity, enabled) -> new SetSelectedTrackBooleanEffect (identity.generation (), identity.channelId (), property, enabled.booleanValue ())));
+                (channelId, enabled) -> new SetSelectedTrackBooleanEffect (channelId, property, enabled.booleanValue ())));
         }
         return List.copyOf (effects);
     }
@@ -68,10 +67,5 @@ final class SelectedTrackBooleanToggles
             case MUTED -> selected.muted ();
             case SOLOED -> selected.soloed ();
         };
-    }
-
-
-    private record Target (long generation, String channelId)
-    {
     }
 }

@@ -64,10 +64,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     private final NoteInputImpl noteInput;
     private final int [] playingVelocities = new int [128];
 
-    private boolean identityInitialized;
-    private String identityTrackID = "";
-    private boolean identityExists;
-    private long generation;
     private boolean noteInputRouteSubmitted;
     private GroupChildTarget groupChild;
     private PadsTarget padsTarget;
@@ -130,11 +126,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
         this.targetVolume.markInterested ();
         this.targetPan.markInterested ();
         this.targetPlayingNotes.markInterested ();
-        this.targetID.addValueObserver (trackID -> this.refreshIdentity (valueOrEmpty (trackID), isResolved (valueOrEmpty (trackID), this.targetExists.get ())));
-        this.targetExists.addValueObserver (exists -> {
-            final String trackID = this.readTrackID ();
-            this.refreshIdentity (trackID, isResolved (trackID, exists));
-        });
         this.targetPlayingNotes.addValueObserver (this::handlePlayingNotes);
     }
 
@@ -200,19 +191,9 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     {
         final String trackID = this.readTrackID ();
         final boolean exists = isResolved (trackID, this.targetExists.get ());
-        final long currentGeneration = this.refreshIdentity (trackID, exists);
         final boolean stopped = !exists || this.targetStopped.get ();
 
-        return new SelectedTrackNoteTargetSnapshot (currentGeneration, trackID, exists, valueOrEmpty (this.targetName.get ()), this.targetColor.red (), this.targetColor.green (), this.targetColor.blue (), valueOrEmpty (this.targetType.get ()), this.targetPosition.get (), this.targetCanHoldNotes.get (), this.targetCanHoldAudio.get (), this.targetGroup.get (), this.targetGroupExpanded.get (), this.targetActivated.get (), this.targetArmed.get (), this.readMonitorMode (), this.targetMuted.get (), this.targetSoloed.get (), this.targetMutedBySolo.get (), !stopped, stopped, this.targetVolume.get (), this.targetPan.get (), this.targetMonitoring.get ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public long getGeneration ()
-    {
-        final String trackID = this.readTrackID ();
-        return this.refreshIdentity (trackID, isResolved (trackID, this.targetExists.get ()));
+        return new SelectedTrackNoteTargetSnapshot (trackID, exists, valueOrEmpty (this.targetName.get ()), this.targetColor.red (), this.targetColor.green (), this.targetColor.blue (), valueOrEmpty (this.targetType.get ()), this.targetPosition.get (), this.targetCanHoldNotes.get (), this.targetCanHoldAudio.get (), this.targetGroup.get (), this.targetGroupExpanded.get (), this.targetActivated.get (), this.targetArmed.get (), this.readMonitorMode (), this.targetMuted.get (), this.targetSoloed.get (), this.targetMutedBySolo.get (), !stopped, stopped, this.targetVolume.get (), this.targetPan.get (), this.targetMonitoring.get ());
     }
 
 
@@ -345,19 +326,6 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     private String readTrackID ()
     {
         return valueOrEmpty (this.targetID.get ());
-    }
-
-
-    private long refreshIdentity (final String trackID, final boolean exists)
-    {
-        if (!this.identityInitialized || exists != this.identityExists || !trackID.equals (this.identityTrackID))
-        {
-            this.generation = Math.incrementExact (this.generation);
-            this.identityTrackID = trackID;
-            this.identityExists = exists;
-            this.identityInitialized = true;
-        }
-        return this.generation;
     }
 
 

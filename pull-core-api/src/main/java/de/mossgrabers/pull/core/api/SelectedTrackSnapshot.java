@@ -10,7 +10,6 @@ import java.util.Objects;
 /**
  * Authoritative state for the private selection-following track target.
  *
- * @param generation Monotonic identity generation
  * @param channelId Stable host channel identity, or empty while unavailable
  * @param name Current track name
  * @param position Absolute project position, or {@code -1} while unavailable
@@ -32,13 +31,13 @@ import java.util.Objects;
  * @param pan Normalized pan in {@code [0, 1]}
  * @param color Track color
  */
-public record SelectedTrackSnapshot (long generation, String channelId, String name, int position, String trackType, boolean exists, boolean group, boolean groupExpanded, boolean canHoldNotes, boolean canHoldAudio, boolean activated, boolean recordArmed, TrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, double volume, double pan, RgbColor color, boolean monitoring)
+public record SelectedTrackSnapshot (String channelId, String name, int position, String trackType, boolean exists, boolean group, boolean groupExpanded, boolean canHoldNotes, boolean canHoldAudio, boolean activated, boolean recordArmed, TrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, double volume, double pan, RgbColor color, boolean monitoring)
 {
-    public SelectedTrackSnapshot (long generation, String channelId, String name, int position, String trackType, boolean exists, boolean group, boolean groupExpanded, boolean canHoldNotes, boolean canHoldAudio, boolean activated, boolean recordArmed, TrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, double volume, double pan, RgbColor color)
+    public SelectedTrackSnapshot (String channelId, String name, int position, String trackType, boolean exists, boolean group, boolean groupExpanded, boolean canHoldNotes, boolean canHoldAudio, boolean activated, boolean recordArmed, TrackMonitorMode monitorMode, boolean muted, boolean soloed, boolean mutedBySolo, boolean clipPlaying, double volume, double pan, RgbColor color)
     {
-        this (generation, channelId, name, position, trackType, exists, group, groupExpanded, canHoldNotes, canHoldAudio, activated, recordArmed, monitorMode, muted, soloed, mutedBySolo, clipPlaying, volume, pan, color, monitorMode == TrackMonitorMode.ON);
+        this (channelId, name, position, trackType, exists, group, groupExpanded, canHoldNotes, canHoldAudio, activated, recordArmed, monitorMode, muted, soloed, mutedBySolo, clipPlaying, volume, pan, color, monitorMode == TrackMonitorMode.ON);
     }
-    private static final SelectedTrackSnapshot EMPTY = new SelectedTrackSnapshot (0, "", "", -1, "", false, false, false, false, false, false, false, TrackMonitorMode.OFF, false, false, false, false, 0, 0, new RgbColor (0, 0, 0));
+    private static final SelectedTrackSnapshot EMPTY = new SelectedTrackSnapshot ("", "", -1, "", false, false, false, false, false, false, false, TrackMonitorMode.OFF, false, false, false, false, 0, 0, new RgbColor (0, 0, 0));
 
 
     /**
@@ -46,8 +45,6 @@ public record SelectedTrackSnapshot (long generation, String channelId, String n
      */
     public SelectedTrackSnapshot
     {
-        if (generation < 0)
-            throw new IllegalArgumentException ("generation must not be negative");
         channelId = Objects.requireNonNull (channelId, "channelId");
         name = Objects.requireNonNull (name, "name");
         if (position < -1)

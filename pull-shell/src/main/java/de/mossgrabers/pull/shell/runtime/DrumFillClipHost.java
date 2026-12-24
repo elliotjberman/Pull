@@ -71,10 +71,9 @@ interface DrumFillClipHost
      * asynchronously; a binding is not launchable until it appears in
      * {@link #armedClipTargets()}.
      *
-     * @param catalogGeneration Required catalog generation
      * @param bindings Complete desired bindings
      */
-    void setDesiredBindings (long catalogGeneration, Map<ControlId, ClipTargetId> bindings);
+    void setDesiredBindings (Map<ControlId, ClipTargetId> bindings);
 
 
     /**
@@ -90,11 +89,10 @@ interface DrumFillClipHost
      * Resolve one target without launching it.
      *
      * @param owner Logical control backed by the private actuator
-     * @param catalogGeneration Required catalog generation
      * @param targetId Opaque target ID from that catalog
      * @return A parent-owned launch handle
      */
-    LaunchTarget prepare (ControlId owner, long catalogGeneration, ClipTargetId targetId);
+    LaunchTarget prepare (ControlId owner, ClipTargetId targetId);
 
 
     /**

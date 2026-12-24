@@ -16,37 +16,37 @@ class SelectedTrackClipScannerTest
     void traversesLaterAcknowledgedPagesAndRepeatsForNewClips ()
     {
         final SelectedTrackClipScanner scanner = new SelectedTrackClipScanner ();
-        assertEquals (request (0), scanner.reconcile (7, "track", page (1, 0, false)));
-        assertEquals (request (0), scanner.reconcile (7, "track", page (1, 8, true)));
-        assertEquals (request (8), scanner.reconcile (7, "track", page (1, 0, true)));
+        assertEquals (request (0), scanner.reconcile ("track", page (1, 0, false)));
+        assertEquals (request (0), scanner.reconcile ("track", page (1, 8, true)));
+        assertEquals (request (8), scanner.reconcile ("track", page (1, 0, true)));
         // Repeated rendering of the same host sample cannot skip ahead.
-        assertEquals (request (8), scanner.reconcile (7, "track", page (1, 0, true)));
-        assertEquals (request (8), scanner.reconcile (7, "track", page (1, 8, false)));
-        assertEquals (request (16), scanner.reconcile (7, "track", page (1, 8, true)));
-        assertEquals (request (0), scanner.reconcile (7, "track", page (1, 16, true)));
-        assertEquals (request (8), scanner.reconcile (7, "track", page (1, 0, true)));
+        assertEquals (request (8), scanner.reconcile ("track", page (1, 0, true)));
+        assertEquals (request (8), scanner.reconcile ("track", page (1, 8, false)));
+        assertEquals (request (16), scanner.reconcile ("track", page (1, 8, true)));
+        assertEquals (request (0), scanner.reconcile ("track", page (1, 16, true)));
+        assertEquals (request (8), scanner.reconcile ("track", page (1, 0, true)));
     }
 
     @Test
-    void scopeExitSelectionChangeAndSceneGenerationResetTraversal ()
+    void scopeExitSelectionChangeAndCatalogRestartResetTraversal ()
     {
         final SelectedTrackClipScanner scanner = new SelectedTrackClipScanner ();
-        scanner.reconcile (7, "track", page (1, 0, false));
-        scanner.reconcile (7, "track", page (1, 0, true));
-        assertEquals (request (0), scanner.reconcile (7, "track", page (2, 8, true)));
-        assertEquals (DesiredClipScan.inactive (), scanner.reconcile (7, "", page (2, 8, true)));
-        assertEquals (request (0), scanner.reconcile (7, "track", page (2, 8, true)));
-        assertEquals (new DesiredClipScan (8, "other", 0), scanner.reconcile (8, "other", page (2, 0, true)));
-        assertEquals (new DesiredClipScan (8, "other", 0), scanner.reconcile (8, "other", page (2, 0, true)));
+        scanner.reconcile ("track", page (1, 0, false));
+        scanner.reconcile ("track", page (1, 0, true));
+        assertEquals (request (0), scanner.reconcile ("track", page (2, 8, true)));
+        assertEquals (DesiredClipScan.inactive (), scanner.reconcile ("", page (2, 8, true)));
+        assertEquals (request (0), scanner.reconcile ("track", page (2, 8, true)));
+        assertEquals (new DesiredClipScan ("other", 0), scanner.reconcile ("other", page (2, 0, true)));
+        assertEquals (new DesiredClipScan ("other", 0), scanner.reconcile ("other", page (2, 0, true)));
     }
 
     private static DesiredClipScan request (final int page)
     {
-        return new DesiredClipScan (7, "track", page);
+        return new DesiredClipScan ("track", page);
     }
 
     private static ClipCatalogSnapshot page (final long generation, final int start, final boolean ready)
     {
-        return new ClipCatalogSnapshot (generation, List.of (), new ClipScanSnapshot (7, "track", 21, start, 8, ready));
+        return new ClipCatalogSnapshot (generation, List.of (), new ClipScanSnapshot ("track", 21, start, 8, ready));
     }
 }

@@ -27,9 +27,9 @@ class InfoPageCoreTest
         assertEquals (new RgbColor (255, 255, 255), light (host, "ROW2_1"));
         assertEquals (new RgbColor (30, 30, 30), light (host, "ROW2_2"));
         for (int i = 3; i <= 8; i++) assertEquals (new RgbColor (0, 0, 0), light (host, "ROW2_" + i));
-        host.bridge (bridge (false, 1, new ControllerHardwareSnapshot (1, 1, 2, 53, 7, -1)));
+        host.bridge (bridge (false, "main", new ControllerHardwareSnapshot (1, 2, 53, 7, -1)));
         assertTrue (text (host).containsAll (List.of ("1.2 Build 53", "7", "-1")), "signed serial is observed data, not the availability sentinel");
-        host.bridge (bridge (false, 1, new ControllerHardwareSnapshot (2, 1, 3, 54, 8, 12345)));
+        host.bridge (bridge (false, "main", new ControllerHardwareSnapshot (1, 3, 54, 8, 12345)));
         assertTrue (text (host).containsAll (List.of ("1.3 Build 54", "8", "12345")));
         assertFalse (text (host).contains ("1.2 Build 53"));
         host.requestPage (SELECT, "TRACK");
@@ -42,7 +42,7 @@ class InfoPageCoreTest
     void trackButtonsWorkAsTheyDoOnEveryOtherPage (final String page)
     {
         final var host = configuration (false, page);
-        final var third = new CurrentTrackTarget (1, "main", 2, "track-2");
+        final var third = new CurrentTrackTarget ("main", 2, "track-2");
         assertEquals (new RgbColor (100, 150, 200), light (host, "ROW1_3"));
         assertTrue (text (host).contains ("Track 2"));
 
@@ -71,8 +71,8 @@ class InfoPageCoreTest
     {
         final var host = configuration (false, page);
         edge (host, "ROW1_3", true);
-        host.bridge (bridge (false, 2, ControllerHardwareSnapshot.empty ()));
-        host.bridge (bridge (false, 1, ControllerHardwareSnapshot.empty ()));
+        host.bridge (bridge (false, "effect", ControllerHardwareSnapshot.empty ()));
+        host.bridge (bridge (false, "main", ControllerHardwareSnapshot.empty ()));
         edge (host, "ROW1_3", false);
         assertTrue (effects (host, CurrentTrackActionEffect.class).isEmpty ());
         edge (host, "ROW1_3", true);
@@ -149,7 +149,7 @@ class InfoPageCoreTest
     {
         final var provider = new PullCoreProvider ();
         final var host = new FakeCoreHost (provider.create (), provider.descriptor ().requiredCapabilities ());
-        host.initialBridge (bridge (session, 1, ControllerHardwareSnapshot.empty ()));
+        host.initialBridge (bridge (session, "main", ControllerHardwareSnapshot.empty ()));
         host.start (Optional.empty ());
         return host;
     }
@@ -158,14 +158,14 @@ class InfoPageCoreTest
     private static RgbColor light (final FakeCoreHost host, final String name) { return host.effects ().desiredOutput ().lights ().get (PushControlIds.button (name)); }
     private static List<String> text (final FakeCoreHost host) { return host.effects ().desiredOutput ().display ().commands ().stream ().filter (DisplayCommand.TextBox.class::isInstance).map (DisplayCommand.TextBox.class::cast).map (DisplayCommand.TextBox::text).toList (); }
     private static <T> List<T> effects (final FakeCoreHost host, final Class<T> type) { return host.effects ().executionOrder ().stream ().filter (type::isInstance).map (type::cast).toList (); }
-    private static ControllerBridgeSnapshot bridge (final boolean session, final long generation, final ControllerHardwareSnapshot hardware)
+    private static ControllerBridgeSnapshot bridge (final boolean session, final String bankId, final ControllerHardwareSnapshot hardware)
     {
         final var e = ControllerBridgeSnapshot.empty ();
         final var tracks = IntStream.range (0, 8).mapToObj (i -> new SessionTrackSnapshot ("track-" + i, i, "Track " + i, true, i == 0, true, false, false, false, false, SessionTrackType.AUDIO, new RgbColor (100, 150, 200))).toList ();
-        final var current = new CurrentTrackBankSnapshot (generation, "main", 0, tracks.stream ().map (track -> new CurrentTrackSnapshot (track, false, 0, 0)).toList (), "track-0", false, 1, false);
+        final var current = new CurrentTrackBankSnapshot (bankId, 0, tracks.stream ().map (track -> new CurrentTrackSnapshot (track, false, 0, 0)).toList (), "track-0", false, false);
         final var bank = session ? new SessionBankSnapshot (3, new SessionBankShape (8, 8), 0, 0, tracks) : SessionBankSnapshot.empty ();
         final var layout = new ControllerLayoutSnapshot (1, session ? "SESSION" : "PLAY", "TRACK", false, false, 0, GridPressureConfiguration.OFF);
-        final var selected = new SelectedTrackSnapshot (1, "track-0", "Track 0", 0, "Audio", true, false, false, false, true, true, false, TrackMonitorMode.OFF, false, false, false, true, 0.5, 0.5, new RgbColor (100, 150, 200));
+        final var selected = new SelectedTrackSnapshot ("track-0", "Track 0", 0, "Audio", true, false, false, false, true, true, false, TrackMonitorMode.OFF, false, false, false, true, 0.5, 0.5, new RgbColor (100, 150, 200));
         return new ControllerBridgeSnapshot (e.transport (), selected, bank, layout, e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), current, e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), hardware);
     }
 }

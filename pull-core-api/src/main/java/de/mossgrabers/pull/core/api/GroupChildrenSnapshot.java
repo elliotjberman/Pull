@@ -10,16 +10,15 @@ import java.util.Objects;
 /**
  * The selected group's first direct children, read for choosing which one the pads address.
  *
- * @param selectionGeneration Selected-track generation the children were read under
  * @param selectionId Stable identity of the selected group, or empty while no group is selected
  * @param children The children in track order, up to {@link #CAPACITY}
  */
-public record GroupChildrenSnapshot (long selectionGeneration, String selectionId, List<Child> children)
+public record GroupChildrenSnapshot (String selectionId, List<Child> children)
 {
     /** Direct children read beneath a selected group. */
     public static final int CAPACITY = 8;
 
-    private static final GroupChildrenSnapshot EMPTY = new GroupChildrenSnapshot (0, "", List.of ());
+    private static final GroupChildrenSnapshot EMPTY = new GroupChildrenSnapshot ("", List.of ());
 
 
     /**
@@ -42,8 +41,6 @@ public record GroupChildrenSnapshot (long selectionGeneration, String selectionI
     /** Validate and copy the children. */
     public GroupChildrenSnapshot
     {
-        if (selectionGeneration < 0)
-            throw new IllegalArgumentException ("selectionGeneration must not be negative");
         selectionId = Objects.requireNonNull (selectionId, "selectionId");
         children = List.copyOf (Objects.requireNonNull (children, "children"));
         if (children.size () > CAPACITY)

@@ -141,7 +141,6 @@ class RetainedTrackParameterTest
         final var target = fixture.host.snapshot ().slots ().get (ParameterSlot.SELECTED_TRACK_VOLUME).target ();
         final var prepared = fixture.host.prepare (new AdjustParameterValueEffect (target, 5));
         fixture.selected = "b";
-        fixture.selectedGeneration++;
         assertThrows (IllegalStateException.class, () -> fixture.host.apply (prepared));
         fixture.host.refresh (SELECTED);
         assertTrue (fixture.host.snapshot ().slots ().isEmpty ());
@@ -159,7 +158,6 @@ class RetainedTrackParameterTest
         private int requestCount;
         private String selected = "a";
         private String visible = "a";
-        private long selectedGeneration = 1;
         private final ParameterTargetHost host;
 
         private Fixture ()
@@ -169,7 +167,6 @@ class RetainedTrackParameterTest
             {
                 case "doesExist" -> Boolean.TRUE;
                 case "getChannelID" -> this.selected;
-                case "getGeneration" -> Long.valueOf (this.selectedGeneration);
                 default -> relaxedValue (method.getReturnType ());
             });
             final ITrack track = proxy (ITrack.class, (object, method, arguments) -> switch (method.getName ())

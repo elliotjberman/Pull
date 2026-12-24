@@ -146,6 +146,6 @@ public final class DrumControlPadView implements ControllerView
     {
         final SelectedTrackSnapshot selected = PadsTrack.of (snapshot);
         final ControllerMappingStorageSnapshot storage = snapshot.bridge ().controllerMappingFeedback ().storage ();
-        return new ControllerMappingContext (selected.generation (), selected.channelId (), storage.revision (), storage.documentId ());
+        return new ControllerMappingContext (selected.channelId (), storage.revision (), storage.documentId ());
     }
 }

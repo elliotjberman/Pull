@@ -154,7 +154,7 @@ class CoreApiValueTest
         lights.clear ();
         assertTrue (output.controllerMappings ().bindings ().isEmpty ());
 
-        final PressClipTargetEffect press = new PressClipTargetEffect (control, catalog.generation (), clip.targetId (), LAUNCH_POLICY);
+        final PressClipTargetEffect press = new PressClipTargetEffect (control, clip.targetId (), LAUNCH_POLICY);
         final List<CoreEffect> effects = new ArrayList<> (List.of (press));
         final Map<ControlId, ClipTargetId> desiredBindings = new HashMap<> (Map.of (control, clip.targetId ()));
         final Set<BridgeSubscription> bridgeDomains = new HashSet<> (Set.of (BridgeSubscription.SELECTED_TRACK));
@@ -327,9 +327,9 @@ class CoreApiValueTest
         assertThrows (IllegalArgumentException.class, () -> CoreControllerMappings.trackBank (-1));
         assertThrows (UnsupportedOperationException.class, () -> CoreControllerMappings.trackBank (0).clear ());
         assertFalse (ControllerMappingContext.empty ().active ());
-        final ControllerMappingContext owner = new ControllerMappingContext (7, "track", 2, "document");
+        final ControllerMappingContext owner = new ControllerMappingContext ("track", 2, "document");
         assertTrue (owner.active ());
-        assertThrows (IllegalArgumentException.class, () -> new ControllerMappingContext (7, "track", 2, ""));
+        assertThrows (IllegalArgumentException.class, () -> new ControllerMappingContext ("track", 2, ""));
         final String raw = "x".repeat (ControllerMappingStorageSnapshot.MAX_LENGTH);
         final ControllerMappingStorageSnapshot storage = new ControllerMappingStorageSnapshot (true, 2, "document", raw);
         assertEquals (raw, storage.value ());
@@ -531,7 +531,7 @@ class CoreApiValueTest
     @Test
     void composedControllerStateRejectsSplitOrOverlappingMusicalOwnership ()
     {
-        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack (4, "drums");
+        final DesiredNoteInputRoute route = DesiredNoteInputRoute.selectedTrack ("drums");
         final DesiredNotePerformance play = new DesiredNotePerformance (DesiredControllerLayout.note (ControllerNoteView.PLAY), route);
         final DesiredControllerWorkspace drum = new DesiredControllerWorkspace ("drum", Set.of (ControllerViewFacet.DRUM_CONTROLLER_LOWER), SessionBankShape.empty ());
         final DesiredControllerWorkspace session = new DesiredControllerWorkspace ("session", Set.of (ControllerViewFacet.SESSION_GRID_FULL), new SessionBankShape (8, 8));
@@ -557,7 +557,7 @@ class CoreApiValueTest
             ControllerActionId.SELECT_PARAMETER_PAGE,
             Set.of (ControllerStateScope.ACTIVE_PARAMETERS));
         final DesiredControllerActions actions = new DesiredControllerActions (Set.of (binding));
-        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "target", 4);
+        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "target");
         final DesiredParameterInteraction interaction = new DesiredParameterInteraction (
             7,
             false,
@@ -606,7 +606,7 @@ class CoreApiValueTest
             ParameterBankId.TRACK_VOLUME,
             ParameterBankId.TRACK_PAN,
             ParameterBankId.GLOBAL));
-        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-cutoff", 3);
+        final ParameterTargetRef target = new ParameterTargetRef (ParameterTargetKind.LIVE, "project-cutoff");
         final ParameterTargetSnapshot snapshot = new ParameterTargetSnapshot (target, "Cutoff", 64, 68, "10.2 kHz", 128, 0.5);
 
         assertTrue (banks.includes (ParameterBankId.PROJECT_REMOTE));
@@ -660,17 +660,16 @@ class CoreApiValueTest
 
 
     @Test
-    void clipEffectsEnforceOwnerGenerationAndTarget ()
+    void clipEffectsRequireOwnerTargetAndPolicy ()
     {
         final ControlId owner = new ControlId ("owner");
         final ClipTargetId target = new ClipTargetId (1);
 
         assertEquals (owner, new ReleaseClipTargetsEffect (owner).owner ());
         assertThrows (NullPointerException.class, () -> new ReleaseClipTargetsEffect (null));
-        assertThrows (NullPointerException.class, () -> new PressClipTargetEffect (null, 0, target, LAUNCH_POLICY));
-        assertThrows (IllegalArgumentException.class, () -> new PressClipTargetEffect (owner, -1, target, LAUNCH_POLICY));
-        assertThrows (NullPointerException.class, () -> new PressClipTargetEffect (owner, 0, null, LAUNCH_POLICY));
-        assertThrows (NullPointerException.class, () -> new PressClipTargetEffect (owner, 0, target, null));
+        assertThrows (NullPointerException.class, () -> new PressClipTargetEffect (null, target, LAUNCH_POLICY));
+        assertThrows (NullPointerException.class, () -> new PressClipTargetEffect (owner, null, LAUNCH_POLICY));
+        assertThrows (NullPointerException.class, () -> new PressClipTargetEffect (owner, target, null));
         assertThrows (NullPointerException.class, () -> new ClipLaunchPolicy (null, ClipLaunchMode.DEFAULT, ClipReleaseTrigger.MAIN));
         assertThrows (NullPointerException.class, () -> new ClipLaunchPolicy (ClipLaunchQuantization.DEFAULT, null, ClipReleaseTrigger.MAIN));
         assertThrows (NullPointerException.class, () -> new ClipLaunchPolicy (ClipLaunchQuantization.DEFAULT, ClipLaunchMode.DEFAULT, null));

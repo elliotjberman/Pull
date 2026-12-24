@@ -40,7 +40,7 @@ public final class FramePageView implements ControllerView
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
         final ApplicationUiSnapshot state = snapshot.bridge ().applicationUi ();
-        return state.available () ? new InputTarget.Context (control, "application-ui:" + state.panelLayout (), state.projectId (), state.generation ()) : null;
+        return state.available () ? new InputTarget.Context (control, "application-ui:" + state.panelLayout (), state.projectId ()) : null;
     }
 
     @Override

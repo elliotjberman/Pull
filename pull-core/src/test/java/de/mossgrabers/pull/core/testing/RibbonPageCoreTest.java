@@ -22,7 +22,7 @@ class RibbonPageCoreTest
     private static final RgbColor OFF = new RgbColor (0, 0, 0);
     private static final RgbColor ON = new RgbColor (30, 30, 30);
     private static final RgbColor SELECTED = new RgbColor (255, 255, 255);
-    private static final ParameterTargetRef TEMPO = new ParameterTargetRef (ParameterTargetKind.LIVE, "ribbon-barrier-tempo", 1);
+    private static final ParameterTargetRef TEMPO = new ParameterTargetRef (ParameterTargetKind.LIVE, "ribbon-barrier-tempo");
 
     @ParameterizedTest
     @CsvSource ({ "ROW1_1, RIBBON_FUNCTION, 0", "ROW1_2, RIBBON_FUNCTION, 1", "ROW1_3, RIBBON_FUNCTION, 2", "ROW1_4, RIBBON_FUNCTION, 3", "ROW1_5, RIBBON_FUNCTION, 4", "ROW1_6, RIBBON_FUNCTION, 5",

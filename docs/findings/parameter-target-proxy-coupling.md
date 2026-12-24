@@ -18,8 +18,8 @@ parameter smoke passed on September 19, 2026. Unobservable remote remapping and 
 ## What the integration resolves
 
 Core owns control-to-target bindings and cancellation. Migrated parameter pages use named bounded
-banks, independent of physical encoders. Shell target references fence domain, owner, page, role and
-generation; wrappers and display names are not identities. Mutable actuators are checked during
+banks, independent of physical encoders. Shell target references fence domain, owner, page and
+role; wrappers and display names are not identities. Mutable actuators are checked during
 preparation and again during application.
 
 These parameter identity and cleanup guarantees cover ordinary native mix roles and Device/page/slot

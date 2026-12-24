@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BrowserPageCoreIntegrationTest
 {
-    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "browser-tempo", 1);
+    private static final ParameterTargetRef TARGET = new ParameterTargetRef (ParameterTargetKind.LIVE, "browser-tempo");
 
     @Test
     void freshCoreAdoptsAnAlreadyOpenBrowserFromItsInitialObservation ()
