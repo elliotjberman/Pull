@@ -41,6 +41,7 @@ import de.mossgrabers.framework.daw.midi.INoteRepeat;
 import de.mossgrabers.framework.daw.midi.ArpeggiatorMode;
 import de.mossgrabers.framework.daw.constants.Resolution;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
+import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.TrackType;
 import de.mossgrabers.pull.core.api.effect.TrackEffect;
 import de.mossgrabers.pull.core.api.TrackMonitorMode;
@@ -200,19 +201,13 @@ class BoundedControllerBridgeTest
     }
 
     @Test
-    void admitsOnlyTheInstalledStableButtonConsumptionTargets ()
+    void anyButtonCanBeHeldWhilePressingSomethingElseButPadsKeepTheirOwnDispatch ()
     {
         final BridgeFixture fixture = new BridgeFixture ();
-
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("SELECT"))));
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("DUPLICATE"))));
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("RECORD"))));
-        for (int index = 1; index <= 8; index++)
-            fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_" + index))));
-
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("BROWSE"))));
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("STOP_CLIP"))));
-        assertThrows (IllegalArgumentException.class, () -> fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("ROW2_1"))));
+        for (final String button: List.of ("RECORD", "MUTE", "SOLO", "SHIFT", "ROW1_1", "ROW2_8", "SCENE1"))
+            fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button (button))));
+        for (final ControlId other: List.of (PushControlIds.pad (1), PushControlIds.button ("PAD64"), PushControlIds.button ("NO_SUCH_BUTTON")))
+            assertThrows (IllegalArgumentException.class, () -> fixture.bridge.prepare (new ConsumeControllerButtonEffect (other)));
     }
 
 

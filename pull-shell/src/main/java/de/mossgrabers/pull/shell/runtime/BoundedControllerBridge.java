@@ -1398,19 +1398,14 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
+    /** Any button can be held while pressing something else; the core decides which ones mean something. */
     private static Map<ControlId, ButtonID> consumableButtons ()
     {
-        final Map<ControlId, ButtonID> buttons = new LinkedHashMap<> ();
-        buttons.put (PushControlIds.button (ButtonID.SELECT.name ()), ButtonID.SELECT);
-        buttons.put (PushControlIds.button (ButtonID.BROWSE.name ()), ButtonID.BROWSE);
-        buttons.put (PushControlIds.button (ButtonID.STOP_CLIP.name ()), ButtonID.STOP_CLIP);
-        buttons.put (PushControlIds.button (ButtonID.DELETE.name ()), ButtonID.DELETE);
-        buttons.put (PushControlIds.button (ButtonID.DUPLICATE.name ()), ButtonID.DUPLICATE);
-        buttons.put (PushControlIds.button (ButtonID.RECORD.name ()), ButtonID.RECORD);
-        for (int index = 0; index < 8; index++)
+        final Map<ControlId, ButtonID> buttons = new HashMap<> ();
+        for (final ButtonID button: ButtonID.values ())
         {
-            final ButtonID button = ButtonID.get (ButtonID.ROW1_1, index);
-            buttons.put (PushControlIds.button (button.name ()), button);
+            if (!ButtonID.isInRange (button, ButtonID.PAD1, 64))
+                buttons.put (PushControlIds.button (button.name ()), button);
         }
         return Map.copyOf (buttons);
     }

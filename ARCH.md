@@ -145,6 +145,8 @@ Every Session, VS, Drum and Note page that shows the track footer uses the same
 monitoring, both without selecting it; held Shift lights observed monitoring in green. Groups,
 returns and Master have no monitor chord and keep their existing Shift behavior.
 
+Any button except a pad can be held as a modifier; which chords exist is the core's decision alone.
+
 Selected-track Mute/Solo is page-independent. Stop normally targets the private selected track;
 its supported chords target the exact Session bank/track and consume the plain release action.
 Toggle lanes serialize dependent writes across host read-back. Migrated track-navigation arrows step one track;
