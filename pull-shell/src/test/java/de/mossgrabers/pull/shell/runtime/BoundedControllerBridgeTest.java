@@ -41,8 +41,11 @@ import de.mossgrabers.framework.daw.midi.INoteRepeat;
 import de.mossgrabers.framework.daw.midi.ArpeggiatorMode;
 import de.mossgrabers.framework.daw.constants.Resolution;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.ControlId;
+import de.mossgrabers.pull.core.api.TrackType;
+import de.mossgrabers.pull.core.api.effect.TrackEffect;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.framework.featuregroup.IMode;
 import de.mossgrabers.framework.featuregroup.IView;
 import de.mossgrabers.framework.mode.Modes;
@@ -68,7 +71,6 @@ import de.mossgrabers.pull.core.api.ParameterBankId;
 import de.mossgrabers.pull.core.api.ParameterTargetRef;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.SessionBankShape;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackColorEffect;
 import de.mossgrabers.pull.core.api.effect.TapTempoEffect;
 import de.mossgrabers.pull.core.api.effect.ProjectHistoryEffect;
 import de.mossgrabers.pull.core.api.effect.ProjectHistoryAction;
@@ -81,11 +83,7 @@ import de.mossgrabers.pull.core.api.effect.ProjectNavigationDirection;
 import de.mossgrabers.pull.core.api.effect.SetProjectEngineEffect;
 import de.mossgrabers.pull.core.api.effect.SetProjectTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.SetNoteViewPreferenceEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackAction;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackActionEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackBoolean;
 import de.mossgrabers.pull.core.api.effect.SendNoteInputMidiEffect;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackBooleanEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.TransportState;
@@ -203,19 +201,13 @@ class BoundedControllerBridgeTest
     }
 
     @Test
-    void admitsOnlyTheInstalledStableButtonConsumptionTargets ()
+    void anyButtonCanBeHeldWhilePressingSomethingElseButPadsKeepTheirOwnDispatch ()
     {
         final BridgeFixture fixture = new BridgeFixture ();
-
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("SELECT"))));
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("DUPLICATE"))));
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("RECORD"))));
-        for (int index = 1; index <= 8; index++)
-            fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_" + index))));
-
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("BROWSE"))));
-        fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("STOP_CLIP"))));
-        assertThrows (IllegalArgumentException.class, () -> fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button ("ROW2_1"))));
+        for (final String button: List.of ("RECORD", "MUTE", "SOLO", "SHIFT", "ROW1_1", "ROW2_8", "SCENE1"))
+            fixture.bridge.apply (fixture.bridge.prepare (new ConsumeControllerButtonEffect (PushControlIds.button (button))));
+        for (final ControlId other: List.of (PushControlIds.pad (1), PushControlIds.button ("PAD64"), PushControlIds.button ("NO_SUCH_BUTTON")))
+            assertThrows (IllegalArgumentException.class, () -> fixture.bridge.prepare (new ConsumeControllerButtonEffect (other)));
     }
 
 
@@ -341,21 +333,23 @@ class BoundedControllerBridgeTest
 
 
     @Test
-    void trackColorWritesOnlyTheStillSelectedTrackAndReflectsLaterReadback ()
+    void aPreparedTrackChangeStaysWithItsTrackAndShowsOnlyAfterReadback ()
     {
         final BridgeFixture fixture = new BridgeFixture ();
+        fixture.drum.cursorPinnedTo = "elsewhere";
         final var subscriptions = subscriptions (BridgeSubscription.SELECTED_TRACK);
         final var color = new RgbColor (31, 145, 210);
         fixture.bridge.refresh (1, subscriptions, DesiredParameterBanks.empty ());
-        final var stale = fixture.bridge.prepare (new SetSelectedTrackColorEffect ("track-a", color));
+        final var original = fixture.bridge.snapshot ().selectedTrack ().color ();
+        final var prepared = fixture.bridge.prepare (new TrackEffect ("track-a", new TrackEffect.Color (color)));
         fixture.selected.channelID = "track-b";
-        fixture.bridge.apply (stale);
+        fixture.bridge.apply (prepared);
         assertTrue (fixture.selected.colorWrites.isEmpty ());
 
+        fixture.selected.channelID = "track-a";
+        fixture.bridge.apply (prepared);
+        assertEquals (List.of ("track-a:" + color), fixture.selected.colorWrites);
         fixture.bridge.refresh (2, subscriptions, DesiredParameterBanks.empty ());
-        final var original = fixture.bridge.snapshot ().selectedTrack ().color ();
-        fixture.bridge.apply (fixture.bridge.prepare (new SetSelectedTrackColorEffect ("track-b", color)));
-        assertEquals (List.of ("track-b:" + color), fixture.selected.colorWrites);
         assertEquals (original, fixture.bridge.snapshot ().selectedTrack ().color ());
 
         fixture.selected.observedColor = color;
@@ -1010,7 +1004,7 @@ class BoundedControllerBridgeTest
         window.advanceAssignments ();
         fixture.bridge.refresh (2, requested, banks);
         final var before = fixture.bridge.snapshot ();
-        assertEquals ("a-0", before.currentTrackBank ().tracks ().getFirst ().track ().channelId ());
+        assertEquals ("a-0", before.currentTrackBank ().tracks ().getFirst ().channelId ());
         assertEquals ("a-0", before.parameters ().slots ().get (ParameterSlot.trackVolume (0)).identity ().ownerId ());
 
         window.prefix = "b";
@@ -1024,52 +1018,21 @@ class BoundedControllerBridgeTest
         window.advanceAssignments ();
         fixture.bridge.refresh (4, requested, banks);
         final var after = fixture.bridge.snapshot ();
-        assertEquals (after.currentTrackBank ().tracks ().getFirst ().track ().channelId (), after.parameters ().slots ().get (ParameterSlot.trackVolume (0)).identity ().ownerId ());
+        assertEquals (after.currentTrackBank ().tracks ().getFirst ().channelId (), after.parameters ().slots ().get (ParameterSlot.trackVolume (0)).identity ().ownerId ());
         assertEquals ("channel-volume", after.parameters ().slots ().get (ParameterSlot.trackVolume (0)).identity ().domain ());
     }
 
 
     @Test
-    void rejectsPreparedSelectedTrackActionAfterTargetHandoff ()
-    {
-        final BridgeFixture fixture = new BridgeFixture ();
-        fixture.bridge.refresh (1, subscriptions (BridgeSubscription.SELECTED_TRACK), DesiredParameterBanks.empty ());
-        final ControllerBridge.PreparedAction prepared = fixture.bridge.prepare (
-            new SetSelectedTrackBooleanEffect ("track-a", SelectedTrackBoolean.RECORD_ARMED, true));
-
-        fixture.selected.channelID = "track-b";
-        fixture.bridge.apply (prepared);
-
-        assertEquals (0, fixture.selected.armedWriteCount);
-    }
-
-
-    @Test
-    void createsANewClipThroughTheDisplayIndependentSelectedTrackAction ()
+    void createsANewClipOnTheTrackAtTheCursor ()
     {
         final BridgeFixture fixture = new BridgeFixture ();
         fixture.bridge.refresh (1, subscriptions (BridgeSubscription.SELECTED_TRACK), DesiredParameterBanks.empty ());
 
         fixture.bridge.apply (fixture.bridge.prepare (
-            new SelectedTrackActionEffect ("track-a", SelectedTrackAction.CREATE_NEW_CLIP)));
+            new TrackEffect ("track-a", TrackEffect.Action.CREATE_NEW_CLIP)));
 
         assertEquals (1, fixture.newClipCount);
-    }
-
-
-    @Test
-    void keepsQuantizedAndImmediateSelectedTrackStopActuatorsDistinct ()
-    {
-        final BridgeFixture fixture = new BridgeFixture ();
-        fixture.bridge.refresh (1, subscriptions (BridgeSubscription.SELECTED_TRACK), DesiredParameterBanks.empty ());
-
-        fixture.bridge.apply (fixture.bridge.prepare (
-            new SelectedTrackActionEffect ("track-a", SelectedTrackAction.STOP)));
-        fixture.bridge.apply (fixture.bridge.prepare (
-            new SelectedTrackActionEffect ("track-a", SelectedTrackAction.STOP_IMMEDIATELY)));
-
-        assertEquals (1, fixture.selected.stopCount);
-        assertEquals (1, fixture.selected.immediateStopCount);
     }
 
 
@@ -1764,7 +1727,8 @@ class BoundedControllerBridgeTest
                     case "getName" -> "Track " + slot;
                     case "getVolumeParameter" -> volume;
                     case "getColor" -> ColorEx.GRAY;
-                    case "getMonitorMode" -> de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode.OFF;
+                    case "getMonitorMode" -> TrackMonitorMode.OFF;
+                    case "getType" -> de.mossgrabers.framework.daw.resource.ChannelType.AUDIO;
                     default -> relaxedValue (method.getReturnType ());
                 }));
             }
@@ -1979,9 +1943,9 @@ class BoundedControllerBridgeTest
         private RgbColor observedColor = new RgbColor (204, 51, 26);
 
         @Override
-        public void setColor (final float red, final float green, final float blue)
+        public void setColor (final ColorEx color)
         {
-            this.colorWrites.add (this.channelID + ":" + new RgbColor (Math.round (red * 255), Math.round (green * 255), Math.round (blue * 255)));
+            this.colorWrites.add (this.channelID + ":" + RgbColor.ofNormalized (color.getRed (), color.getGreen (), color.getBlue ()));
         }
 
         private boolean armed;
@@ -2050,16 +2014,13 @@ class BoundedControllerBridgeTest
 
 
             @Override
-            public SelectedTrackNoteTargetSnapshot snapshot ()
+            public TrackSnapshot snapshot ()
             {
                 if (this.childId == null)
                     return MutableSelectedTarget.this.snapshot ();
-                return new SelectedTrackNoteTargetSnapshot (this.childId, true, "Kit", 0.0, 0.0, 0.0, "Instrument", 3, true, false, false, false, true, false, SelectedTrackMonitorMode.AUTO, false, false, false, false, true, 0.75, 0.5);
+                return new TrackSnapshot (this.childId, "Kit", 3, TrackType.INSTRUMENT, true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, false, new RgbColor (0, 0, 0));
             }
         }
-        private int armedWriteCount;
-        private int stopCount;
-        private int immediateStopCount;
 
 
         @Override
@@ -2070,54 +2031,10 @@ class BoundedControllerBridgeTest
 
 
         @Override
-        public SelectedTrackNoteTargetSnapshot snapshot ()
+        public TrackSnapshot snapshot ()
         {
             this.snapshotCount++;
-            return new SelectedTrackNoteTargetSnapshot (
-                this.channelID,
-                true,
-                "Drums",
-                this.observedColor.red () / 255.0,
-                this.observedColor.green () / 255.0,
-                this.observedColor.blue () / 255.0,
-                "Instrument",
-                2,
-                !this.group,
-                false,
-                this.group,
-                false,
-                true,
-                this.armed,
-                SelectedTrackMonitorMode.AUTO,
-                false,
-                false,
-                false,
-                false,
-                true,
-                0.75,
-                0.5);
-        }
-
-
-        @Override
-        public void setArmed (final boolean newArmed)
-        {
-            this.armedWriteCount++;
-            this.armed = newArmed;
-        }
-
-
-        @Override
-        public void stop ()
-        {
-            this.stopCount++;
-        }
-
-
-        @Override
-        public void stopImmediately ()
-        {
-            this.immediateStopCount++;
+            return new TrackSnapshot (this.channelID, "Drums", 2, this.group ? TrackType.GROUP : TrackType.INSTRUMENT, true, true, false, !this.group, false, true, this.armed, TrackMonitorMode.AUTO, false, false, false, false, false, this.observedColor);
         }
 
 
@@ -2127,6 +2044,7 @@ class BoundedControllerBridgeTest
     private static final class MutableDrum
     {
         private final MutableSelectedTarget selected;
+        private String cursorPinnedTo;
         private String deviceID = "device-a";
         private String padChannelID = "pad-a";
         private int baseMidiNote = 36;
@@ -2152,7 +2070,7 @@ class BoundedControllerBridgeTest
             return proxy (ICursorTrack.class, (proxy, method, arguments) -> switch (method.getName ())
             {
                 case "doesExist" -> Boolean.TRUE;
-                case "getChannelID" -> this.selected.channelID;
+                case "getChannelID" -> this.cursorPinnedTo == null ? this.selected.channelID : this.cursorPinnedTo;
                 case "getSlotBank" -> slotBank;
                 default -> relaxedValue (method.getReturnType ());
             });

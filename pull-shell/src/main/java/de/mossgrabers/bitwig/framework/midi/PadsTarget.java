@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
 import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 
 
 /**
@@ -58,9 +58,10 @@ final class PadsTarget implements IPadsNoteTarget
 
     /** {@inheritDoc} */
     @Override
-    public SelectedTrackNoteTargetSnapshot snapshot ()
+    public TrackSnapshot snapshot ()
     {
-        return this.resolved ().snapshot ();
+        final SelectedTrackTargetState target = this.resolved ();
+        return target.snapshot (target == this.selection);
     }
 
 

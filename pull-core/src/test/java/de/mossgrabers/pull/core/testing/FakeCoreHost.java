@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.core.testing;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ClipTargetId;
 import de.mossgrabers.pull.core.api.ControlId;
@@ -10,7 +11,6 @@ import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ControllerCore;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.StateEnvelope;
 import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
@@ -374,7 +374,7 @@ final class FakeCoreHost
      *
      * @param selectedTrack Selected-track state
      */
-    void selectedTrack (final SelectedTrackSnapshot selectedTrack)
+    void selectedTrack (final TrackSnapshot selectedTrack)
     {
         this.bridge = new ControllerBridgeSnapshot (
             this.bridge.transport (),

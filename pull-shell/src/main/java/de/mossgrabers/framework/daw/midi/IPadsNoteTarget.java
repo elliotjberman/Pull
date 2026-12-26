@@ -3,6 +3,7 @@
 
 package de.mossgrabers.framework.daw.midi;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 
 /**
  * A track the pads can address: its identity, what it is playing, and the permanent controller
@@ -28,7 +29,7 @@ public interface IPadsNoteTarget
      *
      * @return The current target snapshot
      */
-    SelectedTrackNoteTargetSnapshot snapshot ();
+    TrackSnapshot snapshot ();
 
 
     /**

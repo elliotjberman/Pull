@@ -10,16 +10,11 @@ import de.mossgrabers.framework.daw.data.ICursorTrack;
 import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.framework.daw.resource.ChannelType;
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
-import de.mossgrabers.pull.core.api.CurrentTrackTarget;
-import de.mossgrabers.pull.core.api.TrackMonitorMode;
-import de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect;
 import de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect;
-import de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect;
-import de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect;
 import org.junit.jupiter.api.Test;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -41,148 +36,26 @@ class CurrentTrackBankHostTest
         final var bank = f.host.snapshot ();
         assertEquals (8, bank.tracks ().size ());
         assertEquals (8, bank.offset ());
-        assertEquals ("effect-0", bank.tracks ().getFirst ().track ().channelId ());
-        assertTrue (bank.tracks ().getFirst ().track ().recordArmed ());
-        assertEquals (64.0 / 127, bank.tracks ().getFirst ().vuLeft ());
+        assertEquals ("effect-0", bank.tracks ().getFirst ().channelId ());
+        assertTrue (bank.tracks ().getFirst ().recordArmed ());
+        assertEquals (64.0 / 127, bank.meters ().getFirst ().left ());
         assertEquals ("main-0", bank.cursorChannelId ());
         assertFalse (bank.cursorPinned ());
     }
 
     @Test
-    void absoluteWriteRemainsARequestUntilLaterHostAdvancement ()
+    void describesEmptySlotsAndUnknownBanksAsNoTracks ()
     {
         final Fixture f = new Fixture ();
-        f.host.refresh ();
-        f.host.apply (f.host.prepare (new SetCurrentTrackBooleanEffect (f.target (), SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true)));
-        assertEquals (List.of ("main-0:arm:true"), f.calls);
-        f.host.refresh ();
-        assertFalse (f.host.snapshot ().tracks ().getFirst ().track ().recordArmed ());
-        f.advanceHost ();
-        f.host.refresh ();
-        assertTrue (f.host.snapshot ().tracks ().getFirst ().track ().recordArmed ());
-    }
-
-    @Test
-    void monitorWriteTargetsTheExactUnselectedTrackAndWaitsForHostAdvancement ()
-    {
-        final Fixture f = new Fixture ();
-        f.main.tracks[0].monitorMode = SelectedTrackMonitorMode.AUTO;
-        f.host.refresh ();
-        assertEquals (TrackMonitorMode.AUTO, f.host.snapshot ().tracks ().getFirst ().monitorMode ());
-        assertFalse (f.host.snapshot ().tracks ().getFirst ().monitoring ());
-        for (final TrackMonitorMode mode: List.of (TrackMonitorMode.ON, TrackMonitorMode.OFF, TrackMonitorMode.AUTO))
-        {
-            f.calls.clear ();
-            final var before = f.host.snapshot ();
-            f.host.apply (f.host.prepare (new SetCurrentTrackMonitorEffect (f.target (), mode)));
-            assertEquals (List.of ("main-0:monitor:" + mode), f.calls);
-            f.host.refresh ();
-            assertEquals (before, f.host.snapshot (), "submission cannot acknowledge the mode");
-            f.advanceHost ();
-            f.host.refresh ();
-            assertEquals (mode, f.host.snapshot ().tracks ().getFirst ().monitorMode ());
-            assertEquals (mode == TrackMonitorMode.ON, f.host.snapshot ().tracks ().getFirst ().monitoring ());
-        }
-    }
-
-    @Test
-    void monitorWriteNeverReachesAReplacementTrack ()
-    {
-        final Fixture f = new Fixture ();
-        f.host.refresh ();
-        final var prepared = f.host.prepare (new SetCurrentTrackMonitorEffect (f.target (), TrackMonitorMode.ON));
-        f.main.tracks[0].id = "replacement";
-        f.host.apply (prepared);
-        assertTrue (f.calls.isEmpty ());
-        f.host.refresh ();
-        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (prepared.effect ()));
-    }
-
-    @Test
-    void selectionDuplicateAndDeleteOperateOnExactEffectBankSlot ()
-    {
-        final Fixture f = new Fixture ();
-        f.current = f.effects;
-        f.host.refresh ();
-        for (final var action: List.of (CurrentTrackActionEffect.Action.SELECT, CurrentTrackActionEffect.Action.DUPLICATE, CurrentTrackActionEffect.Action.REMOVE))
-            f.host.apply (f.host.prepare (new CurrentTrackActionEffect (f.target (), action)));
-        assertEquals (List.of ("effect-0:select", "effect-0:duplicate", "effect-0:remove"), f.calls);
-        assertTrue (f.host.snapshot ().tracks ().getFirst ().track ().exists ());
-        assertFalse (f.host.snapshot ().tracks ().getFirst ().track ().selected ());
-    }
-
-    @Test
-    void applyRejectsBankSwitchScrollReplacementAndPositionChangeBeforeRefresh ()
-    {
-        for (int change = 0; change < 4; change++)
-        {
-            final Fixture f = new Fixture ();
-            f.host.refresh ();
-            final var prepared = f.host.prepare (new CurrentTrackActionEffect (f.target (), CurrentTrackActionEffect.Action.REMOVE));
-            switch (change)
-            {
-                case 0 -> f.current = f.upper;
-                case 1 -> f.main.offset++;
-                case 2 -> f.main.tracks[0].id = "replacement";
-                case 3 -> f.main.tracks[0].position++;
-            }
-            f.host.apply (prepared);
-            assertTrue (f.calls.isEmpty (), "stale case " + change);
-            f.host.refresh ();
-            // Another bank or another track in the slot is refused; the same track in the same slot is the same target.
-            if (change == 0 || change == 2)
-                assertThrows (IllegalArgumentException.class, () -> f.host.prepare (prepared.effect ()));
-            else
-                assertEquals (prepared.effect (), f.host.prepare (prepared.effect ()).effect ());
-        }
-    }
-
-    @Test
-    void emptySlotAndUnknownBankFailClosed ()
-    {
-        final Fixture f = new Fixture ();
-        f.host.refresh ();
-        final var old = f.target ();
         f.main.tracks[0].exists = false;
+        f.main.tracks[1].monitorMode = TrackMonitorMode.ON;
         f.host.refresh ();
-        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (new CurrentTrackActionEffect (old, CurrentTrackActionEffect.Action.DUPLICATE)));
+        assertFalse (f.host.snapshot ().tracks ().getFirst ().exists ());
+        assertEquals (TrackMonitorMode.ON, f.host.snapshot ().tracks ().get (1).monitorMode ());
+        assertTrue (f.host.snapshot ().tracks ().get (1).monitoring ());
         f.current = f.newBank ("unregistered");
         f.host.refresh ();
         assertEquals (CurrentTrackBankSnapshot.empty (), f.host.snapshot ());
-    }
-
-    @Test
-    void groupEntryRequiresAlreadySelectedLiveCursorAndNeverSchedulesSelection ()
-    {
-        final Fixture f = new Fixture ();
-        f.main.tracks[0].group = true;
-        f.main.tracks[0].selected = true;
-        f.host.refresh ();
-        final var enter = f.host.prepare (new CurrentTrackActionEffect (f.target (), CurrentTrackActionEffect.Action.ENTER_SELECTED_GROUP));
-        f.main.tracks[0].selected = false;
-        f.host.apply (enter);
-        assertTrue (f.calls.isEmpty ());
-        f.main.tracks[0].selected = true;
-        f.cursorId = "other";
-        f.host.apply (enter);
-        assertTrue (f.calls.isEmpty ());
-        f.cursorId = "main-0";
-        f.host.apply (enter);
-        assertEquals (List.of ("main-0:enter"), f.calls);
-        assertFalse (f.main.tracks[0].expanded, "UI expansion is independent of the cursor child selector");
-    }
-
-    @Test
-    void rejectsUnselectedAndNonGroupEntryAtPreparation ()
-    {
-        final Fixture f = new Fixture ();
-        f.host.refresh ();
-        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (new CurrentTrackActionEffect (f.target (), CurrentTrackActionEffect.Action.ENTER_SELECTED_GROUP)));
-        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (new SetCurrentTrackBooleanEffect (f.target (), SetCurrentTrackBooleanEffect.Property.GROUP_EXPANDED, true)));
-        f.main.tracks[0].group = true;
-        f.main.tracks[0].selected = false;
-        f.host.refresh ();
-        assertThrows (IllegalArgumentException.class, () -> f.host.prepare (new CurrentTrackActionEffect (f.target (), CurrentTrackActionEffect.Action.ENTER_SELECTED_GROUP)));
     }
 
     @Test
@@ -262,15 +135,14 @@ class CurrentTrackBankHostTest
     }
 
     @Test
-    void sceneScrollKeepsAPreparedTrackTarget ()
+    void sceneScrollLeavesTheTracksAlone ()
     {
         final Fixture f = new Fixture ();
         f.host.refresh ();
-        final var select = f.host.prepare (new CurrentTrackActionEffect (f.target (), CurrentTrackActionEffect.Action.SELECT));
+        final var before = f.host.snapshot ();
         f.main.sceneOffset++;
         f.host.refresh ();
-        f.host.apply (select);
-        assertEquals (List.of ("main-0:select"), f.calls);
+        assertEquals (before.tracks (), f.host.snapshot ().tracks ());
         assertEquals (1, f.host.snapshot ().sceneOffset ());
     }
 
@@ -370,11 +242,6 @@ class CurrentTrackBankHostTest
         final CurrentTrackBankHost host = new CurrentTrackBankHost (this.model, List.of (this.main.proxy, this.upper.proxy));
 
         Bank newBank (final String name) { return new Bank (name, this.calls, this.pending); }
-        CurrentTrackTarget target ()
-        {
-            final var bank = this.host.snapshot ();
-            return new CurrentTrackTarget (bank.bankId (), 0, bank.tracks ().getFirst ().track ().channelId ());
-        }
         CurrentTrackNavigationEffect navigation (final CurrentTrackNavigationEffect.Operation operation)
         {
             final var bank = this.host.snapshot ();
@@ -431,7 +298,7 @@ class CurrentTrackBankHostTest
         boolean group;
         boolean expanded;
         boolean armed;
-        SelectedTrackMonitorMode monitorMode = SelectedTrackMonitorMode.OFF;
+        TrackMonitorMode monitorMode = TrackMonitorMode.OFF;
         int vu;
         final ITrack proxy;
         Track (final String id, final int position, final List<String> calls, final List<Runnable> pending)
@@ -446,16 +313,12 @@ class CurrentTrackBankHostTest
                 case "isActivated" -> true;
                 case "isRecArm" -> this.armed;
                 case "getMonitorMode" -> this.monitorMode;
-                case "isMonitor" -> this.monitorMode == SelectedTrackMonitorMode.ON;
+                case "isMonitor" -> this.monitorMode == TrackMonitorMode.ON;
                 case "isGroup" -> this.group;
                 case "isGroupExpanded" -> this.expanded;
                 case "getVuLeft", "getVuRight" -> this.vu;
                 case "getColor" -> ColorEx.BLUE;
                 case "getType" -> this.group ? ChannelType.GROUP : ChannelType.INSTRUMENT;
-                case "select", "duplicate", "remove", "enter" -> { calls.add (this.id + ":" + method.getName ()); yield null; }
-                case "setRecArm" -> { final boolean value = (Boolean) args[0]; calls.add (this.id + ":arm:" + value); pending.add (() -> this.armed = value); yield null; }
-                case "setMonitorMode" -> { final SelectedTrackMonitorMode value = (SelectedTrackMonitorMode) args[0]; calls.add (this.id + ":monitor:" + value); pending.add (() -> this.monitorMode = value); yield null; }
-                case "setGroupExpanded" -> { final boolean value = (Boolean) args[0]; calls.add (this.id + ":expanded:" + value); pending.add (() -> this.expanded = value); yield null; }
                 default -> defaultValue (method.getReturnType ());
             });
         }

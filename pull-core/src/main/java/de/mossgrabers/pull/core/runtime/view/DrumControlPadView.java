@@ -18,7 +18,7 @@ import de.mossgrabers.pull.core.api.CoreControls;
 import de.mossgrabers.pull.core.api.DesiredControllerMappings;
 import de.mossgrabers.pull.core.api.DesiredNotePerformance;
 import de.mossgrabers.pull.core.api.DesiredNoteRepeat;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.SetControllerMappingStorageEffect;
 import de.mossgrabers.pull.core.api.event.ControllerTickEvent;
@@ -83,7 +83,7 @@ public final class DrumControlPadView implements ControllerView
         if (!(event instanceof SnapshotChangedEvent) && !(event instanceof ControllerTickEvent))
             return List.of ();
         final ControllerMappingStorageSnapshot storage = snapshot.bridge ().controllerMappingFeedback ().storage ();
-        final SelectedTrackSnapshot selected = PadsTrack.of (snapshot);
+        final TrackSnapshot selected = PadsTrack.of (snapshot);
         final TrackMappingRegistry registry = eligible (snapshot) ? TrackMappingRegistry.parse (storage.documentId (), storage.value ()).orElse (null) : null;
         if (registry == null || registry.bank (selected.channelId ()) >= 0 || registry.full ())
         {
@@ -136,7 +136,7 @@ public final class DrumControlPadView implements ControllerView
 
     private static boolean eligible (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = PadsTrack.of (snapshot);
+        final TrackSnapshot selected = PadsTrack.of (snapshot);
         return DrumTarget.engaged (snapshot) && TrackMappingRegistry.isUuid (selected.channelId ()) &&
             snapshot.bridge ().controllerMappingFeedback ().storage ().available ();
     }
@@ -144,7 +144,7 @@ public final class DrumControlPadView implements ControllerView
 
     private static ControllerMappingContext context (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = PadsTrack.of (snapshot);
+        final TrackSnapshot selected = PadsTrack.of (snapshot);
         final ControllerMappingStorageSnapshot storage = snapshot.bridge ().controllerMappingFeedback ().storage ();
         return new ControllerMappingContext (selected.channelId (), storage.revision (), storage.documentId ());
     }

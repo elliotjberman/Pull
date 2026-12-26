@@ -12,6 +12,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.util.*;
 import java.util.stream.IntStream;
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
+import static de.mossgrabers.pull.core.testing.TestTrack.bank;
 import static de.mossgrabers.pull.core.api.LegacyControllerPageRequest.Operation.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,26 +44,27 @@ class InfoPageCoreTest
     void trackButtonsWorkAsTheyDoOnEveryOtherPage (final String page)
     {
         final var host = configuration (false, page);
-        final var third = new CurrentTrackTarget ("main", 2, "track-2");
+        final var third = "track-2";
         assertEquals (new RgbColor (100, 150, 200), light (host, "ROW1_3"));
         assertTrue (text (host).contains ("Track 2"));
 
         edge (host, "ROW1_3", true);
-        assertTrue (effects (host, CurrentTrackActionEffect.class).isEmpty ());
+        assertTrue (effects (host, TrackEffect.class).isEmpty ());
         edge (host, "ROW1_3", false);
-        assertEquals (List.of (new CurrentTrackActionEffect (third, CurrentTrackActionEffect.Action.SELECT)), effects (host, CurrentTrackActionEffect.class));
+        final var selected = new TrackEffect (third, TrackEffect.Action.SELECT);
+        assertEquals (List.of (selected), effects (host, TrackEffect.class));
 
         edge (host, "RECORD", true);
         edge (host, "ROW1_3", true);
         edge (host, "ROW1_3", false);
         edge (host, "RECORD", false);
-        assertEquals (List.of (new SetCurrentTrackBooleanEffect (third, SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true)), effects (host, SetCurrentTrackBooleanEffect.class));
+        final var armed = new TrackEffect (third, new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true));
+        assertEquals (List.of (selected, armed), effects (host, TrackEffect.class));
 
         edge (host, "SHIFT", true);
         edge (host, "ROW1_3", true);
         edge (host, "ROW1_3", false);
-        assertEquals (List.of (new SetCurrentTrackMonitorEffect (third, TrackMonitorMode.ON)), effects (host, SetCurrentTrackMonitorEffect.class));
-        assertEquals (1, effects (host, CurrentTrackActionEffect.class).size (), "neither chord changes the selection");
+        assertEquals (List.of (selected, armed, new TrackEffect (third, new TrackEffect.Switch (TrackEffect.Property.MONITORING, true))), effects (host, TrackEffect.class), "neither chord changes the selection");
         assertEquals (page, page (host));
     }
 
@@ -74,7 +77,7 @@ class InfoPageCoreTest
         host.bridge (bridge (false, "effect", ControllerHardwareSnapshot.empty ()));
         host.bridge (bridge (false, "main", ControllerHardwareSnapshot.empty ()));
         edge (host, "ROW1_3", false);
-        assertTrue (effects (host, CurrentTrackActionEffect.class).isEmpty ());
+        assertTrue (effects (host, TrackEffect.class).isEmpty ());
         edge (host, "ROW1_3", true);
         final String otherTab = page.equals ("INFO") ? "ROW2_2" : "ROW2_1";
         edge (host, otherTab, true);
@@ -83,7 +86,7 @@ class InfoPageCoreTest
         edge (host, "ROW1_3", false);
         edge (host, otherTab, false);
         assertEquals (page, page (host));
-        assertEquals (1, effects (host, CurrentTrackActionEffect.class).size (), "the same track buttons stay in place across pages");
+        assertEquals (1, effects (host, TrackEffect.class).size (), "the same track buttons stay in place across pages");
         edge (host, otherTab, true);
         assertEquals (page, page (host));
         edge (host, otherTab, false);
@@ -97,12 +100,11 @@ class InfoPageCoreTest
         final var host = configuration (true, page);
         edge (host, "STOP_CLIP", true);
         edge (host, "ROW1_3", true);
-        assertEquals (List.of (new StopSessionTrackEffect (3, new SessionBankShape (8, 8), 2, "track-2", true)), effects (host, StopSessionTrackEffect.class));
+        assertEquals (List.of (new TrackEffect ("track-2", TrackEffect.Action.STOP_IMMEDIATELY)), effects (host, TrackEffect.class));
         assertTrue (effects (host, ConsumeControllerButtonEffect.class).contains (new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_3"))));
         edge (host, "ROW1_3", false);
         edge (host, "STOP_CLIP", false);
-        assertTrue (effects (host, CurrentTrackActionEffect.class).isEmpty ());
-        assertTrue (effects (host, SelectedTrackActionEffect.class).isEmpty ());
+        assertEquals (1, effects (host, TrackEffect.class).size (), "releasing neither selects the track nor stops the selected one");
         assertTrue (effects (host, StopSessionBankEffect.class).isEmpty ());
     }
 
@@ -118,8 +120,7 @@ class InfoPageCoreTest
             edge (host, button, false);
             edge (host, "STOP_CLIP", false);
             assertEquals (button.equals ("ROW2_1") ? "INFO" : button.equals ("ROW2_2") ? "SETUP" : page, page (host));
-            assertTrue (effects (host, SelectedTrackActionEffect.class).isEmpty ());
-            assertTrue (effects (host, StopSessionTrackEffect.class).isEmpty ());
+            assertTrue (effects (host, TrackEffect.class).isEmpty ());
         }
     }
 
@@ -139,8 +140,7 @@ class InfoPageCoreTest
         edge (host, "STOP_CLIP", true);
         edge (host, "ROW1_2", true);
         edge (host, "ROW1_2", false);
-        assertEquals (1, effects (host, CurrentTrackActionEffect.class).size ());
-        assertTrue (effects (host, StopSessionTrackEffect.class).isEmpty ());
+        assertEquals (List.of (new TrackEffect ("track-1", TrackEffect.Action.SELECT)), effects (host, TrackEffect.class));
     }
 
     private static FakeCoreHost info (final boolean session) { return configuration (session, "INFO"); }
@@ -161,11 +161,11 @@ class InfoPageCoreTest
     private static ControllerBridgeSnapshot bridge (final boolean session, final String bankId, final ControllerHardwareSnapshot hardware)
     {
         final var e = ControllerBridgeSnapshot.empty ();
-        final var tracks = IntStream.range (0, 8).mapToObj (i -> new SessionTrackSnapshot ("track-" + i, i, "Track " + i, true, i == 0, true, false, false, false, false, SessionTrackType.AUDIO, new RgbColor (100, 150, 200))).toList ();
-        final var current = new CurrentTrackBankSnapshot (bankId, 0, tracks.stream ().map (track -> new CurrentTrackSnapshot (track, false, 0, 0)).toList (), "track-0", false, false);
+        final var tracks = IntStream.range (0, 8).mapToObj (i -> track ("track-" + i).name ("Track " + i).position (i).type (TrackType.AUDIO).selected (i == 0).color (new RgbColor (100, 150, 200)).build ()).toList ();
+        final var current = bank (bankId, 0, tracks, "track-0", false, false);
         final var bank = session ? new SessionBankSnapshot (3, new SessionBankShape (8, 8), 0, 0, tracks) : SessionBankSnapshot.empty ();
         final var layout = new ControllerLayoutSnapshot (1, session ? "SESSION" : "PLAY", "TRACK", false, false, 0, GridPressureConfiguration.OFF);
-        final var selected = new SelectedTrackSnapshot ("track-0", "Track 0", 0, "Audio", true, false, false, false, true, true, false, TrackMonitorMode.OFF, false, false, false, true, 0.5, 0.5, new RgbColor (100, 150, 200));
+        final var selected = track ("track-0").name ("Track 0").type (TrackType.AUDIO).holds (false, true).selected (true).playing (true).color (new RgbColor (100, 150, 200)).build ();
         return new ControllerBridgeSnapshot (e.transport (), selected, bank, layout, e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), current, e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), hardware);
     }
 }

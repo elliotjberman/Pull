@@ -6,7 +6,7 @@ import de.mossgrabers.pull.core.api.BridgeSubscription;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.DesiredPadsTarget;
 import de.mossgrabers.pull.core.api.GroupChildrenSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.view.ControllerView;
@@ -39,7 +39,7 @@ public final class GroupPadsTargetView implements ControllerView
 
     static DesiredPadsTarget choose (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final GroupChildrenSnapshot children = snapshot.bridge ().noteView ().groupChildren ();
         if (!selected.exists () || !selected.group () || !selected.channelId ().equals (children.selectionId ()))
             return DesiredPadsTarget.inactive ();

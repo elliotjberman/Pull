@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.core.runtime;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.BridgeSubscription;
 import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ControlId;
@@ -22,7 +23,6 @@ import de.mossgrabers.pull.core.api.ParameterTargetKind;
 import de.mossgrabers.pull.core.api.ParameterTargetRef;
 import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
@@ -352,7 +352,7 @@ class SnapbackSessionTest
     {
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
-            SelectedTrackSnapshot.empty (),
+            TrackSnapshot.empty (),
             ControllerLayoutSnapshot.empty (),
             DrumContextSnapshot.empty (),
             parameters);

@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.shell.runtime;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.controller.ableton.push.mode.CorePageMode;
 import de.mossgrabers.framework.controller.ContinuousID;
 import de.mossgrabers.framework.controller.hardware.IHwContinuousControl;
@@ -354,7 +355,7 @@ class ParameterSnapbackIntegrationTest
 
         private final IHwContinuousControl control = proxyControl ();
         private ControllerBridgeSnapshot snapshot = new ControllerBridgeSnapshot (
-            de.mossgrabers.pull.core.api.TransportSnapshot.empty (), de.mossgrabers.pull.core.api.SelectedTrackSnapshot.empty (),
+            de.mossgrabers.pull.core.api.TransportSnapshot.empty (), de.mossgrabers.pull.core.api.TrackSnapshot.empty (),
             // The permanent Tempo binding exercises legacy ingress, exact restoration and reload.
             new de.mossgrabers.pull.core.api.ControllerLayoutSnapshot (1, "WORKSPACE", "WORKSPACE", false, false, 0, de.mossgrabers.pull.core.api.GridPressureConfiguration.OFF),
             de.mossgrabers.pull.core.api.DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty ());

@@ -5,7 +5,7 @@ package de.mossgrabers.pull.core.runtime.view;
 import de.mossgrabers.pull.core.api.ControllerLayoutSnapshot;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.DrumContextSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 
 /**
  * The one answer to "do the Drum views act on the pads track now?". Each Drum view adds only the
@@ -19,14 +19,14 @@ final class DrumTarget
     static boolean engaged (final ControllerSnapshot snapshot)
     {
         final ControllerLayoutSnapshot layout = snapshot.bridge ().layout ();
-        final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
+        final TrackSnapshot pads = PadsTrack.of (snapshot);
         return layout.drumLayoutActive () && layout.drumControllerEngaged () && pads.exists () && pads.canHoldNotes ();
     }
 
     /** Engaged, and the observed Drum Machines belong to that same pads track. */
     static boolean machinesObserved (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
+        final TrackSnapshot pads = PadsTrack.of (snapshot);
         final DrumContextSnapshot drum = snapshot.bridge ().drum ();
         return engaged (snapshot) && drum.available () && drum.targetChannelId ().equals (pads.channelId ());
     }

@@ -3,8 +3,8 @@
 
 package de.mossgrabers.pull.shell.runtime;
 
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.ControllerNoteView;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.PushControlIds;
@@ -565,9 +565,9 @@ class ControllerStateHostTest
 
 
         @Override
-        public SelectedTrackNoteTargetSnapshot snapshot ()
+        public TrackSnapshot snapshot ()
         {
-            return new SelectedTrackNoteTargetSnapshot (this.channelID, true, "Track", 0, 0, 0, "Instrument", 0, true, false, false, false, true, false, SelectedTrackMonitorMode.AUTO, false, false, false, false, true, 0.5, 0.5);
+            return new TrackSnapshot (this.channelID, "Track", 0, de.mossgrabers.pull.core.api.TrackType.INSTRUMENT, true, true, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, false, new de.mossgrabers.pull.core.api.output.RgbColor (0, 0, 0));
         }
     }
 }

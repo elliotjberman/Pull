@@ -10,7 +10,7 @@ import de.mossgrabers.pull.core.api.DesiredNoteInputTranslation;
 import de.mossgrabers.pull.core.api.DrumContextSnapshot;
 import de.mossgrabers.pull.core.api.NoteViewSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.SetDrumBankPositionEffect;
 import de.mossgrabers.pull.core.api.effect.SetDrumWindowPositionEffect;
@@ -182,7 +182,7 @@ public final class DrumOctaveView implements ControllerView
 
     private static boolean enabled (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot note = snapshot.bridge ().noteView ();
         final DrumContextSnapshot drum = snapshot.bridge ().drum ();
         return DrumTarget.machinesObserved (snapshot) && drum.generation () > 0 && note.drumControllerApplicable () &&

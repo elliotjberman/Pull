@@ -268,11 +268,7 @@ class ControllerRuntimeEnvironmentTest
     void trackSettingsAndApplicationEffectsRequireTheirOwnAuthoritativeSubscriptions ()
     {
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host (1), new PassthroughControllerBridge (), new RecordingLog (), () -> 0);
-        final var target = new de.mossgrabers.pull.core.api.CurrentTrackTarget ("main", 0, "track-a");
         final List<CoreEffect> effects = List.of (
-            new de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect (target, de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect.Action.SELECT),
-            new de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect (target, de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true),
-            new de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect (target, de.mossgrabers.pull.core.api.TrackMonitorMode.ON),
             new de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect ("track-a"),
             new de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect ("main", de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect.Operation.TRACK_PAGE_NEXT),
             new de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect.Setting.VU_METERS, true),

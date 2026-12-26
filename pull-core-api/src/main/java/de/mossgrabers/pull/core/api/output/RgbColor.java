@@ -23,6 +23,19 @@ public record RgbColor (int red, int green, int blue)
     }
 
 
+    /** Convert channels between 0 and 1, as Bitwig reports them; anything outside is clamped. */
+    public static RgbColor ofNormalized (final double red, final double green, final double blue)
+    {
+        return new RgbColor (channel (red), channel (green), channel (blue));
+    }
+
+
+    private static int channel (final double value)
+    {
+        return Double.isFinite (value) ? (int) Math.round (255 * Math.max (0, Math.min (1, value))) : 0;
+    }
+
+
     private static void validateChannel (final int value, final String name)
     {
         if (value < 0 || value > 255)

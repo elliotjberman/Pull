@@ -3,6 +3,10 @@
 
 package de.mossgrabers.pull.core.testing;
 
+import de.mossgrabers.pull.core.api.LegacyControllerPageRequest;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackType;
+import de.mossgrabers.pull.core.api.effect.TrackEffect;
 import de.mossgrabers.pull.core.api.BrowserSnapshot;
 import de.mossgrabers.pull.core.api.ControllerHardwareSnapshot;
 import de.mossgrabers.pull.core.api.LegacyControllerPageRequests;
@@ -62,7 +66,6 @@ import de.mossgrabers.pull.core.api.ParameterTargetRef;
 import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
 import de.mossgrabers.pull.core.api.ProjectSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
 import de.mossgrabers.pull.core.api.SessionClipWindowSnapshot;
@@ -70,8 +73,6 @@ import de.mossgrabers.pull.core.api.SessionLocation;
 import de.mossgrabers.pull.core.api.SessionSceneSnapshot;
 import de.mossgrabers.pull.core.api.SessionSettingsSnapshot;
 import de.mossgrabers.pull.core.api.SessionSlotSnapshot;
-import de.mossgrabers.pull.core.api.SessionTrackSnapshot;
-import de.mossgrabers.pull.core.api.SessionTrackType;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
@@ -94,17 +95,12 @@ import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetNoteViewPreferenceEffect;
 import de.mossgrabers.pull.core.api.effect.PressClipTargetEffect;
 import de.mossgrabers.pull.core.api.effect.ReleaseClipTargetsEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackAction;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackActionEffect;
-import de.mossgrabers.pull.core.api.effect.SelectedTrackBoolean;
 import de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect;
 import de.mossgrabers.pull.core.api.effect.SessionActionEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
-import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.SendNoteInputMidiEffect;
-import de.mossgrabers.pull.core.api.effect.SetSelectedTrackBooleanEffect;
 import de.mossgrabers.pull.core.api.effect.TransportState;
 import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.output.RgbColor;
@@ -127,6 +123,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
+import static de.mossgrabers.pull.core.testing.TestTrack.bank;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -155,8 +153,8 @@ class PullControllerCoreTest
     private static final ControlId SELECT_BUTTON = PushControlIds.button ("SELECT");
     private static final ControlId STOP_CLIP_BUTTON = PushControlIds.button ("STOP_CLIP");
     private static final ControlId MUTE_BUTTON = PushControlIds.button ("MUTE");
-    private static final de.mossgrabers.pull.core.api.CurrentTrackTarget SECOND_TRACK = new de.mossgrabers.pull.core.api.CurrentTrackTarget ("main", 1, "track-8");
-    private static final CoreEffect SELECT_SECOND_TRACK = new de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect (SECOND_TRACK, de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect.Action.SELECT);
+    private static final String SECOND_TRACK = "track-8";
+    private static final CoreEffect SELECT_SECOND_TRACK = new TrackEffect (SECOND_TRACK, TrackEffect.Action.SELECT);
     private static final ControlId SOLO_BUTTON = PushControlIds.button ("SOLO");
     private static final List<ControlId> FILL_LIGHTS = List.of (
         PushControlIds.pad (13),
@@ -532,7 +530,7 @@ class PullControllerCoreTest
     void melodicNoteRouteRetainsAllPadsWithoutClaimingThePhysicalFillLights ()
     {
         final FakeCoreHost host = host (fillCatalog (1, List.of (clip (1, "fill"))));
-        final SelectedTrackSnapshot selected = selectedTrack ("drums", 5, true, false);
+        final TrackSnapshot selected = selectedTrack ("drums", 5, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 5, ControllerNoteView.PLAY, false);
         host.initialBridge (noteBridge (1, "PLAY", selected, preference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
         host.resumeOrdinaryWorkspace ();
@@ -978,7 +976,7 @@ class PullControllerCoreTest
         assertEquals (RED, light (host, STOP_CLIP_BUTTON));
         host.controllerButton (STOP_CLIP_BUTTON, false);
 
-        assertEquals (new SelectedTrackActionEffect ("track-7", SelectedTrackAction.STOP_IMMEDIATELY), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", TrackEffect.Action.STOP_IMMEDIATELY), host.effects ().executionOrder ().getLast ());
         assertEquals (WHITE, light (host, STOP_CLIP_BUTTON));
     }
 
@@ -1085,7 +1083,7 @@ class PullControllerCoreTest
         assertTrue (host.effects ().executionOrder ().isEmpty ());
         host.controllerButton (STOP_CLIP_BUTTON, true);
         host.controllerButton (STOP_CLIP_BUTTON, false);
-        assertEquals (new SelectedTrackActionEffect ("other-track", SelectedTrackAction.STOP_IMMEDIATELY), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("other-track", TrackEffect.Action.STOP_IMMEDIATELY), host.effects ().executionOrder ().getLast ());
         final ControllerBridgeSnapshot base = sessionBridge (4, "SESSION", "TRACK", ControllerPages.FULL_SESSION_BANK);
         host.bridge (base);
         host.controllerButton (STOP_CLIP_BUTTON, true);
@@ -1114,13 +1112,13 @@ class PullControllerCoreTest
         host.controllerButton (trackButton, true);
         assertEquals (List.of (
             new ConsumeControllerButtonEffect (trackButton),
-            new StopSessionTrackEffect (12, ControllerPages.FULL_SESSION_BANK, 0, "track-7", true)), host.effects ().executionOrder ());
+            new TrackEffect ("track-7", TrackEffect.Action.STOP_IMMEDIATELY)), host.effects ().executionOrder ());
 
         host.controllerButton (trackButton, false);
         host.controllerButton (STOP_CLIP_BUTTON, false);
         assertEquals (List.of (
             new ConsumeControllerButtonEffect (trackButton),
-            new StopSessionTrackEffect (12, ControllerPages.FULL_SESSION_BANK, 0, "track-7", true)), host.effects ().executionOrder ());
+            new TrackEffect ("track-7", TrackEffect.Action.STOP_IMMEDIATELY)), host.effects ().executionOrder ());
     }
 
 
@@ -1134,7 +1132,7 @@ class PullControllerCoreTest
         host.controllerButtonLong (STOP_CLIP_BUTTON);
         host.controllerButton (STOP_CLIP_BUTTON, false);
 
-        assertEquals (new SelectedTrackActionEffect ("track-7", SelectedTrackAction.STOP_IMMEDIATELY), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", TrackEffect.Action.STOP_IMMEDIATELY), host.effects ().executionOrder ().getLast ());
     }
 
 
@@ -1293,8 +1291,8 @@ class PullControllerCoreTest
 
             assertEquals (List.of (
                 new ConsumeControllerButtonEffect (RECORD_BUTTON),
-                new de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect (SECOND_TRACK, de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true),
-                new de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect (SECOND_TRACK, de.mossgrabers.pull.core.api.TrackMonitorMode.ON)),
+                new TrackEffect (SECOND_TRACK, new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)),
+                new TrackEffect (SECOND_TRACK, new TrackEffect.Switch (TrackEffect.Property.MONITORING, true))),
                 host.effects ().executionOrder ().subList (before, host.effects ().executionOrder ().size ()), selectedPage);
         }
     }
@@ -1354,7 +1352,7 @@ class PullControllerCoreTest
 
         assertEquals (List.of (
             new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_2")),
-            new StopSessionTrackEffect (12, ControllerPages.VS_LIVE_BANK, 1, "track-8", true)),
+            new TrackEffect ("track-8", TrackEffect.Action.STOP_IMMEDIATELY)),
             host.effects ().executionOrder ().subList (effectsBeforeGesture, host.effects ().executionOrder ().size ()));
     }
 
@@ -1382,7 +1380,7 @@ class PullControllerCoreTest
         host.controllerButton (STOP_CLIP_BUTTON, true);
         host.controllerButton (PushControlIds.button ("ROW1_2"), true);
 
-        assertEquals (new StopSessionTrackEffect (12, ControllerPages.VS_LIVE_BANK, 1, "track-8", true), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-8", TrackEffect.Action.STOP_IMMEDIATELY), host.effects ().executionOrder ().getLast ());
         assertEquals (0, host.effects ().desiredParameterInteraction ().pendingActionCount ());
 
         host.bridge (withSessionGeneration (
@@ -1391,7 +1389,7 @@ class PullControllerCoreTest
         host.controllerTick ();
         host.controllerTick ();
 
-        assertEquals (1, host.effects ().executionOrder ().stream ().filter (StopSessionTrackEffect.class::isInstance).count ());
+        assertEquals (1, host.effects ().executionOrder ().stream ().filter (new TrackEffect ("track-8", TrackEffect.Action.STOP_IMMEDIATELY)::equals).count ());
         assertEquals (0, host.effects ().desiredParameterInteraction ().pendingActionCount ());
     }
 
@@ -1503,8 +1501,8 @@ class PullControllerCoreTest
                 // Consumption belongs to the held physical Stop, even when the page changes.
                 host.requestPage (de.mossgrabers.pull.core.api.LegacyControllerPageRequest.Operation.SELECT, "TRACK");
                 host.controllerButton (STOP_CLIP_BUTTON, false);
-                final List<CoreEffect> stops = host.effects ().executionOrder ().stream ().filter (effect -> effect instanceof StopSessionTrackEffect || effect instanceof SelectedTrackActionEffect selected && selected.action () == SelectedTrackAction.STOP_IMMEDIATELY).toList ();
-                assertEquals (List.of (new StopSessionTrackEffect (12, shape, 1, "track-8", true)), stops, selectedPage + " / " + shape);
+                final List<CoreEffect> stops = host.effects ().executionOrder ().stream ().filter (effect -> effect instanceof final TrackEffect track && track.change () == TrackEffect.Action.STOP_IMMEDIATELY).toList ();
+                assertEquals (List.of (new TrackEffect ("track-8", TrackEffect.Action.STOP_IMMEDIATELY)), stops, selectedPage + " / " + shape);
             }
     }
 
@@ -1578,7 +1576,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.DRUM_PAD, true);
         final NoteRepeatSnapshot repeat = new NoteRepeatSnapshot (true, true, false, NoteRepeatMode.RANDOM, 2, 1.0 / 3.0, 0.25, true, true, false, false);
         final ControllerBridgeSnapshot drum = noteBridge (2, "DRUM_PAD", "TRACK", drums, preference, drum (drums), repeat);
@@ -1620,7 +1618,7 @@ class PullControllerCoreTest
     void enteringMasterFromNoteLayoutPreservesTheSelectedTrackRoute ()
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
-        final SelectedTrackSnapshot selected = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot selected = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         final ControllerBridgeSnapshot note = noteBridge (2, "PLAY", "TRACK", selected, preference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ());
         host.initialBridge (note);
@@ -1670,13 +1668,13 @@ class PullControllerCoreTest
         assertTrue (host.effects ().executionOrder ().isEmpty ());
         host.controllerButton (RECORD_BUTTON, false);
 
-        assertEquals (new SetSelectedTrackBooleanEffect ("track-7", SelectedTrackBoolean.RECORD_ARMED, true), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)), host.effects ().executionOrder ().getLast ());
 
         host.selectedTrack (selectedTrack (true));
         host.controllerButton (RECORD_BUTTON, true);
         host.controllerButton (RECORD_BUTTON, false);
 
-        assertEquals (new SetSelectedTrackBooleanEffect ("track-7", SelectedTrackBoolean.RECORD_ARMED, false), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, false)), host.effects ().executionOrder ().getLast ());
     }
 
 
@@ -1718,7 +1716,7 @@ class PullControllerCoreTest
         host.controllerButton (MUTE_BUTTON, true);
         host.controllerButton (MUTE_BUTTON, false);
 
-        assertEquals (new SetSelectedTrackBooleanEffect ("track-7", SelectedTrackBoolean.MUTED, true), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.MUTED, true)), host.effects ().executionOrder ().getLast ());
         assertEquals (WHITE, light (host, MUTE_BUTTON));
 
         host.selectedTrack (selectedTrack (false, true, false));
@@ -1729,7 +1727,7 @@ class PullControllerCoreTest
         host.controllerButtonLong (SOLO_BUTTON);
         host.controllerButton (SOLO_BUTTON, false);
 
-        assertEquals (new SetSelectedTrackBooleanEffect ("track-7", SelectedTrackBoolean.SOLOED, true), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.SOLOED, true)), host.effects ().executionOrder ().getLast ());
         assertEquals (WHITE, light (host, SOLO_BUTTON));
 
         host.selectedTrack (selectedTrack (false, true, true));
@@ -1748,10 +1746,10 @@ class PullControllerCoreTest
             host.controllerButton (button, true);
             host.selectedTrack (selectedTrack ("replacement", 4, true, false));
             host.controllerButton (button, false);
-            assertTrue (host.effects ().executionOrder ().stream ().noneMatch (SetSelectedTrackBooleanEffect.class::isInstance));
+            assertTrue (host.effects ().executionOrder ().stream ().noneMatch (TrackEffect.class::isInstance));
             host.controllerButton (button, true);
             host.controllerButton (button, false);
-            assertEquals (new SetSelectedTrackBooleanEffect ("replacement", button.equals (MUTE_BUTTON) ? SelectedTrackBoolean.MUTED : SelectedTrackBoolean.SOLOED, true), host.effects ().executionOrder ().getLast ());
+            assertEquals (new TrackEffect ("replacement", new TrackEffect.Switch (button.equals (MUTE_BUTTON) ? TrackEffect.Property.MUTED : TrackEffect.Property.SOLOED, true)), host.effects ().executionOrder ().getLast ());
         }
     }
 
@@ -1802,7 +1800,7 @@ class PullControllerCoreTest
         assertEquals (firstRequestCount, host.effects ().executionOrder ().size ());
 
         host.selectedTrack (selectedTrack (false, true, false));
-        assertEquals (new SetSelectedTrackBooleanEffect ("track-7", SelectedTrackBoolean.MUTED, false), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.MUTED, false)), host.effects ().executionOrder ().getLast ());
         host.selectedTrack (selectedTrack (false, false, false));
         final int acknowledgedCount = host.effects ().executionOrder ().size ();
 
@@ -1811,6 +1809,21 @@ class PullControllerCoreTest
         pressAndRelease (host, SOLO_BUTTON);
         host.selectedTrack (selectedTrack (false, false, true));
         assertEquals (acknowledgedCount + 1, host.effects ().executionOrder ().size (), "three presses retain one odd toggle after read-back");
+    }
+
+
+    @Test
+    void aWaitingSecondPressSurvivesOpeningAnotherPage ()
+    {
+        final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
+        host.start (Optional.empty ());
+        host.selectedTrack (selectedTrack (false, false, false));
+        host.requestPage (LegacyControllerPageRequest.Operation.SELECT, "PAN");
+        pressAndRelease (host, MUTE_BUTTON);
+        pressAndRelease (host, MUTE_BUTTON);
+        host.requestPage (LegacyControllerPageRequest.Operation.SELECT, "RIBBON");
+        host.selectedTrack (selectedTrack (false, true, false));
+        assertEquals (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.MUTED, false)), host.effects ().executionOrder ().getLast ());
     }
 
 
@@ -1826,7 +1839,7 @@ class PullControllerCoreTest
         pressAndRelease (host, RECORD_BUTTON);
         assertEquals (armedRequestCount, host.effects ().executionOrder ().size ());
         host.selectedTrack (selectedTrack (true));
-        assertEquals (new SetSelectedTrackBooleanEffect ("track-7", SelectedTrackBoolean.RECORD_ARMED, false), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, false)), host.effects ().executionOrder ().getLast ());
         host.selectedTrack (selectedTrack (false));
 
         host.controllerButton (SHIFT_BUTTON, true);
@@ -1851,7 +1864,7 @@ class PullControllerCoreTest
         host.controllerButton (RECORD_BUTTON, false);
 
         assertEquals (Optional.of (InputRouteMode.EXCLUSIVE), host.effects ().desiredInputRoutes ().mode (RECORD_BUTTON, InputKind.BUTTON));
-        assertEquals (new SelectedTrackActionEffect ("track-7", SelectedTrackAction.CREATE_NEW_CLIP), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("track-7", TrackEffect.Action.CREATE_NEW_CLIP), host.effects ().executionOrder ().getLast ());
     }
 
 
@@ -2016,7 +2029,7 @@ class PullControllerCoreTest
         host.controllerButton (RECORD_BUTTON, true);
         host.controllerButton (PushControlIds.button ("ROW1_1"), true);
         host.controllerButton (PushControlIds.button ("ROW1_1"), false);
-        assertTrue (host.effects ().executionOrder ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect));
+        assertTrue (host.effects ().executionOrder ().contains (new TrackEffect ("track-7", new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true))));
         final int beforeRecordRelease = host.effects ().executionOrder ().size ();
         host.controllerButton (RECORD_BUTTON, false);
         assertEquals (beforeRecordRelease, host.effects ().executionOrder ().size (), "Record release must not also toggle the private selected track");
@@ -2080,7 +2093,7 @@ class PullControllerCoreTest
     @Test
     void checkpointRetainsAnAcknowledgedNoteDestinationAcrossNeutralReadback ()
     {
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         final FakeCoreHost first = host (ClipCatalogSnapshot.empty ());
         first.resumeOrdinaryWorkspace ();
@@ -2216,7 +2229,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.DRUM_PAD, true);
         final RgbColor trackColor = drums.color ();
 
@@ -2455,7 +2468,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
 
         host.bridge (noteBridge ("DRUM_PAD", juno, new NoteViewSnapshot ("drums", 0, ControllerNoteView.DRUM_PAD, true), DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
         assertFalse (host.effects ().desiredControllerLayout ().isPresent ());
@@ -2476,11 +2489,11 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot junoPreference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         host.bridge (noteBridge ("PLAY", juno, junoPreference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
 
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         host.bridge (noteBridge (2, "PLAY", drums, junoPreference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
         assertEquals (DesiredNotePerformance.inactive (), host.effects ().desiredNotePerformance ());
 
@@ -2503,7 +2516,7 @@ class PullControllerCoreTest
         host.controllerButton (SESSION_BUTTON, true);
         host.controllerButton (SESSION_BUTTON, false);
 
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot drumPreference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.DRUM_PAD, true);
         host.bridge (noteBridge (3, "SESSION", drums, drumPreference, drum (drums), NoteRepeatSnapshot.empty ()));
 
@@ -2521,7 +2534,7 @@ class PullControllerCoreTest
         host.controllerButtonLong (SESSION_BUTTON);
         host.controllerButton (SESSION_BUTTON, false);
 
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot drumPreference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.DRUM_PAD, true);
         host.bridge (noteBridge (3, "SESSION", drums, drumPreference, drum (drums), NoteRepeatSnapshot.empty ()));
 
@@ -2535,7 +2548,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         host.bridge (noteBridge ("PLAY", juno, preference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
 
@@ -2561,7 +2574,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         host.bridge (noteBridge ("PLAY", juno, preference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
 
@@ -2581,7 +2594,7 @@ class PullControllerCoreTest
         final var routed = new RoutedWorkspace (CompiledWorkspace.compile ("note-selection",
             List.of (new WorkspaceSelectionView (selection))));
         final LongFunction<ControllerSnapshot> sample = generation -> {
-            final SelectedTrackSnapshot selected = selectedTrack ("track-" + generation, 0, true, false);
+            final TrackSnapshot selected = selectedTrack ("track-" + generation, 0, true, false);
             final var bridge = noteBridge ("SESSION", selected, new NoteViewSnapshot (selected.channelId (), 0, ControllerNoteView.PLAY, true), drum (selected), NoteRepeatSnapshot.empty ());
             return new ControllerSnapshot (generation, generation, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), Set.of (SHIFT_BUTTON), Set.of ());
         };
@@ -2603,7 +2616,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.start (Optional.empty ());
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.PLAY, true);
         host.bridge (noteBridge ("SESSION", drums, preference, drum (drums), NoteRepeatSnapshot.empty ()));
         host.controllerButton (SESSION_BUTTON, true);
@@ -2639,7 +2652,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot play = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         host.bridge (noteBridge (1, "SESSION", juno, play, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
 
@@ -2658,7 +2671,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot staleJuno = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         host.bridge (noteBridge (1, "PLAY", drums, staleJuno, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
 
@@ -2674,7 +2687,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot audio = selectedTrack ("audio", 5, false, true);
+        final TrackSnapshot audio = selectedTrack ("audio", 5, false, true);
         host.bridge (noteBridge (1, "CLIP_LENGTH", audio, new NoteViewSnapshot ("audio", 5, ControllerNoteView.CLIP_LENGTH, false), DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
 
         host.controllerButton (SHIFT_BUTTON, true);
@@ -2690,7 +2703,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot melodic = new NoteViewSnapshot ("drums", 0, ControllerNoteView.NONE, false);
 
         host.bridge (noteBridge ("PLAY", drums, melodic, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
@@ -2708,7 +2721,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot staleDrumPreference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.DRUM_PAD, false);
 
         host.bridge (noteBridge ("DRUM_PAD", juno, staleDrumPreference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
@@ -2722,7 +2735,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot chordsPreference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.CHORDS, false);
 
         host.bridge (noteBridge ("PLAY", juno, chordsPreference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
@@ -2736,7 +2749,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot playPreference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.PLAY, true);
         final DesiredNoteRepeat automatic = new DesiredNoteRepeat (true, true, NoteRepeatMode.UP, 0, 1.0 / 4.0, 0.5, false, false, true, true);
 
@@ -2752,7 +2765,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
 
         long generation = 1;
@@ -2770,7 +2783,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.NONE, true);
         final NoteRepeatSnapshot manual = new NoteRepeatSnapshot (true, true, false, NoteRepeatMode.RANDOM, 2, 1.0 / 3.0, 0.25, true, true, false, false);
         host.bridge (noteBridge ("DRUM_PAD", drums, preference, drum (drums), manual));
@@ -2798,7 +2811,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.start (Optional.empty ());
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.NONE, true);
         final NoteRepeatSnapshot manual = new NoteRepeatSnapshot (true, true, false, NoteRepeatMode.RANDOM, 2, 1.0 / 3.0, 0.25, true, true, false, false);
 
@@ -2815,7 +2828,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.start (Optional.empty ());
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.NONE, true);
         final NoteRepeatSnapshot manual = new NoteRepeatSnapshot (true, true, false, NoteRepeatMode.RANDOM, 2, 1.0 / 3.0, 0.25, true, true, false, false);
         host.bridge (noteBridge (2, "DRUM_PAD", "WORKSPACE", drums, preference, drum (drums), manual));
@@ -2856,7 +2869,7 @@ class PullControllerCoreTest
     {
         final var bank = base.currentTrackBank ();
         final var navigation = new de.mossgrabers.pull.core.api.BankNavigationSnapshot (24, true, true, true, true);
-        final var current = new de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot (bank.bankId (), bank.offset (), bank.tracks (), bank.cursorChannelId (), bank.cursorPinned (), bank.parentAvailable (), navigation, navigation, 0);
+        final var current = new de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot (bank.bankId (), bank.offset (), bank.tracks (), bank.meters (), bank.cursorChannelId (), bank.cursorPinned (), bank.parentAvailable (), navigation, navigation, 0);
         return new ControllerBridgeSnapshot (base.transport (), base.selectedTrack (), base.sessionBank (), base.layout (), base.noteView (), base.noteRepeat (), base.drum (), base.parameters (), base.controllerMappingFeedback (), base.master (), base.project (), base.automation (), base.encoderConfiguration (), current, base.transportSettings (), base.controllerSettings ());
     }
 
@@ -2866,7 +2879,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.start (Optional.empty ());
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.NONE, true);
         final NoteRepeatSnapshot manual = new NoteRepeatSnapshot (true, true, false, NoteRepeatMode.RANDOM, 2, 1.0 / 3.0, 0.25, true, true, false, false);
         host.bridge (noteBridge (2, "DRUM_PAD", "WORKSPACE", drums, preference, drum (drums), manual));
@@ -2896,7 +2909,7 @@ class PullControllerCoreTest
     @Test
     void pageReloadRestoresItsAuthoritativeModeAndUnderlyingNoteRoute ()
     {
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         final ControllerBridgeSnapshot initial = noteBridge (1, "PLAY", "TRACK", juno, preference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ());
         final FakeCoreHost before = host (ClipCatalogSnapshot.empty ());
@@ -2946,7 +2959,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.start (Optional.empty ());
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot preference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.NONE, true);
         final NoteRepeatSnapshot manual = new NoteRepeatSnapshot (true, true, false, NoteRepeatMode.RANDOM, 2, 1.0 / 3.0, 0.25, true, true, false, false);
         host.bridge (noteBridge (2, "DRUM_PAD", "WORKSPACE", drums, preference, drum (drums), manual));
@@ -2964,7 +2977,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         final NoteViewSnapshot drumPreference = new NoteViewSnapshot ("drums", 0, ControllerNoteView.NONE, true);
         final DesiredNoteRepeat automatic = new DesiredNoteRepeat (true, true, NoteRepeatMode.UP, 0, 1.0 / 4.0, 0.5, false, false, true, true);
         host.bridge (noteBridge ("DRUM_PAD", drums, drumPreference, drum (drums), repeatReadback (true, automatic)));
@@ -2972,7 +2985,7 @@ class PullControllerCoreTest
         host.controllerPad (PushControlIds.pad (5), true);
         assertEquals (2.0 / 3.0, host.effects ().desiredNoteRepeat ().period ());
 
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot junoPreference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.NONE, false);
         host.bridge (noteBridge ("DRUM_PAD", juno, junoPreference, DrumContextSnapshot.empty (), repeatReadback (true, automatic)));
 
@@ -2999,7 +3012,7 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         host.bridge (noteBridge (1, active.name (), juno, new NoteViewSnapshot ("juno", 5, active, false), DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
         if (shifted)
             host.controllerButton (SHIFT_BUTTON, true);
@@ -3011,50 +3024,31 @@ class PullControllerCoreTest
     }
 
 
-    private static SelectedTrackSnapshot selectedTrack (final boolean recordArmed)
+    private static TrackSnapshot selectedTrack (final boolean recordArmed)
     {
         return selectedTrack (recordArmed, false, false);
     }
 
 
-    private static SelectedTrackSnapshot selectedTrack (final boolean recordArmed, final boolean muted, final boolean soloed)
+    private static TrackSnapshot selectedTrack (final boolean recordArmed, final boolean muted, final boolean soloed)
     {
-        return new SelectedTrackSnapshot (
-            "track-7",
-            "Drums",
-            3,
-            "INSTRUMENT",
-            true,
-            false,
-            false,
-            true,
-            false,
-            true,
-            recordArmed,
-            TrackMonitorMode.AUTO,
-            muted,
-            soloed,
-            false,
-            true,
-            0.75,
-            0.5,
-            new RgbColor (100, 50, 25));
+        return track ("track-7").name ("Drums").position (3).selected (true).armed (recordArmed).muted (muted).soloed (soloed).playing (true).monitor (TrackMonitorMode.AUTO, false).build ();
     }
 
 
-    private static SelectedTrackSnapshot selectedTrack (final String channelId, final int position, final boolean canHoldNotes, final boolean canHoldAudio)
+    private static TrackSnapshot selectedTrack (final String channelId, final int position, final boolean canHoldNotes, final boolean canHoldAudio)
     {
-        return new SelectedTrackSnapshot (channelId, channelId, position, "INSTRUMENT", true, false, false, canHoldNotes, canHoldAudio, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.75, 0.5, new RgbColor (100, 50, 25));
+        return track (channelId).position (position).holds (canHoldNotes, canHoldAudio).selected (true).monitor (TrackMonitorMode.AUTO, false).build ();
     }
 
 
-    private static DrumContextSnapshot drum (final SelectedTrackSnapshot selected)
+    private static DrumContextSnapshot drum (final TrackSnapshot selected)
     {
         return new DrumContextSnapshot (4, selected.channelId (), "drum-device", true, 36, List.of ());
     }
 
 
-    private static DrumContextSnapshot drum (final SelectedTrackSnapshot selected, final int firstPlayingVelocity)
+    private static DrumContextSnapshot drum (final TrackSnapshot selected, final int firstPlayingVelocity)
     {
         return new DrumContextSnapshot (4, selected.channelId (), "drum-device", true, 36, drumPads (firstPlayingVelocity));
     }
@@ -3069,19 +3063,19 @@ class PullControllerCoreTest
     }
 
 
-    private static ControllerBridgeSnapshot noteBridge (final String view, final SelectedTrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
+    private static ControllerBridgeSnapshot noteBridge (final String view, final TrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
     {
         return noteBridge (1, view, selected, noteView, drum, noteRepeat);
     }
 
 
-    private static ControllerBridgeSnapshot noteBridge (final long layoutGeneration, final String view, final SelectedTrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
+    private static ControllerBridgeSnapshot noteBridge (final long layoutGeneration, final String view, final TrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
     {
         return noteBridge (layoutGeneration, view, "TRACK", selected, noteView, drum, noteRepeat);
     }
 
 
-    private static ControllerBridgeSnapshot noteBridge (final long layoutGeneration, final String view, final String mode, final SelectedTrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
+    private static ControllerBridgeSnapshot noteBridge (final long layoutGeneration, final String view, final String mode, final TrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
     {
         return withBaselineControllerSettings (new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
@@ -3096,7 +3090,7 @@ class PullControllerCoreTest
     }
 
 
-    private static ControllerBridgeSnapshot workspaceDrumBridge (final SelectedTrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
+    private static ControllerBridgeSnapshot workspaceDrumBridge (final TrackSnapshot selected, final NoteViewSnapshot noteView, final DrumContextSnapshot drum, final NoteRepeatSnapshot noteRepeat)
     {
         return withBaselineControllerSettings (new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
@@ -3121,11 +3115,11 @@ class PullControllerCoreTest
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.resumeOrdinaryWorkspace ();
-        final SelectedTrackSnapshot juno = selectedTrack ("juno", 5, true, false);
+        final TrackSnapshot juno = selectedTrack ("juno", 5, true, false);
         final NoteViewSnapshot junoPreference = new NoteViewSnapshot ("juno", 5, ControllerNoteView.PLAY, false);
         host.bridge (noteBridge ("PLAY", juno, junoPreference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
 
-        final SelectedTrackSnapshot drums = selectedTrack ("drums", 0, true, false);
+        final TrackSnapshot drums = selectedTrack ("drums", 0, true, false);
         host.bridge (noteBridge (2, "SESSION", drums, junoPreference, DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
         assertEquals (DesiredNotePerformance.inactive (), host.effects ().desiredNotePerformance ());
         return host;
@@ -3144,13 +3138,13 @@ class PullControllerCoreTest
     }
 
 
-    private static ControllerBridgeSnapshot projectBridge (final String identity, final boolean engineActive, final boolean playing, final boolean canPrevious, final boolean canNext, final boolean pending, final SelectedTrackSnapshot selectedTrack)
+    private static ControllerBridgeSnapshot projectBridge (final String identity, final boolean engineActive, final boolean playing, final boolean canPrevious, final boolean canNext, final boolean pending, final TrackSnapshot selectedTrack)
     {
         return projectBridge (identity, engineActive, playing, canPrevious, canNext, pending, selectedTrack, false);
     }
 
 
-    private static ControllerBridgeSnapshot projectBridge (final String identity, final boolean engineActive, final boolean playing, final boolean canPrevious, final boolean canNext, final boolean pending, final SelectedTrackSnapshot selectedTrack, final boolean launcherOverdub)
+    private static ControllerBridgeSnapshot projectBridge (final String identity, final boolean engineActive, final boolean playing, final boolean canPrevious, final boolean canNext, final boolean pending, final TrackSnapshot selectedTrack, final boolean launcherOverdub)
     {
         return new ControllerBridgeSnapshot (
             transport (engineActive, playing, launcherOverdub),
@@ -3165,7 +3159,7 @@ class PullControllerCoreTest
 
     private static ControllerBridgeSnapshot bridgeWithPressure (final GridPressureConfiguration pressure, final int drumBaseMidiNote)
     {
-        final SelectedTrackSnapshot selected = selectedTrack (false);
+        final TrackSnapshot selected = selectedTrack (false);
         return withBaselineControllerSettings (new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
             selected,
@@ -3207,7 +3201,7 @@ class PullControllerCoreTest
     {
         return new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
-            SelectedTrackSnapshot.empty (),
+            TrackSnapshot.empty (),
             new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, true, 36, GridPressureConfiguration.OFF),
             NoteViewSnapshot.empty (),
             NoteRepeatSnapshot.empty (),
@@ -3261,7 +3255,7 @@ class PullControllerCoreTest
     {
         return new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
-            SelectedTrackSnapshot.empty (),
+            TrackSnapshot.empty (),
             new ControllerLayoutSnapshot (layoutGeneration, view, mode, false, false, 0, GridPressureConfiguration.OFF),
             de.mossgrabers.pull.core.api.DrumContextSnapshot.empty (),
             ParameterBridgeSnapshot.empty ());
@@ -3270,11 +3264,11 @@ class PullControllerCoreTest
 
     private static ControllerBridgeSnapshot sessionBridge (final long layoutGeneration, final String view, final String mode, final SessionBankShape shape)
     {
-        final SelectedTrackSnapshot selected = selectedTrack (false);
-        final List<SessionTrackSnapshot> tracks = new ArrayList<> ();
-        tracks.add (new SessionTrackSnapshot (selected.channelId (), selected.position (), selected.name (), true, true, selected.activated (), selected.recordArmed (), selected.muted (), selected.soloed (), selected.clipPlaying (), SessionTrackType.UNKNOWN, selected.color ()));
+        final TrackSnapshot selected = selectedTrack (false);
+        final List<TrackSnapshot> tracks = new ArrayList<> ();
+        tracks.add (track (selected.channelId ()).name (selected.name ()).position (selected.position ()).type (TrackType.UNKNOWN).selected (true).active (selected.activated ()).armed (selected.recordArmed ()).muted (selected.muted ()).soloed (selected.soloed ()).playing (selected.clipPlaying ()).color (selected.color ()).build ());
         while (tracks.size () < shape.tracks ())
-            tracks.add (SessionTrackSnapshot.empty ());
+            tracks.add (TrackSnapshot.empty ());
         return new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
             selected,
@@ -3294,8 +3288,8 @@ class PullControllerCoreTest
         final SessionBankShape shape = ControllerPages.FULL_SESSION_BANK;
         final ControllerBridgeSnapshot base = sessionBridge (4, "SESSION", "TRACK", shape);
         final RgbColor color = base.selectedTrack ().color ();
-        final List<SessionTrackSnapshot> tracks = new ArrayList<> (Collections.nCopies (8, SessionTrackSnapshot.empty ()));
-        tracks.set (0, new SessionTrackSnapshot ("track-7", 0, "Drums", true, true, true, true, false, false, false, SessionTrackType.INSTRUMENT, color));
+        final List<TrackSnapshot> tracks = new ArrayList<> (Collections.nCopies (8, TrackSnapshot.empty ()));
+        tracks.set (0, track ("track-7").name ("Drums").selected (true).armed (true).color (color).build ());
         final List<SessionSlotSnapshot> slots = new ArrayList<> (Collections.nCopies (64, SessionSlotSnapshot.empty ()));
         slots.set (0, new SessionSlotSnapshot (true, sceneOffset, "Clip", acknowledged, false, false, false, acknowledged && armedAction == 0, false, false, false, color));
         final List<SessionSceneSnapshot> scenes = new ArrayList<> ();
@@ -3313,14 +3307,13 @@ class PullControllerCoreTest
     private static ControllerBridgeSnapshot ordinaryTrackBridge (final long generation, final String mode)
     {
         final ControllerBridgeSnapshot base = sessionBridge (generation, "PLAY", mode, ControllerPages.FULL_SESSION_BANK);
-        final List<de.mossgrabers.pull.core.api.CurrentTrackSnapshot> tracks = new ArrayList<> ();
-        tracks.add (new de.mossgrabers.pull.core.api.CurrentTrackSnapshot (
-            new SessionTrackSnapshot ("track-7", 3, "Drums", true, true, true, false, false, false, true, SessionTrackType.INSTRUMENT, new RgbColor (100, 50, 25)), false, 0, 0));
+        final List<TrackSnapshot> tracks = new ArrayList<> ();
+        tracks.add (track ("track-7").name ("Drums").position (3).selected (true).playing (true).build ());
         while (tracks.size () < 8)
-            tracks.add (de.mossgrabers.pull.core.api.CurrentTrackSnapshot.empty ());
+            tracks.add (TrackSnapshot.empty ());
         return new ControllerBridgeSnapshot (
             base.transport (), base.selectedTrack (), base.sessionBank (), base.layout (), base.noteView (), base.noteRepeat (), base.drum (), base.parameters (), base.controllerMappingFeedback (), base.master (), base.project (), base.automation (), base.encoderConfiguration (),
-            new de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot ("main", 3, tracks, "track-7", false, false));
+            bank ("main", 3, tracks, "track-7", false, false));
     }
 
 
@@ -3350,11 +3343,11 @@ class PullControllerCoreTest
     private static ControllerBridgeSnapshot trackSelectionBridge (final long layoutGeneration, final boolean secondSelected, final String mode)
     {
         final SessionBankShape shape = ControllerPages.VS_LIVE_BANK;
-        final List<SessionTrackSnapshot> tracks = new ArrayList<> ();
-        tracks.add (new SessionTrackSnapshot ("track-7", 3, "Drums", true, !secondSelected, true, false, false, false, true, SessionTrackType.INSTRUMENT, new RgbColor (100, 50, 25)));
-        tracks.add (new SessionTrackSnapshot ("track-8", 4, "Bass", true, secondSelected, true, false, false, false, false, SessionTrackType.AUDIO, new RgbColor (25, 50, 100)));
+        final List<TrackSnapshot> tracks = new ArrayList<> ();
+        tracks.add (track ("track-7").name ("Drums").position (3).selected (!secondSelected).playing (true).build ());
+        tracks.add (track ("track-8").name ("Bass").position (4).type (TrackType.AUDIO).selected (secondSelected).color (new RgbColor (25, 50, 100)).build ());
         while (tracks.size () < shape.tracks ())
-            tracks.add (SessionTrackSnapshot.empty ());
+            tracks.add (TrackSnapshot.empty ());
         return new ControllerBridgeSnapshot (
             TransportSnapshot.empty (),
             secondSelected ? selectedTrack ("track-8", 4, true, false) : selectedTrack (false),
@@ -3369,7 +3362,7 @@ class PullControllerCoreTest
             ProjectSnapshot.empty (),
             de.mossgrabers.pull.core.api.AutomationSnapshot.empty (),
             de.mossgrabers.pull.core.api.EncoderConfigurationSnapshot.empty (),
-            new de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot ("main", 0, tracks.stream ().map (track -> new de.mossgrabers.pull.core.api.CurrentTrackSnapshot (track, false, 0, 0)).toList (), secondSelected ? "track-8" : "track-7", false, false));
+            bank ("main", 0, tracks.stream ().map (track -> track).toList (), secondSelected ? "track-8" : "track-7", false, false));
     }
 
 
@@ -3456,7 +3449,7 @@ class PullControllerCoreTest
             ParameterSlot.CUE_MIX, parameter (ParameterSlot.CUE_MIX, "Cue Mix", 42, "33 %"));
         return new ControllerBridgeSnapshot (
             transport (engineActive, false, false),
-            SelectedTrackSnapshot.empty (),
+            TrackSnapshot.empty (),
             new ControllerLayoutSnapshot (1, "PLAY", "MASTER", false, false, 0, GridPressureConfiguration.OFF),
             de.mossgrabers.pull.core.api.DrumContextSnapshot.empty (),
             new ParameterBridgeSnapshot (slots, Map.of (), java.util.Set.of ()),
@@ -3474,7 +3467,7 @@ class PullControllerCoreTest
             ParameterSlot.CUE_MIX, parameter (ParameterSlot.CUE_MIX, "Cue Mix", 42, "33 %"));
         return new ControllerBridgeSnapshot (
             transport (true, false, false),
-            SelectedTrackSnapshot.empty (),
+            TrackSnapshot.empty (),
             SessionBankSnapshot.empty (),
             new ControllerLayoutSnapshot (layoutGeneration, "PLAY", mode, false, false, 0, GridPressureConfiguration.OFF),
             NoteViewSnapshot.empty (),

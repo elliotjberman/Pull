@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
 import static org.junit.jupiter.api.Assertions.*;
 
 
@@ -160,7 +161,7 @@ class TrackMappingRegistryTest
 
     private static ControllerSnapshot snapshot (final String track, final String name, final int position, final long revision, final String persisted, final Map<ControllerMappingId, ControllerMappingTarget> targets)
     {
-        final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (track, name, position, "INSTRUMENT", true, false, false, true, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.75, 0.5, OFF);
+        final TrackSnapshot selected = track (track).name (name).position (position).selected (true).monitor (TrackMonitorMode.AUTO, false).color (OFF).build ();
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (
             TransportSnapshot.empty (), selected,
             new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, true, 36, GridPressureConfiguration.OFF),

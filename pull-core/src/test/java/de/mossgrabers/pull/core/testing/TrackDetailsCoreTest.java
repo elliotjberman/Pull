@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TrackDetailsCoreTest
@@ -31,14 +32,14 @@ class TrackDetailsCoreTest
         assertFalse (shows (host, "Instrument Track: Track 2"));
         final RgbColor before = host.effects ().desiredOutput ().lights ().get (MUTE);
         click (host, MUTE);
-        assertEquals (new SetSelectedTrackBooleanEffect ("Bass", SelectedTrackBoolean.MUTED, true), host.effects ().executionOrder ().getLast ());
+        assertEquals (new TrackEffect ("Bass", new TrackEffect.Switch (TrackEffect.Property.MUTED, true)), host.effects ().executionOrder ().getLast ());
         assertEquals (before, host.effects ().desiredOutput ().lights ().get (MUTE));
 
         host.bridge (bridge (selected ("Bass", true), DesiredNoteInputTranslation.unowned ()));
         assertNotEquals (before, host.effects ().desiredOutput ().lights ().get (MUTE));
 
         host.controllerButton (MUTE, true);
-        host.bridge (bridge (SelectedTrackSnapshot.empty (), DesiredNoteInputTranslation.unowned ()));
+        host.bridge (bridge (TrackSnapshot.empty (), DesiredNoteInputTranslation.unowned ()));
         host.controllerButton (MUTE, false);
         click (host, PICKER);
         assertEquals (1, host.effects ().executionOrder ().size ());
@@ -50,7 +51,7 @@ class TrackDetailsCoreTest
     @Test
     void trackColorWaitsForNativeSilenceAndCancelsOnSelectionChange ()
     {
-        final SelectedTrackSnapshot bass = selected ("Bass", false);
+        final TrackSnapshot bass = selected ("Bass", false);
         final FakeCoreHost host = openDetails (bass);
         final DesiredControllerWorkspace original = host.effects ().desiredControllerWorkspace ();
         final DesiredNotePerformance bassPerformance = host.effects ().desiredNotePerformance ();
@@ -69,7 +70,7 @@ class TrackDetailsCoreTest
         assertEquals (original, host.effects ().desiredControllerWorkspace ());
         assertEquals (COLOR, host.effects ().desiredOutput ().lights ().get (PAD));
         host.controllerPad (PAD, true);
-        final SelectedTrackSnapshot synth = selected ("Synth 1", false);
+        final TrackSnapshot synth = selected ("Synth 1", false);
         host.bridge (bridge (synth, SILENT));
         host.controllerPad (PAD, false);
         assertTrue (host.effects ().executionOrder ().isEmpty ());
@@ -81,7 +82,7 @@ class TrackDetailsCoreTest
         click (host, PICKER);
         host.controllerPad (PAD, true);
         host.controllerPad (PAD, false);
-        assertEquals (List.of (new SetSelectedTrackColorEffect ("Synth 1", COLOR)), host.effects ().executionOrder ());
+        assertEquals (List.of (new TrackEffect ("Synth 1", new TrackEffect.Color (COLOR))), host.effects ().executionOrder ());
         assertEquals (original, host.effects ().desiredControllerWorkspace ());
         assertEquals (synthPerformance, host.effects ().desiredNotePerformance ());
     }
@@ -97,15 +98,14 @@ class TrackDetailsCoreTest
         click (host, PICKER);
         assertTrue (host.effects ().executionOrder ().isEmpty ());
 
-        final var selectedMaster = new SelectedTrackSnapshot ("master-id", "Main", 0, "Master", true, false, false, false, true, true,
-            false, TrackMonitorMode.OFF, false, false, false, false, 0.5, 0.5, COLOR, false);
+        final var selectedMaster = track ("master-id").name ("Main").type (TrackType.MASTER).holds (false, true).selected (true).color (COLOR).build ();
         host.bridge (bridge (selectedMaster, DesiredNoteInputTranslation.unowned (), master));
         assertTrue (shows (host, "Master Track: Main"));
         click (host, MUTE);
-        assertEquals (List.of (new SetSelectedTrackBooleanEffect ("master-id", SelectedTrackBoolean.MUTED, true)), host.effects ().executionOrder ());
+        assertEquals (List.of (new TrackEffect ("master-id", new TrackEffect.Switch (TrackEffect.Property.MUTED, true))), host.effects ().executionOrder ());
     }
 
-    private static FakeCoreHost openDetails (final SelectedTrackSnapshot selected)
+    private static FakeCoreHost openDetails (final TrackSnapshot selected)
     {
         return openDetails (bridge (selected, DesiredNoteInputTranslation.unowned ()));
     }
@@ -120,12 +120,12 @@ class TrackDetailsCoreTest
         return host;
     }
 
-    private static ControllerBridgeSnapshot bridge (final SelectedTrackSnapshot selected, final DesiredNoteInputTranslation translation)
+    private static ControllerBridgeSnapshot bridge (final TrackSnapshot selected, final DesiredNoteInputTranslation translation)
     {
         return bridge (selected, translation, MasterSnapshot.empty ());
     }
 
-    private static ControllerBridgeSnapshot bridge (final SelectedTrackSnapshot selected, final DesiredNoteInputTranslation translation, final MasterSnapshot master)
+    private static ControllerBridgeSnapshot bridge (final TrackSnapshot selected, final DesiredNoteInputTranslation translation, final MasterSnapshot master)
     {
         final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127,
             SessionSettingsSnapshot.empty (), ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), 0, "Linear", List.of (COLOR), ScaleSettingsSnapshot.empty ());
@@ -139,10 +139,9 @@ class TrackDetailsCoreTest
             ControllerHardwareSnapshot.empty (), new ControllerPageDisplaySnapshot ("TRACK_DETAILS", pinned));
     }
 
-    private static SelectedTrackSnapshot selected (final String name, final boolean muted)
+    private static TrackSnapshot selected (final String name, final boolean muted)
     {
-        return new SelectedTrackSnapshot (name, name, 0, "Instrument", true, false, false, true, false, true,
-            false, TrackMonitorMode.AUTO, muted, false, false, false, 0.5, 0.5, COLOR, false);
+        return track (name).selected (true).muted (muted).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
     }
 
     private static void click (final FakeCoreHost host, final ControlId button)

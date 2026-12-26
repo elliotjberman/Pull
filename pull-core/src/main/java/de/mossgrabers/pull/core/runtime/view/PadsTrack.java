@@ -5,7 +5,7 @@ package de.mossgrabers.pull.core.runtime.view;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.DesiredPadsTarget;
 import de.mossgrabers.pull.core.api.NoteViewSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 
 /**
  * The track the pads address. It is the selected track, except while the shell reports that it
@@ -17,11 +17,11 @@ final class PadsTrack
     private PadsTrack () { }
 
     /** The pads track the shell published for this selection, else the selected track. */
-    static SelectedTrackSnapshot of (final ControllerSnapshot snapshot)
+    static TrackSnapshot of (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot note = snapshot.bridge ().noteView ();
-        final SelectedTrackSnapshot pads = note.padsTrack ();
+        final TrackSnapshot pads = note.padsTrack ();
         final boolean published = selected.exists () && pads.exists () && selected.channelId ().equals (note.targetChannelId ());
         return published ? pads : selected;
     }
@@ -29,7 +29,7 @@ final class PadsTrack
     /** The pads address a child of the selected group rather than the selected track. */
     static boolean onGroupChild (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         return selected.exists () && selected.group () && !of (snapshot).channelId ().equals (selected.channelId ());
     }
 

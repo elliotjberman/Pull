@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
+import de.mossgrabers.pull.core.testing.TestTrack;
+import de.mossgrabers.pull.core.api.TrackType;
 import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ControllerLayoutSnapshot;
@@ -23,7 +26,6 @@ import de.mossgrabers.pull.core.api.NoteRepeatSnapshot;
 import de.mossgrabers.pull.core.api.NoteViewSnapshot;
 import de.mossgrabers.pull.core.api.ParameterBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ProjectSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
@@ -185,7 +187,7 @@ class GroupPadsTargetTest
         private List<GroupChildrenSnapshot.Child> children = List.of ();
         private String childrenSelectionId = "group";
         private String noteTargetId = "group";
-        private SelectedTrackSnapshot padsTrack = SelectedTrackSnapshot.empty ();
+        private TrackSnapshot padsTrack = TrackSnapshot.empty ();
         private boolean drumApplicable;
         private String drumTargetId = "";
 
@@ -202,7 +204,7 @@ class GroupPadsTargetTest
         private ControllerSnapshot snapshot ()
         {
             // Bitwig reports that a group takes notes. The Drum controller is engaged only on a track with a Drum Machine.
-            final SelectedTrackSnapshot selected = track ("group", this.group, true);
+            final TrackSnapshot selected = track ("group", this.group, true);
             final ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (1, "DRUM_PAD", "TRACK", true, this.drumApplicable, 36, GridPressureConfiguration.OFF);
             final NoteViewSnapshot note = new NoteViewSnapshot (this.noteTargetId, 0, ControllerNoteView.NONE, this.drumApplicable, false, this.padsTrack,
                 new GroupChildrenSnapshot (this.childrenSelectionId, this.children));
@@ -213,9 +215,9 @@ class GroupPadsTargetTest
         }
 
 
-        private static SelectedTrackSnapshot track (final String id, final boolean group, final boolean canHoldNotes)
+        private static TrackSnapshot track (final String id, final boolean group, final boolean canHoldNotes)
         {
-            return new SelectedTrackSnapshot (id, id, 0, group ? "GROUP" : "INSTRUMENT", true, group, false, canHoldNotes, false, true, false, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, WHITE);
+            return TestTrack.track (id).type (group ? TrackType.GROUP : TrackType.INSTRUMENT).holds (canHoldNotes, false).selected (true).monitor (TrackMonitorMode.AUTO, false).color (WHITE).build ();
         }
     }
 }

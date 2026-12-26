@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.core.runtime.view;
 
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
@@ -15,7 +16,6 @@ import de.mossgrabers.pull.core.api.GridPressureConfiguration;
 import de.mossgrabers.pull.core.api.InputRouteMode;
 import de.mossgrabers.pull.core.api.ParameterBridgeSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.effect.SendNoteInputMidiEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
@@ -196,7 +196,7 @@ class RawPitchBendCoreIntegrationTest
         private ControllerSnapshot snapshot ()
         {
             final ControllerLayoutSnapshot layout = new ControllerLayoutSnapshot (this.revision, this.view, this.mode, this.drum, this.engaged, 36, GridPressureConfiguration.OFF);
-            final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), SelectedTrackSnapshot.empty (), layout, DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty ());
+            final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), TrackSnapshot.empty (), layout, DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty ());
             return new ControllerSnapshot (this.revision, this.revision, this.provider.descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);
         }
     }

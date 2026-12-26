@@ -7,7 +7,7 @@ import de.mossgrabers.pull.core.api.ControllerNoteView;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.DesiredNoteInputRoute;
 import de.mossgrabers.pull.core.api.NoteViewSnapshot;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 
 import java.util.Objects;
 
@@ -18,9 +18,9 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
     /** Resolve the musical lease contributed by a composite lower-half Drum controller. */
     static ResolvedNoteViewer resolveCompositeDrum (final ControllerSnapshot snapshot)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot preference = snapshot.bridge ().noteView ();
-        final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
+        final TrackSnapshot pads = PadsTrack.of (snapshot);
         if (!selected.exists () || !sameTarget (selected, preference) || !pads.canHoldNotes () || !preference.drumControllerApplicable () || PadsTrack.awaitingGroupChild (snapshot))
             return new ResolvedNoteViewer (ControllerNoteView.NONE, DesiredNoteInputRoute.disabled (), false);
 
@@ -37,7 +37,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
 
     static ResolvedNoteViewer resolve (final ControllerSnapshot snapshot, final boolean noteDestinationPending, final ControllerNoteView preferredView)
     {
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final NoteViewSnapshot preference = snapshot.bridge ().noteView ();
         if (!selected.exists () || !sameTarget (selected, preference))
             return new ResolvedNoteViewer (ControllerNoteView.NONE, DesiredNoteInputRoute.disabled (), false);
@@ -47,7 +47,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
         final boolean noteViewerVisible = noteDestinationPending || active.isPresent ();
         Objects.requireNonNull (preferredView, "preferredView");
         // A group's child is addressed for its Drum Machine only; it has no layout of its own to prefer.
-        final SelectedTrackSnapshot pads = PadsTrack.of (snapshot);
+        final TrackSnapshot pads = PadsTrack.of (snapshot);
         final ControllerNoteView layout;
         if (!noteViewerVisible || PadsTrack.awaitingGroupChild (snapshot))
             layout = ControllerNoteView.NONE;
@@ -60,7 +60,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
     }
 
 
-    private static ControllerNoteView resolveLayout (final SelectedTrackSnapshot selected, final ControllerNoteView preferred, final boolean drumReady)
+    private static ControllerNoteView resolveLayout (final TrackSnapshot selected, final ControllerNoteView preferred, final boolean drumReady)
     {
         if (preferred == ControllerNoteView.DRUM_PAD && selected.canHoldNotes () && drumReady)
             return preferred;
@@ -74,7 +74,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
     }
 
 
-    private static boolean sameTarget (final SelectedTrackSnapshot selected, final NoteViewSnapshot preference)
+    private static boolean sameTarget (final TrackSnapshot selected, final NoteViewSnapshot preference)
     {
         return selected.channelId ().equals (preference.targetChannelId ()) && selected.position () == preference.trackPosition ();
     }

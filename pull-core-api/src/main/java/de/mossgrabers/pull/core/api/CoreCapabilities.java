@@ -62,12 +62,12 @@ public final class CoreCapabilities
     /** Absolute transport state/value, automation-write, and project-fenced native tap effects. */
     public static final String EFFECT_TRANSPORT = "effect.transport";
 
-    /** Identity-fenced selected-track state, value, and action effects. */
-    public static final String EFFECT_SELECTED_TRACK = "effect.selected-track";
+    /** Any change to any visible or selected track, named by its channel ID. */
+    public static final String EFFECT_TRACK = "effect.track";
 
-    /** Generation-fenced actions against the active bounded Session bank; v4 adds exact launcher locations and primitive clip/scene operations. */
+    /** Generation-fenced launcher, scene and stop actions against the active bounded Session bank. */
     public static final String EFFECT_SESSION_BANK = "effect.session-bank";
-    /** Exact bounded current-bank track actions and main-bank parent navigation. */
+    /** Bounded current-bank navigation and main-bank parent navigation. */
     public static final String EFFECT_CURRENT_TRACK_BANK = "effect.current-track-bank";
 
     /** Generation-fenced selection of an installed controller mode. */

@@ -38,9 +38,7 @@ import de.mossgrabers.pull.core.api.effect.ResetParameterEffect;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.PressClipTargetEffect;
 import de.mossgrabers.pull.core.api.effect.ReleaseClipTargetsEffect;
-import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
-import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
@@ -111,13 +109,13 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
         Map.entry (CoreCapabilities.SUBSCRIPTION_CONTROLLER_BRIDGE, Integer.valueOf (1)),
         Map.entry (CoreCapabilities.EFFECT_TRANSPORT, Integer.valueOf (4)),
         Map.entry (CoreCapabilities.EFFECT_HOST_NOTIFICATION, Integer.valueOf (1)),
-        Map.entry (CoreCapabilities.EFFECT_SELECTED_TRACK, Integer.valueOf (3)),
-        Map.entry (CoreCapabilities.EFFECT_CURRENT_TRACK_BANK, Integer.valueOf (2)),
+        Map.entry (CoreCapabilities.EFFECT_TRACK, Integer.valueOf (1)),
+        Map.entry (CoreCapabilities.EFFECT_CURRENT_TRACK_BANK, Integer.valueOf (3)),
         Map.entry (CoreCapabilities.CONTROLLER_PAGES, Integer.valueOf (1)),
         Map.entry (CoreCapabilities.EFFECT_CONTROLLER_SETTINGS, Integer.valueOf (2)),
         Map.entry (CoreCapabilities.EFFECT_APPLICATION_UI, Integer.valueOf (1)),
-        Map.entry (CoreCapabilities.EFFECT_SESSION_BANK, Integer.valueOf (4)),
-        Map.entry (CoreCapabilities.EFFECT_CONTROLLER_BUTTON_CONSUMPTION, Integer.valueOf (4)),
+        Map.entry (CoreCapabilities.EFFECT_SESSION_BANK, Integer.valueOf (5)),
+        Map.entry (CoreCapabilities.EFFECT_CONTROLLER_BUTTON_CONSUMPTION, Integer.valueOf (5)),
         Map.entry (CoreCapabilities.EFFECT_DRUM_PAD, Integer.valueOf (2)),
         Map.entry (CoreCapabilities.EFFECT_NOTE_INPUT_MIDI, Integer.valueOf (2)),
         Map.entry (CoreCapabilities.SNAPSHOT_PARAMETER_TARGETS, Integer.valueOf (5)),
@@ -679,7 +677,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
             throw new IllegalArgumentException ("A history effect requires authoritative project state");
         if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.SESSION_BANK) && result.effects ().stream ().anyMatch (ControllerRuntimeEnvironment::isSessionBankEffect))
             throw new IllegalArgumentException ("A Session-bank effect requires the Session-bank snapshot subscription");
-        if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.CURRENT_TRACK_BANK) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetCurrentTrackMonitorEffect || effect instanceof de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect))
+        if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.CURRENT_TRACK_BANK) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect))
             throw new IllegalArgumentException ("A current-track effect requires its current-bank snapshot subscription");
         if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.CONTROLLER_SETTINGS) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetControllerModeSettingEffect))
             throw new IllegalArgumentException ("A controller-setting effect requires its snapshot subscription");
@@ -1011,7 +1009,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
 
     private static boolean isSessionBankEffect (final CoreEffect effect)
     {
-        return effect instanceof StopSessionBankEffect || effect instanceof SelectSessionTrackEffect || effect instanceof StopSessionTrackEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SessionActionEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CopySessionClipEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
+        return effect instanceof StopSessionBankEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SessionActionEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CopySessionClipEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
     }
 
 

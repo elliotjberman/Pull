@@ -3,6 +3,8 @@
 
 package de.mossgrabers.pull.shell.runtime;
 
+import de.mossgrabers.pull.core.api.effect.TrackEffect;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import com.bitwig.extension.controller.api.ClipLauncherSlot;
 import com.bitwig.extension.controller.api.InsertionPoint;
 import com.bitwig.extension.controller.api.ControllerHost;
@@ -38,13 +40,10 @@ import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.SessionClipWindowSnapshot;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
 import de.mossgrabers.pull.core.api.SessionLocation;
-import de.mossgrabers.pull.core.api.CurrentTrackTarget;
 import de.mossgrabers.pull.core.api.effect.CopySessionClipEffect;
 import de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect;
 import de.mossgrabers.pull.core.api.effect.SessionActionEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
-import de.mossgrabers.pull.core.api.effect.CurrentTrackActionEffect;
-import de.mossgrabers.pull.core.api.effect.SetCurrentTrackBooleanEffect;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -226,7 +225,7 @@ class SessionClipWindowHostTest
             final var oldCreate = fixture.host.prepare (new CreateSessionClipEffect (fixture.location (0, 0), 4));
             fixture.act (held, SessionActionEffect.Action.LAUNCH_ALT);
             if (coreEffect)
-                fixture.currentTracks.apply (fixture.currentTracks.prepare (new CurrentTrackActionEffect (fixture.currentTarget (), CurrentTrackActionEffect.Action.valueOf (operation))));
+                fixture.trackChanges.apply (new TrackEffect ("track-0", TrackEffect.Action.valueOf (operation)));
             else if ("REMOVE".equals (operation))
                 fixture.nativeTracks[0].remove ();
             else
@@ -354,9 +353,8 @@ class SessionClipWindowHostTest
         fixture.currentTracks.refresh ();
         final SessionLocation held = fixture.location (7, 0);
         fixture.act (held, SessionActionEffect.Action.LAUNCH);
-        final var stale = fixture.currentTracks.prepare (new CurrentTrackActionEffect (fixture.currentTarget (), CurrentTrackActionEffect.Action.REMOVE));
         fixture.firstChannelId = "replacement";
-        fixture.currentTracks.apply (stale);
+        fixture.trackChanges.apply (new TrackEffect ("track-0", TrackEffect.Action.REMOVE));
         assertTrue (fixture.diagnostics.isEmpty ());
         fixture.firstChannelId = "track-0";
         fixture.act (held, SessionActionEffect.Action.RELEASE);
@@ -372,8 +370,8 @@ class SessionClipWindowHostTest
         fixture.currentTracks.refresh ();
         final SessionLocation held = fixture.location (7, 0);
         fixture.act (held, SessionActionEffect.Action.LAUNCH);
-        fixture.currentTracks.apply (fixture.currentTracks.prepare (new CurrentTrackActionEffect (fixture.currentTarget (), CurrentTrackActionEffect.Action.SELECT)));
-        fixture.currentTracks.apply (fixture.currentTracks.prepare (new SetCurrentTrackBooleanEffect (fixture.currentTarget (), SetCurrentTrackBooleanEffect.Property.RECORD_ARMED, true)));
+        fixture.trackChanges.apply (new TrackEffect ("track-0", TrackEffect.Action.SELECT));
+        fixture.trackChanges.apply (new TrackEffect ("track-0", new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)));
         assertEquals (List.of ("slot:7:0:launch:true:false", "track:0:select", "track:0:arm:true"), fixture.requests);
         fixture.act (held, SessionActionEffect.Action.RELEASE);
         assertEquals ("slot:7:0:launch:false:false", fixture.requests.getLast ());
@@ -573,6 +571,7 @@ class SessionClipWindowHostTest
         private final TrackImpl[] nativeTracks = new TrackImpl[8];
         private final SessionBankHost host;
         private final CurrentTrackBankHost currentTracks;
+        private final TrackChanges trackChanges;
 
 
         private Fixture (final int rows)
@@ -710,7 +709,7 @@ class SessionClipWindowHostTest
                     case "getPosition" -> 3 + trackIndex;
                     case "getName" -> "Track " + trackIndex;
                     case "getType" -> ChannelType.INSTRUMENT;
-                    case "getMonitorMode" -> de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode.OFF;
+                    case "getMonitorMode" -> de.mossgrabers.pull.core.api.TrackMonitorMode.OFF;
                     case "getColor" -> ColorEx.BLUE;
                     case "getSlotBank" -> slotBank;
                     case "isSelected" -> trackIndex == this.selectedTrack;
@@ -781,6 +780,7 @@ class SessionClipWindowHostTest
                 this.host.invalidate ();
             });
             this.currentTracks = new CurrentTrackBankHost (model, List.of (bank));
+            this.trackChanges = new TrackChanges (this.currentTracks, proxy (de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget.class, (ignored, method, args) -> defaultValue (method.getReturnType ())), model::getCursorTrack, () -> { });
         }
 
 
@@ -794,13 +794,6 @@ class SessionClipWindowHostTest
         private void act (final SessionLocation target, final SessionActionEffect.Action action)
         {
             this.host.apply (this.host.prepare (new SessionActionEffect (target, action)));
-        }
-
-
-        private CurrentTrackTarget currentTarget ()
-        {
-            final var snapshot = this.currentTracks.snapshot ();
-            return new CurrentTrackTarget (snapshot.bankId (), 0, snapshot.tracks ().getFirst ().track ().channelId ());
         }
 
 

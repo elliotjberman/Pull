@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LegacyPageDisplayCoreTest
@@ -106,8 +107,8 @@ class LegacyPageDisplayCoreTest
         final var e = bridge (mode, state);
         final var color = new RgbColor (62, 160, 255);
         final var shape = new SessionBankShape (8, 8);
-        final var tracks = new ArrayList<> (Collections.nCopies (8, SessionTrackSnapshot.empty ()));
-        tracks.set (0, new SessionTrackSnapshot ("track-1", 0, "Drums", true, true, true, false, false, false, false, SessionTrackType.INSTRUMENT, color));
+        final var tracks = new ArrayList<> (Collections.nCopies (8, TrackSnapshot.empty ()));
+        tracks.set (0, track ("track-1").name ("Drums").selected (true).color (color).build ());
         final var slots = new ArrayList<> (Collections.nCopies (64, SessionSlotSnapshot.empty ()));
         slots.set (0, new SessionSlotSnapshot (true, 0, "Observed clip", true, false, false, false, false, false, false, false, color));
         final var clips = new SessionClipWindowSnapshot (shape, true, slots, Collections.nCopies (8, SessionSceneSnapshot.empty ()), BankNavigationSnapshot.empty (), BankNavigationSnapshot.empty ());

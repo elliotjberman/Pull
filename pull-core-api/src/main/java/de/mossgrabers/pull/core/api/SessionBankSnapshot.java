@@ -10,7 +10,7 @@ import java.util.Set;
 
 
 /** Authoritative identity and visible-track state for the active bounded Session bank. */
-public record SessionBankSnapshot (long generation, SessionBankShape shape, int trackOffset, int sceneOffset, List<SessionTrackSnapshot> tracks, SessionClipWindowSnapshot clips)
+public record SessionBankSnapshot (long generation, SessionBankShape shape, int trackOffset, int sceneOffset, List<TrackSnapshot> tracks, SessionClipWindowSnapshot clips)
 {
     private static final SessionBankSnapshot EMPTY = new SessionBankSnapshot (0, SessionBankShape.empty (), -1, -1, List.of ());
 
@@ -37,7 +37,7 @@ public record SessionBankSnapshot (long generation, SessionBankShape shape, int 
             if (trackOffset < 0 || sceneOffset < 0 || tracks.size () != shape.tracks ())
                 throw new IllegalArgumentException ("a Session bank must contain exactly one track slot per visible column");
             final Set<String> identities = new HashSet<> ();
-            for (final SessionTrackSnapshot track: tracks)
+            for (final TrackSnapshot track: tracks)
             {
                 if (track.exists () && !identities.add (track.channelId ()))
                     throw new IllegalArgumentException ("visible Session tracks must have unique channel IDs");
@@ -47,7 +47,7 @@ public record SessionBankSnapshot (long generation, SessionBankShape shape, int 
 
 
     /** Track-only subscription; clip/scene observations remain empty. */
-    public SessionBankSnapshot (final long generation, final SessionBankShape shape, final int trackOffset, final int sceneOffset, final List<SessionTrackSnapshot> tracks)
+    public SessionBankSnapshot (final long generation, final SessionBankShape shape, final int trackOffset, final int sceneOffset, final List<TrackSnapshot> tracks)
     {
         this (generation, shape, trackOffset, sceneOffset, tracks, SessionClipWindowSnapshot.empty ());
     }

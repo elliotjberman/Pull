@@ -35,7 +35,7 @@ public final class ControllerPages
 
     public ControllerPages (final WorkspaceSelection selection, final ControllerLevelViews controls, final PageNavigation navigation, final TrackMixerPageState trackState)
     {
-        this.trackDetails = new TrackDetailsView (controls.selectedTrackToggles ());
+        this.trackDetails = new TrackDetailsView (controls.trackToggles ());
         this.trackColor = CompiledWorkspace.compile ("Track color", controls.composeWithoutNoteController (List.of (this.trackDetails, new TrackColorPickerView (this.trackDetails))));
         final ControllerView drumControls = new DrumControlPadView ();
         // One physical Stop gesture crosses page and grid replacements; every consumer shares it.
@@ -54,7 +54,7 @@ public final class ControllerPages
 
         final ControllerView mixerNavigation = new NavigationView (NavigationView.Horizontal.MIXER);
         final ControllerView otherNavigation = new NavigationView (NavigationView.Horizontal.INERT);
-        final ControllerView footer = new CurrentTrackFooterView (controls.buttonGestures (), stopGesture, navigation);
+        final ControllerView footer = new CurrentTrackFooterView (controls.buttonGestures (), stopGesture, navigation, controls.trackToggles ());
         final Page normalTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, true), footer), mixerNavigation);
         final Page vsTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, false), footer), mixerNavigation);
         final ControllerView macroControls = new ProjectMacroControlsView ();

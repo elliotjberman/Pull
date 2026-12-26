@@ -3,9 +3,7 @@
 package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
-import de.mossgrabers.pull.core.api.CurrentTrackSnapshot;
-import de.mossgrabers.pull.core.api.SessionTrackSnapshot;
-import de.mossgrabers.pull.core.api.SessionTrackType;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.output.DisplayIcon;
 import de.mossgrabers.pull.core.ui.page.TrackFooterPresentation;
 import java.util.ArrayList;
@@ -21,34 +19,30 @@ final class TrackFooterProjection
         final List<TrackFooterPresentation.Cell> cells = new ArrayList<> (8);
         for (int column = 0; column < bank.tracks ().size (); column++)
         {
-            final CurrentTrackSnapshot current = bank.tracks ().get (column);
-            final SessionTrackSnapshot track = current.track ();
+            final TrackSnapshot track = bank.tracks ().get (column);
             if (!track.exists ()) continue;
-            final SessionTrackType type = track.type () == SessionTrackType.GROUP && current.groupExpanded () ? SessionTrackType.GROUP_OPEN : track.type ();
-            final DisplayIcon icon = track.selected () && bank.cursorPinned () ? DisplayIcon.PIN : icon (type);
+            final DisplayIcon icon = track.selected () && bank.cursorPinned () ? DisplayIcon.PIN : icon (track);
             cells.add (cell (column, track, track.name ().substring (0, Math.min (12, track.name ().length ())), icon));
         }
         return new TrackFooterPresentation (cells);
     }
 
-    private static TrackFooterPresentation.Cell cell (final int column, final SessionTrackSnapshot track, final String name, final DisplayIcon icon)
+    private static TrackFooterPresentation.Cell cell (final int column, final TrackSnapshot track, final String name, final DisplayIcon icon)
     {
         return new TrackFooterPresentation.Cell (column, name, icon, track.color (), track.selected (), track.activated (), track.recordArmed ());
     }
 
-    private static DisplayIcon icon (final SessionTrackType type)
+    private static DisplayIcon icon (final TrackSnapshot track)
     {
-        return switch (type)
+        return switch (track.type ())
         {
             case AUDIO -> DisplayIcon.AUDIO_TRACK;
             case INSTRUMENT -> DisplayIcon.INSTRUMENT_TRACK;
             case HYBRID -> DisplayIcon.HYBRID_TRACK;
-            case GROUP -> DisplayIcon.GROUP_TRACK;
-            case GROUP_OPEN -> DisplayIcon.GROUP_TRACK_OPEN;
+            case GROUP -> track.groupExpanded () ? DisplayIcon.GROUP_TRACK_OPEN : DisplayIcon.GROUP_TRACK;
             case EFFECT -> DisplayIcon.RETURN_TRACK;
             case MASTER -> DisplayIcon.MASTER;
-            case LAYER -> DisplayIcon.MULTI_LAYER;
-            case UNKNOWN, CUE -> null;
+            case UNKNOWN -> null;
         };
     }
 }

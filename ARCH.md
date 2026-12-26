@@ -1,6 +1,6 @@
 # Pull architecture
 
-Working source: Core API 67, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 68, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
@@ -133,10 +133,19 @@ Global Tempo/Master `DIRECT_INPUT` parameter bindings support parameter interact
 establish exclusive ownership of the complete knob gesture. Trace permanent commands and feedback
 as well as core claims when auditing a migration.
 
+Every track, wherever it was observed, is described by one `TrackSnapshot`, and every change to a
+track is one `TrackEffect`: a permanent channel ID plus a switch, a color or an action. Any change
+works on any track. The shell looks the track up when it applies the change, in the installed bank
+windows, then at the track cursor, then in the private selected track, and does nothing when none
+shows it. A new combination of button, change and track therefore needs only core code.
+Core views flip switches through the shared `TrackToggles`.
+
 Every Session, VS, Drum and Note page that shows the track footer uses the same
 `CurrentTrackFooterView`. Record + track toggles that track's arm and Shift + track toggles its
 monitoring, both without selecting it; held Shift lights observed monitoring in green. Groups,
 returns and Master have no monitor chord and keep their existing Shift behavior.
+
+Any button except a pad can be held as a modifier; which chords exist is the core's decision alone.
 
 Selected-track Mute/Solo is page-independent. Stop normally targets the private selected track;
 its supported chords target the exact Session bank/track and consume the plain release action.
@@ -148,7 +157,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Capability | Capacity / identity |
 | --- | --- |
 | Session | 8×8 and 8×4; exact project/channel/scene locations, at most 72 acquired launch presses. Cleanup precedes controller bank rebind; external loss fails closed. |
-| Current-track banks | Two main windows and one effect bank, eight tracks each; bank and track identity. |
+| Current-track banks | Two main windows and one effect bank, eight tracks each; one is published with its meters. Navigation compares bank and track identity; track changes need only the channel ID. |
 | Named parameters | Named project/device remotes, selected/visible channel roles, layer/pad roles, Groove, Master/Cue and globals. Note exposes 17 attributes for at most 128 selected cells; only requested banks are sampled. |
 | Retained track cursors | 64 slots: 52 mix, two device/page, one note editor, one eight-slot clip scanner, eight one-slot launch actuators. Private flat 64-track discovery; explicit overflow, project/UUID/assignment fences, later host readiness, exact retirement. Unrequested pool sampling is idle after its initial catalog. |
 | Retained Device pages | Two pinned child devices, each with a named independent eight-remote page. Opaque child generations, later device equality, unfiltered page/slot addresses and coherent property observations, invalidation revisions; retiring cleanup keeps its own resource. |

@@ -16,7 +16,7 @@ import de.mossgrabers.pull.core.api.DesiredNoteInputTranslation;
 import de.mossgrabers.pull.core.api.DesiredNoteRepeat;
 import de.mossgrabers.pull.core.api.NoteViewSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.SelectedTrackSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.SetNoteViewPreferenceEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
@@ -102,7 +102,7 @@ public final class NoteViewControllerView implements ControllerView
         final ControllerNoteView active = ControllerNoteView.fromStableId (snapshot.bridge ().layout ().viewId ());
         final ControllerNoteView requested = snapshot.pressedControls ().contains (SHIFT_BUTTON) ? shiftedLayout (active) : nextLayout (active);
         final NoteViewSnapshot target = snapshot.bridge ().noteView ();
-        final SelectedTrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+        final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         // A group's child has no note layout to choose; its pads stay on the Drum layout.
         if (!requested.isPresent () || !sameTarget (selected, target) || PadsTrack.onGroupChild (snapshot))
             return ResolvedControllerAction.of (binding.intent (), List::of);
@@ -162,7 +162,7 @@ public final class NoteViewControllerView implements ControllerView
     }
 
 
-    private static boolean sameTarget (final SelectedTrackSnapshot selected, final NoteViewSnapshot noteView)
+    private static boolean sameTarget (final TrackSnapshot selected, final NoteViewSnapshot noteView)
     {
         return selected.exists () && selected.canHoldNotes () && selected.channelId ().equals (noteView.targetChannelId ()) && selected.position () == noteView.trackPosition ();
     }

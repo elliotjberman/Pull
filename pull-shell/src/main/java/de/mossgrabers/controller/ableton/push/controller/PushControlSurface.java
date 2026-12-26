@@ -23,7 +23,7 @@ import de.mossgrabers.framework.daw.midi.IMidiInput;
 import de.mossgrabers.framework.daw.midi.IMidiOutput;
 import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.framework.utils.ButtonEvent;
 import de.mossgrabers.framework.utils.StringUtils;
 import de.mossgrabers.framework.view.Views;
@@ -714,7 +714,7 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
      *
      * @return The coherent selected-target snapshot
      */
-    public SelectedTrackNoteTargetSnapshot getAuthoritativeSelectedTrackSnapshot ()
+    public TrackSnapshot getAuthoritativeSelectedTrackSnapshot ()
     {
         return this.selectedTrackNoteTarget.snapshot ();
     }
@@ -726,7 +726,7 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
      *
      * @return The coherent pads-target snapshot
      */
-    public SelectedTrackNoteTargetSnapshot getAuthoritativePadsTrackSnapshot ()
+    public TrackSnapshot getAuthoritativePadsTrackSnapshot ()
     {
         return this.selectedTrackNoteTarget.padsTarget ().snapshot ();
     }

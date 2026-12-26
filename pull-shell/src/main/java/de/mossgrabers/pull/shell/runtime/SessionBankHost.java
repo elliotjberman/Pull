@@ -20,15 +20,12 @@ import de.mossgrabers.pull.core.api.SessionClipWindowSnapshot;
 import de.mossgrabers.pull.core.api.SessionLocation;
 import de.mossgrabers.pull.core.api.SessionSceneSnapshot;
 import de.mossgrabers.pull.core.api.SessionSlotSnapshot;
-import de.mossgrabers.pull.core.api.SessionTrackSnapshot;
-import de.mossgrabers.pull.core.api.SessionTrackType;
-import de.mossgrabers.pull.core.api.effect.SelectSessionTrackEffect;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.effect.SessionActionEffect;
 import de.mossgrabers.pull.core.api.effect.CopySessionClipEffect;
 import de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
-import de.mossgrabers.pull.core.api.effect.StopSessionTrackEffect;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 
 import java.util.ArrayList;
@@ -314,26 +311,6 @@ final class SessionBankHost
     }
 
 
-    PreparedSelection prepare (final SelectSessionTrackEffect effect)
-    {
-        final SelectSessionTrackEffect request = Objects.requireNonNull (effect, "effect");
-        if (request.targetGeneration () != this.snapshot.generation () || !request.shape ().equals (this.snapshot.shape ()))
-            throw new IllegalArgumentException ("Session-bank action target is stale");
-        final SessionTrackSnapshot track = this.snapshot.tracks ().get (request.trackIndex ());
-        if (!track.exists () || !track.channelId ().equals (request.channelId ()))
-            throw new IllegalArgumentException ("Session track selection target is stale");
-        return new PreparedSelection (request.targetGeneration (), request.shape (), request.trackIndex (), request.channelId ());
-    }
-
-
-    PreparedTrackStop prepare (final StopSessionTrackEffect effect)
-    {
-        final StopSessionTrackEffect request = Objects.requireNonNull (effect, "effect");
-        this.requireTrack (request.targetGeneration (), request.shape (), request.trackIndex (), request.channelId (), "Session track stop target is stale");
-        return new PreparedTrackStop (request.targetGeneration (), request.shape (), request.trackIndex (), request.channelId (), request.alternative ());
-    }
-
-
     void apply (final PreparedStop action)
     {
         final PreparedStop request = Objects.requireNonNull (action, "action");
@@ -344,73 +321,20 @@ final class SessionBankHost
     }
 
 
-    void apply (final PreparedSelection action)
-    {
-        final PreparedSelection request = Objects.requireNonNull (action, "action");
-        final TargetIdentity live = this.captureIdentity ();
-        if (request.generation () != this.generation || !request.shape ().equals (live.shape ()) || !live.equals (this.identity))
-            return;
-        final ITrack track = this.registry.getActiveBank ().getItem (request.trackIndex ());
-        if (track.doesExist () && request.channelId ().equals (track.getChannelID ()))
-            track.select ();
-    }
-
-
-    void apply (final PreparedTrackStop action)
-    {
-        final PreparedTrackStop request = Objects.requireNonNull (action, "action");
-        final TargetIdentity live = this.captureIdentity ();
-        if (request.generation () != this.generation || !request.shape ().equals (live.shape ()) || !live.equals (this.identity))
-            return;
-        final ITrack track = this.registry.getActiveBank ().getItem (request.trackIndex ());
-        if (track.doesExist () && request.channelId ().equals (track.getChannelID ()))
-            track.stop (request.alternative ());
-    }
-
-
-    private SessionTrackSnapshot requireTrack (final long generation, final SessionBankShape shape, final int trackIndex, final String channelId, final String staleMessage)
-    {
-        if (generation != this.snapshot.generation () || !shape.equals (this.snapshot.shape ()))
-            throw new IllegalArgumentException ("Session-bank action target is stale");
-        final SessionTrackSnapshot track = this.snapshot.tracks ().get (trackIndex);
-        if (!track.exists () || !track.channelId ().equals (channelId))
-            throw new IllegalArgumentException (staleMessage);
-        return track;
-    }
-
-
     private SessionBankSnapshot captureSnapshot (final TargetIdentity currentIdentity, final boolean clipsRequested)
     {
         final ITrackBank bank = this.registry.getActiveBank ();
-        final List<SessionTrackSnapshot> tracks = new ArrayList<> (currentIdentity.shape ().tracks ());
+        final List<TrackSnapshot> tracks = new ArrayList<> (currentIdentity.shape ().tracks ());
         for (int index = 0; index < currentIdentity.shape ().tracks (); index++)
         {
-            final ITrack track = bank.getItem (index);
-            if (!track.doesExist ())
-            {
-                tracks.add (SessionTrackSnapshot.empty ());
-                continue;
-            }
-            tracks.add (new SessionTrackSnapshot (
-                track.getChannelID (),
-                track.getPosition (),
-                track.getName (16),
-                true,
-                track.isSelected (),
-                track.isActivated (),
-                track.isRecArm (),
-                track.isMute (),
-                track.isSolo (),
-                track.isPlaying (),
-                toTrackType (track.getType ()),
-                toRgb (track.getColor ())));
+            tracks.add (TrackSnapshots.capture (bank.getItem (index)));
         }
         final SessionClipWindowSnapshot clips = clipsRequested ? this.captureClips (currentIdentity, tracks) : SessionClipWindowSnapshot.empty ();
         return new SessionBankSnapshot (this.generation, currentIdentity.shape (), currentIdentity.trackOffset (), currentIdentity.sceneOffset (), tracks, clips);
     }
 
 
-    private SessionClipWindowSnapshot captureClips (final TargetIdentity currentIdentity, final List<SessionTrackSnapshot> tracks)
+    private SessionClipWindowSnapshot captureClips (final TargetIdentity currentIdentity, final List<TrackSnapshot> tracks)
     {
         final ITrackBank bank = this.registry.getActiveBank ();
         final ISceneBank sceneBank = bank.getSceneBank ();
@@ -435,7 +359,7 @@ final class SessionBankHost
         final List<SessionSlotSnapshot> slots = new ArrayList<> (shape.tracks () * shape.scenes ());
         for (int column = 0; column < shape.tracks (); column++)
         {
-            final SessionTrackSnapshot track = tracks.get (column);
+            final TrackSnapshot track = tracks.get (column);
             final ISlotBank slotBank = track.exists () ? bank.getItem (column).getSlotBank () : null;
             if (track.exists ())
                 aligned &= track.position () == currentIdentity.trackOffset () + column && slotBank.getScrollPosition () == currentIdentity.sceneOffset ();
@@ -489,25 +413,7 @@ final class SessionBankHost
     static RgbColor toRgb (final ColorEx color)
     {
         final ColorEx checked = Objects.requireNonNullElse (color, ColorEx.BLACK);
-        return new RgbColor ((int) Math.round (255 * checked.getRed ()), (int) Math.round (255 * checked.getGreen ()), (int) Math.round (255 * checked.getBlue ()));
-    }
-
-
-    static SessionTrackType toTrackType (final de.mossgrabers.framework.daw.resource.ChannelType type)
-    {
-        return switch (Objects.requireNonNullElse (type, de.mossgrabers.framework.daw.resource.ChannelType.UNKNOWN))
-        {
-            case UNKNOWN -> SessionTrackType.UNKNOWN;
-            case AUDIO -> SessionTrackType.AUDIO;
-            case INSTRUMENT -> SessionTrackType.INSTRUMENT;
-            case HYBRID -> SessionTrackType.HYBRID;
-            case GROUP -> SessionTrackType.GROUP;
-            case GROUP_OPEN -> SessionTrackType.GROUP_OPEN;
-            case EFFECT -> SessionTrackType.EFFECT;
-            case MASTER -> SessionTrackType.MASTER;
-            case LAYER -> SessionTrackType.LAYER;
-            case CUE -> SessionTrackType.CUE;
-        };
+        return RgbColor.ofNormalized (checked.getRed (), checked.getGreen (), checked.getBlue ());
     }
 
 
@@ -516,26 +422,6 @@ final class SessionBankHost
         PreparedStop
         {
             shape = Objects.requireNonNull (shape, "shape");
-        }
-    }
-
-
-    record PreparedSelection (long generation, SessionBankShape shape, int trackIndex, String channelId) implements ControllerBridge.PreparedAction
-    {
-        PreparedSelection
-        {
-            shape = Objects.requireNonNull (shape, "shape");
-            channelId = Objects.requireNonNull (channelId, "channelId");
-        }
-    }
-
-
-    record PreparedTrackStop (long generation, SessionBankShape shape, int trackIndex, String channelId, boolean alternative) implements ControllerBridge.PreparedAction
-    {
-        PreparedTrackStop
-        {
-            shape = Objects.requireNonNull (shape, "shape");
-            channelId = Objects.requireNonNull (channelId, "channelId");
         }
     }
 

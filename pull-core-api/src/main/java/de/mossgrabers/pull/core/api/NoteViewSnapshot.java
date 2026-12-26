@@ -19,7 +19,7 @@ import java.util.Objects;
  *        drum state and the note route. Empty when not published.
  * @param groupChildren The selected group's first direct children, or empty for another track
  */
-public record NoteViewSnapshot (String targetChannelId, int trackPosition, ControllerNoteView preferredView, boolean drumControllerApplicable, boolean drumSearchLimited, SelectedTrackSnapshot padsTrack, GroupChildrenSnapshot groupChildren)
+public record NoteViewSnapshot (String targetChannelId, int trackPosition, ControllerNoteView preferredView, boolean drumControllerApplicable, boolean drumSearchLimited, TrackSnapshot padsTrack, GroupChildrenSnapshot groupChildren)
 {
     public NoteViewSnapshot (final String targetChannelId, final int trackPosition, final ControllerNoteView preferredView, final boolean drumControllerApplicable)
     {
@@ -30,7 +30,7 @@ public record NoteViewSnapshot (String targetChannelId, int trackPosition, Contr
     /** A note view whose pads address the selected track, without a published pads track. */
     public NoteViewSnapshot (final String targetChannelId, final int trackPosition, final ControllerNoteView preferredView, final boolean drumControllerApplicable, final boolean drumSearchLimited)
     {
-        this (targetChannelId, trackPosition, preferredView, drumControllerApplicable, drumSearchLimited, SelectedTrackSnapshot.empty (), GroupChildrenSnapshot.empty ());
+        this (targetChannelId, trackPosition, preferredView, drumControllerApplicable, drumSearchLimited, TrackSnapshot.empty (), GroupChildrenSnapshot.empty ());
     }
 
     private static final NoteViewSnapshot EMPTY = new NoteViewSnapshot ("", -1, ControllerNoteView.NONE, false);

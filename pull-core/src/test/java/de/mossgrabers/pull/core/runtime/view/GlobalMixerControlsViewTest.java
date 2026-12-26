@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import static de.mossgrabers.pull.core.testing.TestTrack.track;
+import static de.mossgrabers.pull.core.testing.TestTrack.bank;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GlobalMixerControlsViewTest
@@ -249,7 +251,7 @@ class GlobalMixerControlsViewTest
             this.view = role == GlobalMixerControlsView.Role.SEND ? GlobalMixerControlsView.send (0, this.pages) : new GlobalMixerControlsView (role, this.pages);
             this.layout = new ControllerLayoutSnapshot (7, "PLAY", role == GlobalMixerControlsView.Role.SEND ? "SEND1" : role.name (), false, false, 0, GridPressureConfiguration.OFF);
             this.pages.select (this.pages.resolve (this.layout.modeId ()));
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (role.name (), List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), this.pages))));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (role.name (), List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), this.pages, new TrackToggles ()))));
             this.workspace.start (this.snapshot ());
         }
         private ParameterSlot slot (final int index) { return this.role == GlobalMixerControlsView.Role.SEND ? ParameterSlot.trackSend (0, index) : this.role == GlobalMixerControlsView.Role.VOLUME ? ParameterSlot.trackVolume (index) : ParameterSlot.trackPan (index); }
@@ -271,18 +273,20 @@ class GlobalMixerControlsViewTest
         private ControllerSnapshot snapshot ()
         {
             final Map<ParameterSlot, ParameterTargetSnapshot> parameters = new LinkedHashMap<> ();
-            final List<CurrentTrackSnapshot> tracks = new ArrayList<> ();
+            final List<TrackSnapshot> tracks = new ArrayList<> ();
+            final List<TrackMeterSnapshot> meters = new ArrayList<> ();
             for (int index = 0; index < 8; index++)
             {
                 if (this.parametersAvailable) parameters.put (this.slot (index), new ParameterTargetSnapshot (this.target (index), "Parameter", this.value, this.modulated, "-6.0 dB", 128, 0, Optional.empty (), this.classified ? new ParameterTargetIdentitySnapshot ("channel-" + this.role.name ().toLowerCase (java.util.Locale.ROOT), this.aligned ? "track-" + index : "different-" + index, 0, 0) : ParameterTargetIdentitySnapshot.empty ()));
-                tracks.add (new CurrentTrackSnapshot (new SessionTrackSnapshot ("track-" + index, index, "Track " + index, true, index == 0, true, false, false, false, false, SessionTrackType.AUDIO, COLOR), false, (index + 1) / 8.0, (8 - index) / 8.0));
+                tracks.add (track ("track-" + index).name ("Track " + index).position (index).type (TrackType.AUDIO).selected (index == 0).color (COLOR).build ());
+                meters.add (new TrackMeterSnapshot ((index + 1) / 8.0, (8 - index) / 8.0));
             }
             final List<CursorSendBankSnapshot.Send> sends = new ArrayList<> ();
             for (int index = 0; index < 8; index++) sends.add (new CursorSendBankSnapshot.Send (index < this.sendCount, index < this.sendCount ? "Send " + (index + 1) : ""));
             final ControllerSettingsSnapshot settings = this.settingsAvailable ? new ControllerSettingsSnapshot (true, this.vu, "VOLUME", this.sendOffset, new CursorSendBankSnapshot ("pinned-cursor", 0, sends)) : ControllerSettingsSnapshot.empty ();
             final var empty = ControllerBridgeSnapshot.empty ();
-            final SelectedTrackSnapshot selected = new SelectedTrackSnapshot (this.selectedId, "Other", 0, "Audio", true, false, false, true, false, false, true, TrackMonitorMode.AUTO, false, false, false, false, 0.5, 0.5, COLOR);
-            final var bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (parameters, Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), empty.master (), empty.project (), new AutomationSnapshot ("project", this.writing, true), this.configuration, new CurrentTrackBankSnapshot ("effect-bank", 8, tracks, "pinned-cursor", true, true), empty.transportSettings (), settings);
+            final TrackSnapshot selected = track (this.selectedId).name ("Other").type (TrackType.AUDIO).selected (true).active (false).armed (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
+            final var bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (parameters, Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), empty.master (), empty.project (), new AutomationSnapshot ("project", this.writing, true), this.configuration, bank ("effect-bank", 8, tracks, meters, "pinned-cursor", true, true), empty.transportSettings (), settings);
             return new ControllerSnapshot (++this.revision, this.revision, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);
         }
     }

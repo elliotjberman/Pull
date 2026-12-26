@@ -132,7 +132,7 @@ class NavigationViewTest
         }
         private ControllerSnapshot snapshot (final boolean shift)
         {
-            final var bank = this.available ? new CurrentTrackBankSnapshot (this.bankId, 0, Collections.nCopies (8, CurrentTrackSnapshot.empty ()), "cursor-a", true, false, this.trackNavigation, this.sceneNavigation, 0) : CurrentTrackBankSnapshot.empty ();
+            final var bank = this.available ? new CurrentTrackBankSnapshot (this.bankId, 0, Collections.nCopies (8, TrackSnapshot.empty ()), Collections.nCopies (8, TrackMeterSnapshot.silent ()), "cursor-a", true, false, this.trackNavigation, this.sceneNavigation, 0) : CurrentTrackBankSnapshot.empty ();
             final var empty = ControllerBridgeSnapshot.empty ();
             final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), empty.sessionBank (), empty.layout (), empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
             return new ControllerSnapshot (this.sequence, this.sequence, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), shift ? Set.of (PushControlIds.button ("SHIFT")) : Set.of (), Set.of ());

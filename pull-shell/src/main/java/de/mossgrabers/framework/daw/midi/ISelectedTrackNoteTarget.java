@@ -3,6 +3,7 @@
 
 package de.mossgrabers.framework.daw.midi;
 
+import de.mossgrabers.framework.daw.data.ITrackControls;
 import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
 
 import java.util.List;
@@ -15,78 +16,8 @@ import java.util.List;
  * note input. Reloadable policy may acquire or release that actuator without receiving Bitwig
  * objects.</p>
  */
-public interface ISelectedTrackNoteTarget extends IPadsNoteTarget
+public interface ISelectedTrackNoteTarget extends IPadsNoteTarget, ITrackControls
 {
-    /**
-     * Set whether the selected target is activated.
-     *
-     * @param activated True to activate the target
-     */
-    void setActivated (boolean activated);
-
-
-    /**
-     * Set whether the selected target is expanded when it is a group.
-     *
-     * @param expanded True to expand the group
-     */
-    void setGroupExpanded (boolean expanded);
-
-
-    /**
-     * Set whether the selected target is armed.
-     *
-     * @param armed True to arm the target
-     */
-    void setArmed (boolean armed);
-
-
-    /**
-     * Set the selected target's monitor mode.
-     *
-     * @param mode The absolute monitor mode
-     */
-    void setMonitorMode (SelectedTrackMonitorMode mode);
-
-
-    /** Set normalized RGB values on the private selected target. */
-    void setColor (float red, float green, float blue);
-
-
-    /**
-     * Set whether the selected target is muted.
-     *
-     * @param muted True to mute the target
-     */
-    void setMuted (boolean muted);
-
-
-    /**
-     * Set whether the selected target is soloed.
-     *
-     * @param soloed True to solo the target
-     */
-    void setSoloed (boolean soloed);
-
-
-    /**
-     * Stop launcher playback on the selected target.
-     */
-    void stop ();
-
-
-    /**
-     * Stop launcher playback immediately, bypassing launch quantization.
-     */
-    void stopImmediately ();
-
-
-    /**
-     * Return the selected target to arranger playback.
-     */
-    void returnToArrangement ();
-
-
     /**
      * The track the pads address: this selected target, or the child of this selected group that
      * {@link #aimPadsAtGroupChild} asked for, once the host shows the private child proxy on it.

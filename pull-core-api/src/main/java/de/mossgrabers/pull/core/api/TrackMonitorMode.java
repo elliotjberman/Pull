@@ -4,7 +4,7 @@
 package de.mossgrabers.pull.core.api;
 
 /**
- * Host-independent selected-track monitoring mode.
+ * When a track lets its input be heard.
  */
 public enum TrackMonitorMode
 {
@@ -15,5 +15,17 @@ public enum TrackMonitorMode
     AUTO,
 
     /** Monitoring is always enabled. */
-    ON
+    ON;
+
+
+    /** Read Bitwig's own name for the mode; an unknown name becomes {@link #OFF}. */
+    public static TrackMonitorMode of (final String name)
+    {
+        for (final TrackMonitorMode mode: values ())
+        {
+            if (mode.name ().equalsIgnoreCase (name))
+                return mode;
+        }
+        return OFF;
+    }
 }

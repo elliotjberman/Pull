@@ -32,8 +32,9 @@ import com.bitwig.extension.controller.api.SoloValue;
 import com.bitwig.extension.controller.api.StringValue;
 import com.bitwig.extension.callback.ObjectValueChangedCallback;
 
-import de.mossgrabers.framework.daw.midi.SelectedTrackMonitorMode;
-import de.mossgrabers.framework.daw.midi.SelectedTrackNoteTargetSnapshot;
+import de.mossgrabers.pull.core.api.output.RgbColor;
+import de.mossgrabers.pull.core.api.TrackMonitorMode;
+import de.mossgrabers.pull.core.api.TrackSnapshot;
 
 import org.junit.jupiter.api.Test;
 
@@ -132,42 +133,37 @@ class SelectedTrackTargetStateTest
         final ControllerHost host = relaxedProxy (ControllerHost.class);
         final SelectedTrackTargetState state = new SelectedTrackTargetState (new de.mossgrabers.bitwig.framework.daw.HostImpl (host), target, new NoteInputImpl (relaxedProxy (NoteInput.class)));
 
-        final SelectedTrackNoteTargetSnapshot snapshot = state.snapshot ();
-        assertEquals ("track-a", snapshot.trackID ());
+        final TrackSnapshot snapshot = state.snapshot ();
+        assertEquals ("track-a", snapshot.channelId ());
         assertTrue (snapshot.exists ());
         assertEquals ("Drums", snapshot.name ());
-        assertEquals (0.1, snapshot.colorRed (), 0.0001);
-        assertEquals (0.2, snapshot.colorGreen (), 0.0001);
-        assertEquals (0.3, snapshot.colorBlue (), 0.0001);
-        assertEquals ("Instrument", snapshot.trackType ());
+        assertEquals (RgbColor.ofNormalized (0.1, 0.2, 0.3), snapshot.color ());
+        assertTrue (snapshot.selected ());
         assertEquals (7, snapshot.position ());
         assertTrue (snapshot.canHoldNotes ());
         assertFalse (snapshot.canHoldAudio ());
         assertTrue (snapshot.group ());
         assertTrue (snapshot.groupExpanded ());
         assertTrue (snapshot.activated ());
-        assertFalse (snapshot.armed ());
-        assertEquals (SelectedTrackMonitorMode.AUTO, snapshot.monitorMode ());
+        assertFalse (snapshot.recordArmed ());
+        assertEquals (TrackMonitorMode.AUTO, snapshot.monitorMode ());
         assertTrue (snapshot.monitoring ());
         assertFalse (snapshot.muted ());
         assertTrue (snapshot.soloed ());
         assertFalse (snapshot.mutedBySolo ());
         assertTrue (snapshot.clipPlaying ());
-        assertFalse (snapshot.stopped ());
-        assertEquals (0.75, snapshot.volume ());
-        assertEquals (0.25, snapshot.pan ());
         assertEquals (112, state.getPlayingVelocity (36));
         assertEquals (64, state.getPlayingVelocity (60));
         assertEquals (0, state.getPlayingVelocity (37));
 
         state.setGroupExpanded (false);
-        state.setActivated (false);
-        state.setArmed (true);
-        state.setMonitorMode (SelectedTrackMonitorMode.ON);
-        state.setMuted (true);
-        state.setSoloed (false);
-        state.stop ();
-        state.stopImmediately ();
+        state.setIsActivated (false);
+        state.setRecArm (true);
+        state.setMonitorMode (TrackMonitorMode.ON);
+        state.setMute (true);
+        state.setSolo (false);
+        state.stop (false);
+        state.stop (true);
         state.returnToArrangement ();
         assertFalse (expanded.get ());
         assertFalse (activated.get ());
@@ -188,7 +184,7 @@ class SelectedTrackTargetStateTest
         assertEquals (100, state.getPlayingVelocity (48));
 
         targetID.set ("track-b");
-        assertEquals ("track-b", state.snapshot ().trackID ());
+        assertEquals ("track-b", state.snapshot ().channelId ());
         targetExists.set (false);
         assertFalse (state.snapshot ().exists ());
         assertThrows (IllegalArgumentException.class, () -> state.getPlayingVelocity (128));
