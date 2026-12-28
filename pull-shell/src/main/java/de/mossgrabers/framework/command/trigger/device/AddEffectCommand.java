@@ -27,18 +27,6 @@ public class AddEffectCommand<S extends IControlSurface<C>, C extends Configurat
      *
      * @param model The model
      * @param surface The surface
-     */
-    public AddEffectCommand (final IModel model, final S surface)
-    {
-        super (model, surface);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param model The model
-     * @param surface The surface
      * @param firstTrigger If this button is pressed when the command is executed a new device is
      *            inserted before the current one
      * @param secondTrigger If this button is pressed when the command is executed a new device is

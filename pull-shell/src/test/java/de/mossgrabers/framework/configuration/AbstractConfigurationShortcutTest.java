@@ -89,10 +89,5 @@ class AbstractConfigurationShortcutTest
 
     private record DeviceMetadata (String name) implements IDeviceMetadata
     {
-        @Override
-        public String fullName ()
-        {
-            return this.name;
-        }
     }
 }

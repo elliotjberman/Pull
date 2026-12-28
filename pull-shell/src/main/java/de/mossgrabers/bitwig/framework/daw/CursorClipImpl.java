@@ -4,14 +4,11 @@
 
 package de.mossgrabers.bitwig.framework.daw;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.function.Supplier;
 
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.Clip;
 import com.bitwig.extension.controller.api.CursorTrack;
-import com.bitwig.extension.controller.api.NoteOccurrence;
 import com.bitwig.extension.controller.api.NoteStep;
 import com.bitwig.extension.controller.api.PinnableCursorClip;
 import com.bitwig.extension.controller.api.SettableColorValue;
@@ -22,10 +19,8 @@ import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.clip.INoteClip;
 import de.mossgrabers.framework.daw.clip.IStepInfo;
-import de.mossgrabers.framework.daw.clip.NoteOccurrenceType;
 import de.mossgrabers.framework.daw.clip.NotePosition;
 import de.mossgrabers.framework.daw.clip.StepState;
-import de.mossgrabers.framework.daw.constants.Resolution;
 import de.mossgrabers.framework.daw.constants.TransportConstants;
 import de.mossgrabers.framework.daw.data.empty.EmptyStepInfo;
 
@@ -147,14 +142,6 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void setName (final String name)
-    {
-        this.getClip ().setName (name);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void setColor (final ColorEx color)
     {
         this.getClip ().color ().set ((float) color.getRed (), (float) color.getGreen (), (float) color.getBlue ());
@@ -183,14 +170,6 @@ public class CursorClipImpl implements INoteClip
     public void togglePinned ()
     {
         this.launcherClip.isPinned ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPinned (final boolean isPinned)
-    {
-        this.launcherClip.isPinned ().set (isPinned);
     }
 
 
@@ -351,14 +330,6 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public String getFormattedAccent ()
-    {
-        return Math.round (this.getAccent ()) + "%";
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public double getAccent ()
     {
         return this.getClip ().getAccent ().get () * 200 - 100;
@@ -492,40 +463,11 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void moveStepY (final NotePosition notePosition, final int newRow)
-    {
-        final int row = notePosition.getNote ();
-        this.getClip ().moveStep (notePosition.getChannel (), notePosition.getStep (), row, 0, newRow - row);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepMuteState (final NotePosition notePosition, final int control)
-    {
-        final boolean increase = this.valueChanger.isIncrease (control);
-        this.updateStepMuteState (notePosition, increase);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void updateStepMuteState (final NotePosition notePosition, final boolean isMuted)
     {
         final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
         stepInfo.setMuted (isMuted);
         this.getNoteStep (notePosition).setIsMuted (isMuted);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepDuration (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final boolean increase = this.valueChanger.isIncrease (control);
-        final double res = Resolution.RES_1_32.getValue ();
-        this.updateStepDuration (notePosition, Math.max (0, info.getDuration () + (increase ? res : -res)));
     }
 
 
@@ -542,17 +484,6 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void changeStepVelocity (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double normalizedValue = this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        final double velocity = info.getVelocity () + normalizedValue;
-        this.updateStepVelocity (notePosition, velocity);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void updateStepVelocity (final NotePosition notePosition, final double velocity)
     {
         final double v = Math.min (1.0, Math.max (0, velocity));
@@ -564,149 +495,9 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void changeStepVelocitySpread (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double velocitySpread = info.getVelocitySpread () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepVelocitySpread (notePosition, velocitySpread);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepVelocitySpread (final NotePosition notePosition, final double velocitySpread)
-    {
-        final double v = Math.min (1.0, Math.max (0, velocitySpread));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setVelocitySpread (v);
-        this.getNoteStep (notePosition).setVelocitySpread (v);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepReleaseVelocity (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double velocity = info.getReleaseVelocity () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepReleaseVelocity (notePosition, velocity);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepReleaseVelocity (final NotePosition notePosition, final double releaseVelocity)
-    {
-        final double rv = Math.min (1.0, Math.max (0, releaseVelocity));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setReleaseVelocity (rv);
-        this.getNoteStep (notePosition).setReleaseVelocity (rv);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepPressure (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double pressure = info.getPressure () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepPressure (notePosition, pressure);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepPressure (final NotePosition notePosition, final double pressure)
-    {
-        final double p = Math.min (1.0, Math.max (0, pressure));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setPressure (p);
-        this.getNoteStep (notePosition).setPressure (p);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepTimbre (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double timbre = info.getTimbre () + 2.0 * this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepTimbre (notePosition, timbre);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepTimbre (final NotePosition notePosition, final double timbre)
-    {
-        final double t = Math.min (1.0, Math.max (-1.0, timbre));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setTimbre (t);
-        this.getNoteStep (notePosition).setTimbre (t);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepPan (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double pan = info.getPan () + 2.0 * this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepPan (notePosition, pan);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepPan (final NotePosition notePosition, final double pan)
-    {
-        final double p = Math.min (1.0, Math.max (-1.0, pan));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setPan (p);
-        this.getNoteStep (notePosition).setPan (p);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepTranspose (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double c = this.valueChanger.calcKnobChange (control) / this.valueChanger.getStepSize ();
-        double v = c > -1.0 && c < 1.0 ? 0.1 : 1.0;
-        if (!this.valueChanger.isIncrease (control))
-            v = -v;
-        final double transpose = info.getTranspose () + v;
-        this.updateStepTranspose (notePosition, transpose);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepTranspose (final NotePosition notePosition, final double transpose)
-    {
-        final double t = Math.min (TRANSPOSE_RANGE, Math.max (-TRANSPOSE_RANGE, transpose));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setTranspose (t);
-        this.getNoteStep (notePosition).setTranspose (t);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public double getStepTransposeRange ()
     {
         return TRANSPOSE_RANGE;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepGain (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double gain = info.getGain () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepGain (notePosition, gain);
     }
 
 
@@ -733,27 +524,6 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void changeStepChance (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double chance = info.getChance () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepChance (notePosition, chance);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepChance (final NotePosition notePosition, final double chance)
-    {
-        final double c = Math.min (1.0, Math.max (0, chance));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setChance (c);
-        this.getNoteStep (notePosition).setChance (c);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void updateStepIsOccurrenceEnabled (final NotePosition notePosition, final boolean isEnabled)
     {
         final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
@@ -764,58 +534,11 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void setStepPrevNextOccurrence (final NotePosition notePosition, final boolean increase)
-    {
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        final NoteOccurrenceType occurrenceType = stepInfo.getOccurrence ();
-        final List<NoteOccurrenceType> types = Arrays.asList (NoteOccurrenceType.values ());
-        final int typeIndex = Math.max (0, types.indexOf (occurrenceType));
-        final int newIndex = Math.max (0, Math.min (types.size () - 1, typeIndex + (increase ? 1 : -1)));
-        final NoteOccurrenceType newType = types.get (newIndex);
-        stepInfo.setOccurrence (newType);
-        this.getNoteStep (notePosition).setOccurrence (NoteOccurrence.valueOf (newType.name ()));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setStepOccurrence (final NotePosition notePosition, final NoteOccurrenceType occurrence)
-    {
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setOccurrence (occurrence);
-        this.getNoteStep (notePosition).setOccurrence (NoteOccurrence.valueOf (occurrence.name ()));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void updateStepIsRecurrenceEnabled (final NotePosition notePosition, final boolean isEnabled)
     {
         final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
         stepInfo.setIsRecurrenceEnabled (isEnabled);
         this.getNoteStep (notePosition).setIsRecurrenceEnabled (isEnabled);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepRecurrenceLength (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final int recurrenceLength = info.getRecurrenceLength () + (this.valueChanger.isIncrease (control) ? 1 : -1);
-        this.updateStepRecurrenceLength (notePosition, Math.min (8, Math.max (1, recurrenceLength)));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepRecurrenceLength (final NotePosition notePosition, final int recurrenceLength)
-    {
-        final int rl = Math.min (8, Math.max (1, recurrenceLength));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setRecurrenceLength (rl);
-        final NoteStep noteStep = this.getNoteStep (notePosition);
-        noteStep.setRecurrence (rl, noteStep.recurrenceMask ());
     }
 
 
@@ -842,93 +565,12 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void changeStepRepeatCount (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final int repeatCount = info.getRepeatCount () + (this.valueChanger.isIncrease (control) ? 1 : -1);
-        this.updateStepRepeatCount (notePosition, repeatCount);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void updateStepRepeatCount (final NotePosition notePosition, final int value)
     {
         final int v = Math.min (127, Math.max (-127, value));
         final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
         stepInfo.setRepeatCount (v);
         this.getNoteStep (notePosition).setRepeatCount (v);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepRepeatCurve (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double repeatCurve = info.getRepeatCurve () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepRepeatCurve (notePosition, repeatCurve);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepRepeatCurve (final NotePosition notePosition, final double value)
-    {
-        final double v = Math.min (1.0, Math.max (-1.0, value));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setRepeatCurve (v);
-        this.getNoteStep (notePosition).setRepeatCurve (v);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepRepeatVelocityCurve (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double velocityCurve = info.getRepeatVelocityCurve () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepRepeatVelocityCurve (notePosition, velocityCurve);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepRepeatVelocityCurve (final NotePosition notePosition, final double velocityCurve)
-    {
-        final double vc = Math.min (1.0, Math.max (-1.0, velocityCurve));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setRepeatVelocityCurve (vc);
-        this.getNoteStep (notePosition).setRepeatVelocityCurve (vc);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeStepRepeatVelocityEnd (final NotePosition notePosition, final int control)
-    {
-        final IStepInfo info = this.getStep (notePosition);
-        final double velocityEnd = info.getRepeatVelocityEnd () + this.valueChanger.toNormalizedValue (this.valueChanger.calcKnobChange (control));
-        this.updateStepRepeatVelocityEnd (notePosition, velocityEnd);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void updateStepRepeatVelocityEnd (final NotePosition notePosition, final double velocityEnd)
-    {
-        final double ve = Math.min (1.0, Math.max (-1.0, velocityEnd));
-        final StepInfoImpl stepInfo = this.getUpdateableStep (notePosition);
-        stepInfo.setRepeatVelocityEnd (ve);
-        this.getNoteStep (notePosition).setRepeatVelocityEnd (ve);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void clearAll ()
-    {
-        this.getClip ().clearSteps ();
     }
 
 
@@ -1030,20 +672,6 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public int getHighestRow (final int channel, final int step)
-    {
-        for (int row = this.numRows - 1; row >= 0; row--)
-        {
-            final IStepInfo [] [] [] data = this.getStepInfos ();
-            if (data[channel] != null && data[channel][step] != null && data[channel][step][row] != null && data[channel][step][row].getState () != StepState.OFF)
-                return row;
-        }
-        return -1;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void scrollToPage (final int page)
     {
         if (this.editPage != page)
@@ -1101,14 +729,6 @@ public class CursorClipImpl implements INoteClip
 
     /** {@inheritDoc} */
     @Override
-    public void duplicate ()
-    {
-        this.getClip ().duplicate ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void duplicateContent ()
     {
         this.getClip ().duplicateContent ();
@@ -1133,58 +753,6 @@ public class CursorClipImpl implements INoteClip
         // Workaround Bitwig crashing when it is not a MIDI clip
         if (clip.getTrack ().canHoldNoteData ().get ())
             clip.transpose (semitones);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public NotePosition getNextNote (final NotePosition activeNotePosition, final boolean ignoreChannel)
-    {
-        final IStepInfo [] [] [] data = this.getStepInfos ();
-        final NotePosition pos = activeNotePosition == null ? new NotePosition (0, 0, 128) : activeNotePosition;
-        final int channel = pos.getChannel ();
-        final int channelStart = ignoreChannel ? 0 : channel;
-        final int channelEnd = ignoreChannel ? 16 : channel + 1;
-
-        for (int step = pos.getStep (); step < this.numSteps; step++)
-        {
-            final int startNote = step == pos.getStep () ? pos.getNote () - 1 : 127;
-            for (int row = startNote; row >= 0; row--)
-            {
-                for (int chn = channelStart; chn < channelEnd; chn++)
-                {
-                    if (data[chn] != null && data[chn][step] != null && data[chn][step][row] != null && data[chn][step][row].getState () == StepState.START)
-                        return new NotePosition (channel, step, row);
-                }
-            }
-        }
-        return null;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public NotePosition getPreviousNote (final NotePosition activeNotePosition, final boolean ignoreChannel)
-    {
-        final IStepInfo [] [] [] data = this.getStepInfos ();
-        final NotePosition pos = activeNotePosition == null ? new NotePosition (0, this.numSteps - 1, -1) : activeNotePosition;
-        final int channel = pos.getChannel ();
-        final int channelStart = ignoreChannel ? 0 : channel;
-        final int channelEnd = ignoreChannel ? 16 : channel + 1;
-
-        for (int step = pos.getStep (); step >= 0; step--)
-        {
-            final int startNote = step == pos.getStep () ? pos.getNote () + 1 : 0;
-            for (int row = startNote; row < 128; row++)
-            {
-                for (int chn = channelStart; chn < channelEnd; chn++)
-                {
-                    if (data[chn] != null && data[chn][step] != null && data[chn][step][row] != null && data[chn][step][row].getState () == StepState.START)
-                        return new NotePosition (channel, step, row);
-                }
-            }
-        }
-        return null;
     }
 
 

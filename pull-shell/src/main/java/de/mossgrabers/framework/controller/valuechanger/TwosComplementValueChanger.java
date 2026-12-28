@@ -36,14 +36,6 @@ public class TwosComplementValueChanger implements IValueChanger
 
     /** {@inheritDoc} */
     @Override
-    public void setStepSize (final int stepSize)
-    {
-        this.stepSize = stepSize;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public int getStepSize ()
     {
         return this.stepSize;
@@ -63,14 +55,6 @@ public class TwosComplementValueChanger implements IValueChanger
     public int getUpperBound ()
     {
         return this.upperBound;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setUpperBound (final int upperBound)
-    {
-        this.upperBound = upperBound;
     }
 
 
@@ -114,14 +98,6 @@ public class TwosComplementValueChanger implements IValueChanger
     public int encode (final int speed)
     {
         return speed < 0 ? speed + 128 : speed;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int changeValue (final int control, final int value)
-    {
-        return this.changeValue (control, value, this.sensitivity, this.upperBound);
     }
 
 

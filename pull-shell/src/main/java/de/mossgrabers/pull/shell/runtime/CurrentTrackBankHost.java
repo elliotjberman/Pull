@@ -33,7 +33,6 @@ final class CurrentTrackBankHost
     private final IModel model;
     private final Map<ITrackBank, String> banks = new IdentityHashMap<> ();
     private CurrentTrackBankSnapshot snapshot = CurrentTrackBankSnapshot.empty ();
-    private Window identity;
     private ParentIdentity parentIdentity;
     private NavigationIdentity navigationIdentity;
 
@@ -58,7 +57,6 @@ final class CurrentTrackBankHost
     boolean refresh ()
     {
         final Window current = this.window (this.model.getCurrentTrackBank ());
-        this.identity = current;
         this.parentIdentity = this.parent ();
         this.navigationIdentity = this.navigation (current);
         final CurrentTrackBankSnapshot next = current == null ? CurrentTrackBankSnapshot.empty () : this.capture (current, this.parentIdentity);

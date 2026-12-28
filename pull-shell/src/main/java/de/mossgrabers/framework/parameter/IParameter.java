@@ -32,15 +32,6 @@ public interface IParameter extends IItem
 
 
     /**
-     * Get the value formatted for display.
-     *
-     * @param limit Limit the text to this length
-     * @return The formatted value
-     */
-    String getDisplayedValue (int limit);
-
-
-    /**
      * Get the value.
      *
      * @return The value

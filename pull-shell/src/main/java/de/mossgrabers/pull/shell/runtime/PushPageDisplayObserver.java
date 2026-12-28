@@ -11,11 +11,6 @@ final class PushPageDisplayObserver
 {
     private final PushEditingPageObserver editing = new PushEditingPageObserver ();
 
-    ControllerPageDisplaySnapshot capture (final PushControlSurface surface, final IModel model, final String parameterOwner)
-    {
-        return this.capture (surface, model, parameterOwner, "");
-    }
-
     ControllerPageDisplaySnapshot capture (final PushControlSurface surface, final IModel model, final String parameterOwner, final String noteOwner)
     {
         final var mode = surface.getModeManager ().getActiveID ();

@@ -129,14 +129,6 @@ public abstract class AbstractPolySequencerView<S extends IControlSurface<C>, C 
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void resetOctave ()
-    {
-        this.setOctave (this.scales.getDefaultOctave ());
-    }
-
-
     private void setOctave (final int octave)
     {
         this.keyManager.clearPressedKeys ();

@@ -205,27 +205,6 @@ class CommandReplacementTest
     }
 
 
-    @Test
-    void replacesTouchBehaviorWithoutBindingHardwareAgain ()
-    {
-        final FakeContinuousControl control = new FakeContinuousControl ();
-        final AtomicInteger originalCalls = new AtomicInteger ();
-        final AtomicInteger replacementCalls = new AtomicInteger ();
-        control.bindTouch ((event, velocity) -> originalCalls.incrementAndGet (), null, null, 0, 0);
-
-        control.replaceTouchCommand ((event, velocity) -> replacementCalls.incrementAndGet ());
-        control.triggerTouch (true);
-
-        assertEquals (1, control.hardwareTouchBindingCount);
-        assertEquals (0, originalCalls.get ());
-        assertEquals (1, replacementCalls.get ());
-        assertThrows (IllegalArgumentException.class, () -> control.replaceTouchCommand (null));
-        assertThrows (IllegalStateException.class, () -> new FakeContinuousControl ().replaceTouchCommand ((event, velocity) -> {
-            // Not reached.
-        }));
-    }
-
-
     private static IHost host ()
     {
         return (IHost) Proxy.newProxyInstance (

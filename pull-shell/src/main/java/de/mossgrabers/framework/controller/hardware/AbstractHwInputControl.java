@@ -30,12 +30,4 @@ public abstract class AbstractHwInputControl extends AbstractHwControl implement
     {
         super (host, label);
     }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void bind (final IMidiInput input, final BindType type, final int value)
-    {
-        this.bind (input, type, 0, value);
-    }
 }

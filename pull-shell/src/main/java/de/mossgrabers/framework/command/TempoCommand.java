@@ -46,34 +46,6 @@ public class TempoCommand<S extends IControlSurface<C>, C extends Configuration>
 
 
     /**
-     * Constructor for absolute continuous. The range of the tempo can be limited to the given
-     * minimum and maximum tempo which is helpful for an e.g. absolute knob.
-     *
-     * @param model The model
-     * @param surface The surface
-     * @param minTempo The minimum tempo to scale the absolute value to
-     * @param maxTempo The maximum tempo to scale the absolute value to
-     */
-    public TempoCommand (final IModel model, final S surface, final int minTempo, final int maxTempo)
-    {
-        this (model, surface, false, true, minTempo, maxTempo);
-    }
-
-
-    /**
-     * Constructor for triggers.
-     *
-     * @param doIncrease True increases the tempo, false decreases it
-     * @param model The model
-     * @param surface The surface
-     */
-    public TempoCommand (final boolean doIncrease, final IModel model, final S surface)
-    {
-        this (model, surface, doIncrease, false, -1, -1);
-    }
-
-
-    /**
      * Constructor for triggers.
      *
      * @param doIncrease True increases the tempo, false decreases it

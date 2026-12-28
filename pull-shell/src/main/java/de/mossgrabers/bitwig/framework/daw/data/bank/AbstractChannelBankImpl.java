@@ -5,15 +5,12 @@
 package de.mossgrabers.bitwig.framework.daw.data.bank;
 
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
-import de.mossgrabers.framework.daw.DAWColor;
 import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.data.IChannel;
 import de.mossgrabers.framework.daw.data.bank.IChannelBank;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 
 import com.bitwig.extension.controller.api.Bank;
-
-import java.util.Optional;
 
 
 /**
@@ -48,17 +45,6 @@ public abstract class AbstractChannelBankImpl<B extends Bank<?>, T extends IChan
 
         this.numScenes = numScenes;
         this.numSends = numSends;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getSelectedChannelColorEntry ()
-    {
-        final Optional<T> sel = this.getSelectedItem ();
-        if (sel.isEmpty ())
-            return DAWColor.COLOR_OFF.name ();
-        return DAWColor.getColorID (sel.get ().getColor ());
     }
 
 

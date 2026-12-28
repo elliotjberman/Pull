@@ -12,22 +12,6 @@ package de.mossgrabers.framework.daw.data;
 public interface ICursor extends IPinnable
 {
     /**
-     * Is there a previous item?
-     *
-     * @return True if there is a previous item
-     */
-    boolean canSelectPrevious ();
-
-
-    /**
-     * Is there a next item?
-     *
-     * @return True if there is a next item
-     */
-    boolean canSelectNext ();
-
-
-    /**
      * Select the previous item.
      */
     void selectPrevious ();

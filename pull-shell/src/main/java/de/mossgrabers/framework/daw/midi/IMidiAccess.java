@@ -20,15 +20,6 @@ public interface IMidiAccess
 
 
     /**
-     * Create a MIDI output.
-     *
-     * @param index The index of the MIDI output
-     * @return The output
-     */
-    IMidiOutput createOutput (int index);
-
-
-    /**
      * Create a MIDI input. Uses the first input.
      *
      * @param name The name to use for the input

@@ -4,13 +4,11 @@
 
 package de.mossgrabers.bitwig.framework.daw.data;
 
-import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.daw.ITransport;
 import de.mossgrabers.framework.daw.data.AbstractItemImpl;
 import de.mossgrabers.framework.daw.data.IMarker;
 import de.mossgrabers.framework.observer.IValueObserver;
 
-import com.bitwig.extension.controller.api.ColorValue;
 import com.bitwig.extension.controller.api.CueMarker;
 
 
@@ -86,31 +84,6 @@ public class MarkerImpl extends AbstractItemImpl implements IMarker
     public void addNameObserver (final IValueObserver<String> observer)
     {
         this.marker.name ().addValueObserver (observer::update);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public ColorEx getColor ()
-    {
-        final ColorValue color = this.marker.getColor ();
-        return new ColorEx (color.red (), color.green (), color.blue ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void launch (final boolean quantized)
-    {
-        this.marker.launch (quantized);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void removeMarker ()
-    {
-        this.marker.deleteObject ();
     }
 
 

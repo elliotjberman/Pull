@@ -63,25 +63,9 @@ public class ArrangerImpl implements IArranger
 
     /** {@inheritDoc} */
     @Override
-    public void toggleCueMarkerVisibility ()
-    {
-        this.arranger.areCueMarkersVisible ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isPlaybackFollowEnabled ()
     {
         return this.arranger.isPlaybackFollowEnabled ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void togglePlaybackFollow ()
-    {
-        this.arranger.isPlaybackFollowEnabled ().toggle ();
     }
 
 
@@ -95,25 +79,9 @@ public class ArrangerImpl implements IArranger
 
     /** {@inheritDoc} */
     @Override
-    public void toggleTrackRowHeight ()
-    {
-        this.arranger.hasDoubleRowTrackHeight ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isClipLauncherVisible ()
     {
         return this.arranger.isClipLauncherVisible ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleClipLauncher ()
-    {
-        this.arranger.isClipLauncherVisible ().toggle ();
     }
 
 
@@ -127,14 +95,6 @@ public class ArrangerImpl implements IArranger
 
     /** {@inheritDoc} */
     @Override
-    public void toggleTimeLine ()
-    {
-        this.arranger.isTimelineVisible ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isIoSectionVisible ()
     {
         return this.arranger.isIoSectionVisible ().get ();
@@ -143,25 +103,9 @@ public class ArrangerImpl implements IArranger
 
     /** {@inheritDoc} */
     @Override
-    public void toggleIoSection ()
-    {
-        this.arranger.isIoSectionVisible ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean areEffectTracksVisible ()
     {
         return this.arranger.areEffectTracksVisible ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleEffectTracks ()
-    {
-        this.arranger.areEffectTracksVisible ().toggle ();
     }
 
 

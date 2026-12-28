@@ -17,7 +17,6 @@ import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.controller.grid.IPadGrid;
 import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.framework.daw.clip.INoteClip;
-import de.mossgrabers.framework.daw.clip.ISessionAlternative;
 import de.mossgrabers.framework.daw.clip.IStepInfo;
 import de.mossgrabers.framework.daw.clip.NotePosition;
 import de.mossgrabers.framework.daw.constants.Resolution;
@@ -26,7 +25,6 @@ import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.IDrumPadBank;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
 import de.mossgrabers.framework.scale.Scales;
-import de.mossgrabers.framework.utils.ButtonEvent;
 
 
 /**
@@ -37,7 +35,7 @@ import de.mossgrabers.framework.utils.ButtonEvent;
  *
  * @author Jürgen Moßgraber
  */
-public abstract class AbstractDrumXoXView<S extends IControlSurface<C>, C extends Configuration> extends AbstractDrumView<S, C> implements ISessionAlternative
+public abstract class AbstractDrumXoXView<S extends IControlSurface<C>, C extends Configuration> extends AbstractDrumView<S, C>
 {
     // @formatter:off
     protected static final int [] DRUM_MATRIX =
@@ -75,14 +73,12 @@ public abstract class AbstractDrumXoXView<S extends IControlSurface<C>, C extend
 
     protected static final int      NUM_CLIPS                   = 16;
 
-    protected ButtonID              deleteButton                = ButtonID.DELETE;
     protected ButtonID              stopButton                  = ButtonID.STOP;
     protected ButtonID              browseButton                = ButtonID.BROWSE;
 
     protected final ISlotBank       slotBank;
     protected ISlot                 sourceSlot                  = null;
     protected final List<IStepInfo> sourceNotes                 = new ArrayList<> ();
-    protected boolean               blockSelectKnob             = false;
     protected int []                drumMatrix                  = DRUM_MATRIX;
 
     protected int                   numStepRows;
@@ -92,8 +88,6 @@ public abstract class AbstractDrumXoXView<S extends IControlSurface<C>, C extend
     protected int                   clipsOffset;
 
     protected ButtonID              editLoopTriggerButton       = ButtonID.FIXED_LENGTH;
-
-    private boolean                 wasAlternateInteractionUsed = false;
 
 
     /**
@@ -233,10 +227,6 @@ public abstract class AbstractDrumXoXView<S extends IControlSurface<C>, C extend
      */
     protected void handleClipRow (final int padIndex, final int clipIndex, final boolean isPressed)
     {
-        final boolean isAlternateFunction = this.isAlternateFunction ();
-        if (isAlternateFunction)
-            this.setAlternateInteractionUsed (true);
-
         final ISlot slot = this.slotBank.getItem (clipIndex);
         final ITrack track = this.model.getCursorTrack ();
 
@@ -455,42 +445,9 @@ public abstract class AbstractDrumXoXView<S extends IControlSurface<C>, C extend
     }
 
 
-    protected void adjustPage (final boolean isUp, final int selection)
-    {
-        this.blockSelectKnob = true;
-        this.changeOctave (ButtonEvent.DOWN, isUp, 16, true, true);
-        this.surface.scheduleTask ( () -> {
-            this.selectDrumPad (selection);
-            this.blockSelectKnob = false;
-        }, 100);
-    }
-
-
-    protected void selectDrumPad (final int index)
-    {
-        this.getDrumDevice ().getDrumPadBank ().getItem (index).select ();
-    }
-
-
     protected boolean isEditLoopRange ()
     {
         return this.surface.isPressed (this.editLoopTriggerButton);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean wasAlternateInteractionUsed ()
-    {
-        return this.wasAlternateInteractionUsed;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setAlternateInteractionUsed (final boolean wasUsed)
-    {
-        this.wasAlternateInteractionUsed = wasUsed;
     }
 
 

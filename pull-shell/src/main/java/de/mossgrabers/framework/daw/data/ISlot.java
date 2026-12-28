@@ -79,14 +79,6 @@ public interface ISlot extends IItem
 
 
     /**
-     * Set the color of the slot.
-     *
-     * @param color The color
-     */
-    void setColor (ColorEx color);
-
-
-    /**
      * Launch a clip.
      *
      * @param isPressed If false, the release action is triggered as configured in the DAW.
@@ -111,14 +103,6 @@ public interface ISlot extends IItem
      * Duplicate a clip.
      */
     void duplicate ();
-
-
-    /**
-     * Insert a file in a clip.
-     *
-     * @param path The file path
-     */
-    void insertFile (String path);
 
 
     /**

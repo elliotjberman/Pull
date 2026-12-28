@@ -91,8 +91,6 @@ public class Scales
     public static final int             OCTAVE_RANGE             = 4;
     /** Number of octaves which can be transposed up and down in the piano layout. */
     public static final int             PIANO_OCTAVE_RANGE       = 3;
-    /** Number of upper drum octave limit. */
-    public static final int             DRUM_OCTAVE_UPPER        = 4;
     /** Number of lower drum octave limit. */
     public static final int             DRUM_OCTAVE_LOWER        = -2;
 
@@ -172,17 +170,6 @@ public class Scales
 
 
     /**
-     * Set the scale.
-     *
-     * @param scale The scale to set
-     */
-    public void setScale (final Scale scale)
-    {
-        this.selectedScale = scale;
-    }
-
-
-    /**
      * Set the scale by its name.
      *
      * @param scaleName The name of the scale to set
@@ -190,17 +177,6 @@ public class Scales
     public void setScaleByName (final String scaleName)
     {
         this.selectedScale = Scale.getByName (scaleName);
-    }
-
-
-    /**
-     * Get the base note offset to use for the current scale.
-     *
-     * @return The index of the offset
-     */
-    public int getScaleOffset ()
-    {
-        return Scales.OFFSETS[this.scaleOffset];
     }
 
 
@@ -356,15 +332,6 @@ public class Scales
 
 
     /**
-     * Resets the octave offset.
-     */
-    public void resetOctave ()
-    {
-        this.setOctave (this.defaultOctave);
-    }
-
-
-    /**
      * Get the current offset of the drum grid.
      *
      * @return The offset
@@ -405,15 +372,6 @@ public class Scales
     {
 
         return this.drumOffset + this.drumDefaultOffset <= DRUM_NOTE_UPPER;
-    }
-
-
-    /**
-     * Resets the octave offset for the drum layout.
-     */
-    public void resetDrumOctave ()
-    {
-        this.drumOffset = this.drumNoteStart;
     }
 
 
@@ -556,35 +514,6 @@ public class Scales
                 return true;
         }
         return false;
-    }
-
-
-    /**
-     * Get the MIDI note which is the closest in the active scale.
-     *
-     * @param midiNote The MIDI note (0-127)
-     * @return The closest MIDI note in the scale (0-127)
-     */
-    public int getNearestNoteInScale (final int midiNote)
-    {
-        final int noteInOctave = this.toNoteInOctave (midiNote);
-
-        int diff = 12;
-        int resultNoteInOctave = 0;
-        for (final int interval: this.selectedScale.getIntervals ())
-        {
-            final int newDiff = Math.abs (interval - noteInOctave);
-            if (Math.abs (interval - noteInOctave) < diff)
-            {
-                diff = newDiff;
-                resultNoteInOctave = interval;
-            }
-            if (diff == 0)
-                break;
-        }
-
-        final int octaves = midiNote / 12 * 12;
-        return octaves + (resultNoteInOctave + Scales.OFFSETS[this.scaleOffset]) % 12;
     }
 
 
@@ -926,16 +855,5 @@ public class Scales
     public int getEndNote ()
     {
         return this.endNote;
-    }
-
-
-    /**
-     * Get the default octave.
-     *
-     * @return The default octave
-     */
-    public int getDefaultOctave ()
-    {
-        return this.defaultOctave;
     }
 }

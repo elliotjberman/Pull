@@ -39,8 +39,6 @@ import de.mossgrabers.framework.graphics.display.ModelInfo;
  */
 public abstract class AbstractGraphicDisplay implements IGraphicDisplay
 {
-    /** Timeout for displaying the notification message. */
-    private static final int               TIMEOUT                         = 1;
     private final AtomicInteger            counter                         = new AtomicInteger ();
     private final ScheduledExecutorService executor                        = Executors.newSingleThreadScheduledExecutor ();
     private final Object                   counterSync                     = new Object ();
@@ -87,17 +85,6 @@ public abstract class AbstractGraphicDisplay implements IGraphicDisplay
         synchronized (this.counterSync)
         {
             this.counter.set (0);
-        }
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isNotificationActive ()
-    {
-        synchronized (this.counterSync)
-        {
-            return this.counter.get () > 0;
         }
     }
 
@@ -183,18 +170,6 @@ public abstract class AbstractGraphicDisplay implements IGraphicDisplay
      * @param image An image
      */
     protected abstract void send (final IBitmap image);
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setNotificationMessage (final String message)
-    {
-        synchronized (this.counterSync)
-        {
-            this.counter.set (TIMEOUT);
-            this.notificationMessage.set (message);
-        }
-    }
 
 
     /** {@inheritDoc} */

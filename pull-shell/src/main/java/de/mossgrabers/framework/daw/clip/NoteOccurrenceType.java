@@ -12,52 +12,27 @@ package de.mossgrabers.framework.daw.clip;
 public enum NoteOccurrenceType
 {
     /** Always mode. */
-    ALWAYS("Always"),
+    ALWAYS,
     /** On first mode. */
-    FIRST("On First"),
+    FIRST,
     /** Never first mode. */
-    NOT_FIRST("Never First"),
+    NOT_FIRST,
     /** With previous mode. */
-    PREV("With Previous"),
+    PREV,
     /** Without previous mode. */
-    NOT_PREV("Without Previous"),
+    NOT_PREV,
     /** With previous channel. */
-    PREV_CHANNEL("With Prev Channel"),
+    PREV_CHANNEL,
     /** Without previous channel. */
-    NOT_PREV_CHANNEL("Without Prev Channel"),
+    NOT_PREV_CHANNEL,
     /** With previous key mode. */
-    PREV_KEY("With Prev Key"),
+    PREV_KEY,
     /** Without previous key mode. */
-    NOT_PREV_KEY("Without Prev Key"),
+    NOT_PREV_KEY,
     /** Fill on mode. */
-    FILL("Fill On"),
+    FILL,
     /** Fill off mode. */
-    NOT_FILL("Fill Off");
-
-
-    private final String name;
-
-
-    /**
-     * Constructor.
-     *
-     * @param name The name of the mode
-     */
-    private NoteOccurrenceType (final String name)
-    {
-        this.name = name;
-    }
-
-
-    /**
-     * Get the name.
-     *
-     * @return The name
-     */
-    public String getName ()
-    {
-        return this.name;
-    }
+    NOT_FILL;
 
 
     /**
@@ -69,23 +44,5 @@ public enum NoteOccurrenceType
     public static NoteOccurrenceType lookup (final String value)
     {
         return NoteOccurrenceType.valueOf (value);
-    }
-
-
-    /**
-     * Lookup an note occurrence mode.
-     *
-     * @param name The name of the mode
-     * @return The mode
-     */
-    public static NoteOccurrenceType lookupByName (final String name)
-    {
-        final NoteOccurrenceType [] values = NoteOccurrenceType.values ();
-        for (final NoteOccurrenceType mode: values)
-        {
-            if (mode.getName ().equals (name))
-                return mode;
-        }
-        return values[0];
     }
 }

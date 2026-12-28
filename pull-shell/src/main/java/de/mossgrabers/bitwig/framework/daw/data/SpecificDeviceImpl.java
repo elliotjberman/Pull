@@ -135,14 +135,6 @@ public class SpecificDeviceImpl extends DeviceImpl implements ISpecificDevice
 
     /** {@inheritDoc} */
     @Override
-    public boolean isPlugin ()
-    {
-        return this.device.isPlugin ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isExpanded ()
     {
         return this.device.isExpanded ().get ();
@@ -215,25 +207,9 @@ public class SpecificDeviceImpl extends DeviceImpl implements ISpecificDevice
 
     /** {@inheritDoc} */
     @Override
-    public void removeHasDrumPadsObserver (final IValueObserver<Boolean> observer)
-    {
-        this.hasDrumPadsObservers.remove (observer);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean hasLayers ()
     {
         return this.device.hasLayers ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean hasSlots ()
-    {
-        return this.device.hasSlots ().get ();
     }
 
 
@@ -265,13 +241,5 @@ public class SpecificDeviceImpl extends DeviceImpl implements ISpecificDevice
     {
         final Boolean v = Boolean.valueOf (hasDrumPads);
         this.hasDrumPadsObservers.forEach (observer -> observer.update (v));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getPresetName ()
-    {
-        return this.device.presetName ().get ();
     }
 }

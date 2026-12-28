@@ -3,7 +3,6 @@
 
 package de.mossgrabers.pull.shell.runtime;
 
-import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.daw.data.IChannel;
 
 import java.util.Objects;
@@ -25,19 +24,5 @@ public record MixerMeterLevels (int left, int right)
     {
         final IChannel checkedChannel = Objects.requireNonNull (channel, "channel");
         return new MixerMeterLevels (checkedChannel.getVuLeft (), checkedChannel.getVuRight ());
-    }
-
-
-    /** Normalize the left channel for core-owned mixer rendering. */
-    public double normalizedLeft (final IValueChanger valueChanger)
-    {
-        return Objects.requireNonNull (valueChanger, "valueChanger").toNormalizedValue (this.left);
-    }
-
-
-    /** Normalize the right channel for core-owned mixer rendering. */
-    public double normalizedRight (final IValueChanger valueChanger)
-    {
-        return Objects.requireNonNull (valueChanger, "valueChanger").toNormalizedValue (this.right);
     }
 }

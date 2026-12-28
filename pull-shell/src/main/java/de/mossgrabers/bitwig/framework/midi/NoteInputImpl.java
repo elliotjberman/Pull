@@ -86,24 +86,6 @@ class NoteInputImpl extends AbstractNoteInput
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void enableMPE (final boolean enable)
-    {
-        this.isMPEEnabled = enable;
-        this.noteInput.setUseExpressiveMidi (enable, 0, this.mpePitchBendSensitivity);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setMPEPitchBendSensitivity (final int pitchBendRange)
-    {
-        this.mpePitchBendSensitivity = pitchBendRange;
-        this.noteInput.setUseExpressiveMidi (this.isMPEEnabled, 0, this.mpePitchBendSensitivity);
-    }
-
-
     private static Integer [] boxArray (final int [] table)
     {
         final Integer [] boxedArray = new Integer [table.length];

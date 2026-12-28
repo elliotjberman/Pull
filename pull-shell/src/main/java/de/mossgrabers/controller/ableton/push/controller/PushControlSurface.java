@@ -601,14 +601,6 @@ public class PushControlSurface extends AbstractControlSurface<PushConfiguration
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public boolean isLongPressed (final ButtonID buttonID)
-    {
-        return stableButtonStateVisible (buttonID) && super.isLongPressed (buttonID);
-    }
-
-
     static boolean stableButtonStateVisible (final ButtonID buttonID)
     {
         return buttonID != ButtonID.MUTE && buttonID != ButtonID.SOLO;

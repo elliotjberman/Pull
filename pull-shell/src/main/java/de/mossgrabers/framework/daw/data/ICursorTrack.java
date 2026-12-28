@@ -4,8 +4,6 @@
 
 package de.mossgrabers.framework.daw.data;
 
-import de.mossgrabers.framework.daw.data.bank.IParameterBank;
-
 
 /**
  * Interface to the Cursor Track.
@@ -14,10 +12,4 @@ import de.mossgrabers.framework.daw.data.bank.IParameterBank;
  */
 public interface ICursorTrack extends ITrack, ICursor
 {
-    /**
-     * Get the track wide parameter bank.
-     *
-     * @return The bank
-     */
-    IParameterBank getParameterBank ();
 }
