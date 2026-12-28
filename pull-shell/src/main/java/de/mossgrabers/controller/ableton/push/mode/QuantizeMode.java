@@ -23,19 +23,6 @@ import de.mossgrabers.framework.utils.ButtonEvent;
  */
 public class QuantizeMode extends BaseMode<IItem>
 {
-    private static final String [] MENU =
-    {
-        "Quantize",
-        "Groove",
-        " ",
-        " ",
-        " ",
-        " ",
-        " ",
-        " "
-    };
-
-
     /**
      * Constructor.
      *

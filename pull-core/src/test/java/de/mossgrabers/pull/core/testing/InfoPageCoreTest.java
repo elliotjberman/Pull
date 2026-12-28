@@ -101,7 +101,6 @@ class InfoPageCoreTest
         edge (host, "STOP_CLIP", true);
         edge (host, "ROW1_3", true);
         assertEquals (List.of (new TrackEffect ("track-2", TrackEffect.Action.STOP_IMMEDIATELY)), effects (host, TrackEffect.class));
-        assertTrue (effects (host, ConsumeControllerButtonEffect.class).contains (new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_3"))));
         edge (host, "ROW1_3", false);
         edge (host, "STOP_CLIP", false);
         assertEquals (1, effects (host, TrackEffect.class).size (), "releasing neither selects the track nor stops the selected one");
@@ -150,7 +149,7 @@ class InfoPageCoreTest
         final var provider = new PullCoreProvider ();
         final var host = new FakeCoreHost (provider.create (), provider.descriptor ().requiredCapabilities ());
         host.initialBridge (bridge (session, "main", ControllerHardwareSnapshot.empty ()));
-        host.start (Optional.empty ());
+        if (session) host.start (Optional.empty ()); else host.resumeOrdinaryWorkspace ();
         return host;
     }
     private static void edge (final FakeCoreHost host, final String name, final boolean pressed) { host.controllerButton (PushControlIds.button (name), pressed); }

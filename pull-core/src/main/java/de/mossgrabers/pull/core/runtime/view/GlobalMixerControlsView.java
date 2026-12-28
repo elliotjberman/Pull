@@ -9,7 +9,6 @@ import de.mossgrabers.pull.core.ui.page.PageVisuals;
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.AcquireParameterTouchEffect;
-import de.mossgrabers.pull.core.api.effect.ConsumeControllerButtonEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterEnabledEffect;
 import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.*;
@@ -64,9 +63,7 @@ public final class GlobalMixerControlsView implements ControllerView
             new SurfaceClaim (SurfaceArea.SOFT_KEYS_UPPER, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
             new SurfaceClaim (SurfaceArea.SOFT_KEYS_UPPER, SurfaceClaim.Kind.OUTPUT),
             new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT),
-            new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT),
-            new SurfaceClaim (SurfaceArea.SELECT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT),
-            new SurfaceClaim (SurfaceArea.DELETE_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ());
+            new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ());
     }
 
     @Override public String id () { return "global-mixer-" + this.roleId ().toLowerCase (java.util.Locale.ROOT); }
@@ -99,22 +96,21 @@ public final class GlobalMixerControlsView implements ControllerView
             final ParameterTargetSnapshot target = this.alignedTarget (snapshot, slot.index ());
             if (input.kind () == InputKind.RELATIVE && target != null)
                 effects.addAll (TrackEncoderResponse.adjust (this.role == Role.VOLUME ? TrackEncoderResponse.Role.VOLUME : this.role == Role.PAN ? TrackEncoderResponse.Role.PAN : TrackEncoderResponse.Role.RANGED, target, input.value (), snapshot.pressedControls ().contains (SHIFT), snapshot.bridge ().encoderConfiguration ()));
-            else if (input.kind () == InputKind.TOUCH)
-            {
-                if (input.phase () == InputPhase.BEGIN && target == null && snapshot.bridge ().parameters ().slots ().containsKey (slot)) return List.copyOf (effects);
-                final boolean begin = input.phase () == InputPhase.BEGIN;
-                if (begin && this.role == Role.SEND && snapshot.pressedControls ().containsAll (Set.of (SHIFT, SELECT)))
-                {
-                    // Preserve inherited cumulative ordering: Delete reset, touch, then enabled.
-                    if (target != null) effects.add (new AcquireParameterTouchEffect (input.controlId (), target.target ()));
-                    effects.add (new ConsumeControllerButtonEffect (SELECT));
-                    if (target != null && target.enabled ().isPresent ())
-                        effects.addAll (this.enabled.get (slot.index ()).update (target.target (), target.enabled ().orElseThrow ().booleanValue (), snapshot.monotonicTimeNanos (), true, (key, enabled) -> new SetParameterEnabledEffect (key, enabled.booleanValue ())));
-                }
-            }
         }
         else effects.addAll (GlobalMixerMenu.normalize (snapshot.bridge ().controllerSettings ()));
         return List.copyOf (effects);
+    }
+
+    @Override public List<Shortcut> shortcuts () { return this.role != Role.SEND ? List.of () : List.of (new Shortcut (Set.of (SHIFT, SELECT), InputKind.TOUCH, this.bindings.keySet (), this::toggleSend)); }
+
+    private List<CoreEffect> toggleSend (final ControlId knob, final ControllerSnapshot snapshot)
+    {
+        final int index = this.bindings.get (knob).index ();
+        final ParameterTargetSnapshot target = this.alignedTarget (snapshot, index);
+        if (target == null || target.enabled ().isEmpty ()) return List.of ();
+        final List<CoreEffect> effects = new ArrayList<> (List.of (new AcquireParameterTouchEffect (knob, target.target ())));
+        effects.addAll (this.enabled.get (index).update (target.target (), target.enabled ().orElseThrow ().booleanValue (), snapshot.monotonicTimeNanos (), true, (key, enabled) -> new SetParameterEnabledEffect (key, enabled.booleanValue ())));
+        return effects;
     }
 
     private void advanceEnabled (final ControllerSnapshot snapshot, final List<CoreEffect> effects)

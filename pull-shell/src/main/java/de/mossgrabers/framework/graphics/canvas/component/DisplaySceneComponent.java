@@ -12,7 +12,6 @@ import de.mossgrabers.framework.graphics.IGraphicsInfo;
 import de.mossgrabers.framework.graphics.IImage;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayScene;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
-import de.mossgrabers.pull.core.api.output.DisplayIcon;
 import de.mossgrabers.pull.core.api.output.DisplayTextAlignment;
 import de.mossgrabers.pull.core.api.output.DisplayTextFit;
 import de.mossgrabers.pull.core.api.output.RgbColor;

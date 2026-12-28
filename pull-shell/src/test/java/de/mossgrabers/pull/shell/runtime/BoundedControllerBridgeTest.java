@@ -1528,14 +1528,6 @@ class BoundedControllerBridgeTest
         @Override public void invalidate (final long generation) { this.fixture.bridge.invalidate (); }
         @Override public void quarantine (final long generation) { this.quarantined = true; this.fixture.bridge.abandonActiveCore (); }
         @Override public boolean canReplaceActiveCore () { return this.fixture.bridge.canReplaceActiveCore (); }
-        private void edge (final RuntimeManager manager, final String button, final de.mossgrabers.pull.core.api.event.InputPhase phase)
-        {
-            this.refresh ();
-            final var control = PushControlIds.button (button);
-            if (phase == de.mossgrabers.pull.core.api.event.InputPhase.BEGIN) this.pressed.add (control);
-            if (phase == de.mossgrabers.pull.core.api.event.InputPhase.END) this.pressed.remove (control);
-            assertTrue (manager.handle (manager.activeGeneration (), new de.mossgrabers.pull.core.api.event.ControllerInputEvent (++this.sequence, this.sequence, control, de.mossgrabers.pull.core.api.event.InputKind.BUTTON, phase, phase == de.mossgrabers.pull.core.api.event.InputPhase.END ? 0 : 127)));
-        }
         private void tick (final RuntimeManager manager) { this.refresh (); assertTrue (manager.handle (manager.activeGeneration (), new de.mossgrabers.pull.core.api.event.ControllerTickEvent (++this.sequence, this.sequence))); }
     }
 

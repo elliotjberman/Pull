@@ -97,15 +97,19 @@ public final class ChannelParameterControlsView implements ControllerView
                 slot.bank () == ParameterBankId.LAYER_PAN || slot.bank () == ParameterBankId.SELECTED_LAYER && slot.index () == 1 ? TrackEncoderResponse.Role.PAN : TrackEncoderResponse.Role.RANGED;
             effects.addAll (TrackEncoderResponse.adjust (role, target, input.value (), snapshot.pressedControls ().contains (SHIFT), snapshot.bridge ().encoderConfiguration ()));
         }
-        else if (input.kind () == InputKind.TOUCH && input.phase () == InputPhase.BEGIN && target.enabled ().isPresent () && snapshot.pressedControls ().containsAll (Set.of (SHIFT, SELECT)) &&
-            !(this.bank == ParameterBankId.SELECTED_LAYER && snapshot.pressedControls ().contains (PushControlIds.button ("DELETE"))))
-        {
-            effects.add (new AcquireParameterTouchEffect (input.controlId (), target.target ()));
-            effects.add (new ConsumeControllerButtonEffect (SELECT));
-            final int index = java.util.stream.IntStream.range (0, 8).filter (candidate -> knob (candidate).equals (input.controlId ())).findFirst ().orElseThrow ();
-            effects.addAll (this.enabled.get (index).update (target.target (), target.enabled ().orElseThrow (), snapshot.monotonicTimeNanos (), true, SetParameterEnabledEffect::new));
-        }
         return List.copyOf (effects);
+    }
+
+    @Override public List<Shortcut> shortcuts () { return List.of (new Shortcut (Set.of (SHIFT, SELECT), InputKind.TOUCH, SurfaceArea.ENCODER_TOUCHES.controls (), this::toggleEnabled)); }
+
+    private List<CoreEffect> toggleEnabled (final ControlId knob, final ControllerSnapshot snapshot)
+    {
+        final var target = this.state (snapshot) == null ? null : ParameterAlignment.target (snapshot, this.slots (snapshot).get (knob));
+        if (target == null || target.enabled ().isEmpty ()) return List.of ();
+        final int index = java.util.stream.IntStream.range (0, 8).filter (candidate -> knob (candidate).equals (knob)).findFirst ().orElseThrow ();
+        final List<CoreEffect> effects = new ArrayList<> (List.of (new AcquireParameterTouchEffect (knob, target.target ())));
+        effects.addAll (this.enabled.get (index).update (target.target (), target.enabled ().orElseThrow (), snapshot.monotonicTimeNanos (), true, SetParameterEnabledEffect::new));
+        return effects;
     }
 
     @Override

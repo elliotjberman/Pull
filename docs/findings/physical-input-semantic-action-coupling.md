@@ -81,12 +81,13 @@ This removes the core-side physical navigation table. It does not yet satisfy th
   compatibility. Quarantine disables admission and retires outstanding requests/callback epochs;
   this recovery mechanism carries no page-selection policy. Raw Browser activity now drives a
   core-owned temporary-page owner instead of a stable restore callback.
-- Ordinary Track lower-row semantics intentionally capture modifiers and target at release. Their
-  BEGIN action establishes a conservative parameter barrier and a bounded provisional gesture;
-  END/LONG captures immutable intent even if dispatch is still delayed. Modifier consumption
-  happens at the physical edge, while target effects wait for admission. Session Stop+track uses a
-  separate declared Stop intent captured at BEGIN. The older compatibility commands still lack
-  equivalent phase-aware contracts.
+- A plain Track lower-row press decides at release. Its BEGIN action establishes a conservative
+  parameter barrier and a bounded provisional gesture; END/LONG captures immutable intent even if
+  dispatch is still delayed. Listed combinations are matched and fixed at BEGIN. The older
+  compatibility commands still lack equivalent phase-aware contracts.
+- A shell button whose command carries a semantic action reaches the core as that action, without
+  its control. The core can tell that some button was pressed, but not that Browse is held, so the
+  listed Browse + pad combination cannot match on hardware until Browse migrates.
 - `ButtonRowModeCommand` delegates into an active mode that has no semantic-intent contract, so the
   compatibility adapter must conservatively classify the command.
 - Stable compatibility intent is still inferred from command types. It should disappear as those

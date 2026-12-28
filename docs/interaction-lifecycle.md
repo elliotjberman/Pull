@@ -31,6 +31,8 @@ remain only while their host cleanup is outstanding; shell ingress fences core g
 - Core rejects cancelled tails, including LONG, motion and pressure. Unheld encoder motion is a
   one-shot input; poly-pressure requires an admitted pad. Each receiver's input projection excludes
   cancelled modifiers and aggregates pressure only from its admitted pads. Host values are unchanged.
+- A press used by a button combination stays held for the next one but receives no LONG or END; its
+  receivers are cancelled at release.
 - Deferred actions retain their exact intent and cancellation function. Cancelling an older queued
   action cannot clean up a newer gesture on the same control.
 - Only active views receive normal input/reconciliation/rendering. Cleanup effects retain their

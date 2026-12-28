@@ -23,17 +23,16 @@ import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.effect.AcquireParameterTouchEffect;
 import de.mossgrabers.pull.core.api.effect.AdjustParameterValueEffect;
-import de.mossgrabers.pull.core.api.effect.ConsumeControllerButtonEffect;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterEnabledEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
-import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayOverlay;
 import de.mossgrabers.pull.core.api.output.ControllerPadGridOverlay;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.ResolvedControllerAction;
+import de.mossgrabers.pull.core.view.Shortcut;
 import de.mossgrabers.pull.core.view.SurfaceArea;
 import de.mossgrabers.pull.core.view.SurfaceClaim;
 import de.mossgrabers.pull.core.view.ViewOutput;
@@ -138,25 +137,19 @@ public final class TrackMixerControlsView implements ControllerView
             if (target != null)
                 effects.addAll (this.normalResponse ? TrackEncoderResponse.adjust (slot, target, input.value (), snapshot.pressedControls ().contains (SHIFT), snapshot.bridge ().encoderConfiguration ()) : List.of (new AdjustParameterValueEffect (target.target (), input.value () * 10)));
         }
-        else if (input.kind () == InputKind.TOUCH)
-        {
-            if (input.phase () == InputPhase.BEGIN && ParameterAlignment.contradicts (snapshot, slot))
-                return List.copyOf (effects);
-            final boolean begin = input.phase () == InputPhase.BEGIN;
-            if (begin && snapshot.pressedControls ().containsAll (Set.of (SHIFT, SELECT)) && slot != null && slot.bank () == ParameterBankId.SELECTED_TRACK_SENDS)
-            {
-                if (target != null && target.enabled ().isPresent ())
-                {
-                    // Explicit acquisition preserves reset -> touch -> send enabled ordering.
-                    effects.add (new AcquireParameterTouchEffect (input.controlId (), target.target ()));
-                    effects.add (new ConsumeControllerButtonEffect (SELECT));
-                    effects.addAll (this.sendEnabled.get (slot.index ()).update (target.target (), target.enabled ().orElseThrow ().booleanValue (), snapshot.monotonicTimeNanos (), true, (key, enabled) -> new SetParameterEnabledEffect (key, enabled.booleanValue ())));
-                }
-                else if (snapshot.bridge ().currentTrackBank ().tracks ().stream ().anyMatch (track -> track.exists () && track.selected () && track.channelId ().equals (snapshot.bridge ().selectedTrack ().channelId ())))
-                    effects.add (new ConsumeControllerButtonEffect (SELECT));
-            }
-        }
         return List.copyOf (effects);
+    }
+
+    @Override public List<Shortcut> shortcuts () { return List.of (new Shortcut (Set.of (SHIFT, SELECT), InputKind.TOUCH, SurfaceArea.ENCODER_TOUCHES.controls (), this::toggleSend)); }
+
+    private List<CoreEffect> toggleSend (final ControlId knob, final ControllerSnapshot snapshot)
+    {
+        final ParameterSlot slot = this.page.inputOutputSelected () ? null : createParameterBindings (this.page.sendOffset ()).get (knob);
+        final ParameterTargetSnapshot target = ParameterAlignment.target (snapshot, slot);
+        if (target == null || target.enabled ().isEmpty () || slot.bank () != ParameterBankId.SELECTED_TRACK_SENDS) return List.of ();
+        final List<CoreEffect> effects = new ArrayList<> (List.of (new AcquireParameterTouchEffect (knob, target.target ())));
+        effects.addAll (this.sendEnabled.get (slot.index ()).update (target.target (), target.enabled ().orElseThrow ().booleanValue (), snapshot.monotonicTimeNanos (), true, (key, enabled) -> new SetParameterEnabledEffect (key, enabled.booleanValue ())));
+        return effects;
     }
 
     @Override

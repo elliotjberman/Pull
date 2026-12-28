@@ -67,19 +67,19 @@ class TrackMixerControlsViewTest
     }
 
     @Test
-    void deleteShiftSelectKeepsResetTouchEnableOrderAndFeedbackWaitsForReadback ()
+    void shiftSelectTouchTogglesTheSendAndFeedbackWaitsForReadback ()
     {
         final Fixture fixture = new Fixture (false);
         final ControllerSnapshot before = snapshot (true, 8, Set.of (), Set.of ());
         final var display = fixture.workspace.start (before).desiredOutput ().display ();
         final ControlId knob = knob (2);
         final ParameterTargetRef send = target (ParameterSlot.selectedTrackSend (0));
-        final CoreResult begin = fixture.workspace.handle (touch (knob, InputPhase.BEGIN), snapshot (true, 8, Set.of (knob), Set.of (DELETE, SHIFT, SELECT)));
-        assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE), new ResetParameterEffect (send), new AcquireParameterTouchEffect (knob, send), new ConsumeControllerButtonEffect (SELECT), new SetParameterEnabledEffect (send, false)), begin.effects ());
+        final CoreResult begin = fixture.workspace.handle (touch (knob, InputPhase.BEGIN), snapshot (true, 8, Set.of (knob), Set.of (SHIFT, SELECT)));
+        assertEquals (List.of (new ConsumeControllerButtonEffect (SELECT), new AcquireParameterTouchEffect (knob, send), new SetParameterEnabledEffect (send, false)), begin.effects ());
         assertEquals (Map.of (knob, send), begin.desiredParameterTouches ().targets ());
         assertEquals (display, begin.desiredOutput ().display ());
         assertNotEquals (display, fixture.workspace.activate (snapshot (false, 8, Set.of (knob), Set.of ())).desiredOutput ().display ());
-        final CoreResult duplicate = fixture.workspace.handle (touch (knob, InputPhase.BEGIN), snapshot (false, 8, Set.of (knob), Set.of (DELETE, SHIFT, SELECT)));
+        final CoreResult duplicate = fixture.workspace.handle (touch (knob, InputPhase.BEGIN), snapshot (false, 8, Set.of (knob), Set.of (SHIFT, SELECT)));
         assertTrue (duplicate.effects ().isEmpty ());
     }
 
@@ -103,7 +103,7 @@ class TrackMixerControlsViewTest
     }
 
     @Test
-    void emptySendConsumesSelectButMetadataAndOutOfCapacitySlotsDoNot ()
+    void knobsWithoutASendOnlyUseTheHeldSelect ()
     {
         final Fixture fixture = new Fixture (false);
         fixture.workspace.start (snapshot (true, 1, Set.of (), Set.of ()));
@@ -111,7 +111,7 @@ class TrackMixerControlsViewTest
         assertEquals (List.of (new ConsumeControllerButtonEffect (SELECT)), fixture.workspace.handle (touch (emptySend, InputPhase.BEGIN), snapshot (true, 1, Set.of (emptySend), Set.of (SHIFT, SELECT))).effects ());
         fixture.workspace.handle (touch (emptySend, InputPhase.END), snapshot (true, 1, Set.of (), Set.of ()));
         fixture.page (1, snapshot (true, 1, Set.of (), Set.of ()));
-        assertTrue (fixture.workspace.handle (touch (emptySend, InputPhase.BEGIN), snapshot (true, 1, Set.of (emptySend), Set.of (SHIFT, SELECT))).effects ().isEmpty ());
+        assertEquals (List.of (new ConsumeControllerButtonEffect (SELECT)), fixture.workspace.handle (touch (emptySend, InputPhase.BEGIN), snapshot (true, 1, Set.of (emptySend), Set.of (SHIFT, SELECT))).effects ());
     }
 
     @Test
@@ -169,7 +169,7 @@ class TrackMixerControlsViewTest
     {
         private final TrackMixerPageState state = new TrackMixerPageState ();
         private final RoutedWorkspace workspace;
-        private Fixture (final boolean normal) { this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Track", List.of (new TrackMixerControlsView (this.state, normal), new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), PageNavigation.defaults (), new TrackToggles ())))); }
+        private Fixture (final boolean normal) { this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Track", List.of (new TrackMixerControlsView (this.state, normal), new CurrentTrackFooterView (PageNavigation.defaults (), new TrackToggles ())))); }
         private CoreResult page (final int index, final ControllerSnapshot snapshot)
         {
             final var event = new ControllerInputEvent (1, 1, upper (index), InputKind.BUTTON, InputPhase.BEGIN, 127);

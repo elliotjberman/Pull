@@ -17,6 +17,7 @@ import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
+import de.mossgrabers.pull.core.view.Shortcut;
 import de.mossgrabers.pull.core.view.SurfaceArea;
 import de.mossgrabers.pull.core.view.SurfaceClaim;
 import de.mossgrabers.pull.core.view.ViewOutput;
@@ -65,23 +66,33 @@ public final class UndoRedoView implements ControllerView
     {
         if (!(event instanceof final ControllerInputEvent input) || !UNDO.equals (input.controlId ()) || input.kind () != InputKind.BUTTON)
             return List.of ();
-        if (input.phase () != InputPhase.END || !available (snapshot))
-            return List.of ();
-        return List.of (new ProjectHistoryEffect (snapshot.bridge ().project ().projectIdentity (), snapshot.pressedControls ().contains (SHIFT) ? ProjectHistoryAction.REDO : ProjectHistoryAction.UNDO));
+        return input.phase () == InputPhase.END ? request (ProjectHistoryAction.UNDO, snapshot) : List.of ();
+    }
+
+    @Override
+    public List<Shortcut> shortcuts ()
+    {
+        return List.of (new Shortcut (Set.of (SHIFT), InputKind.BUTTON, Set.of (UNDO), (button, snapshot) -> request (ProjectHistoryAction.REDO, snapshot)));
+    }
+
+    private static List<CoreEffect> request (final ProjectHistoryAction action, final ControllerSnapshot snapshot)
+    {
+        return available (action, snapshot) ? List.of (new ProjectHistoryEffect (snapshot.bridge ().project ().projectIdentity (), action)) : List.of ();
     }
 
 
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)
     {
-        final RgbColor color = available (snapshot) ? snapshot.pressedControls ().contains (UNDO) ? BRIGHT : DIM : OFF;
+        final ProjectHistoryAction action = snapshot.pressedControls ().contains (SHIFT) ? ProjectHistoryAction.REDO : ProjectHistoryAction.UNDO;
+        final RgbColor color = available (action, snapshot) ? snapshot.pressedControls ().contains (UNDO) ? BRIGHT : DIM : OFF;
         return new ViewOutput (Map.of (UNDO, color), Map.of ());
     }
 
 
-    private static boolean available (final ControllerSnapshot snapshot)
+    private static boolean available (final ProjectHistoryAction action, final ControllerSnapshot snapshot)
     {
         final var project = snapshot.bridge ().project ();
-        return project.available () && !project.commandPending () && (snapshot.pressedControls ().contains (SHIFT) ? project.canRedo () : project.canUndo ());
+        return project.available () && !project.commandPending () && (action == ProjectHistoryAction.REDO ? project.canRedo () : project.canUndo ());
     }
 }

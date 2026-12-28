@@ -721,13 +721,6 @@ class PushControllerInputBridgeTest
         }
 
 
-        private void physicalPress (final int velocity)
-        {
-            if (this.pressMatcher)
-                this.trigger (ButtonEvent.DOWN, Math.nextUp (velocity / 127.0));
-        }
-
-
         private void physicalRelease ()
         {
             if (this.releaseMatcher)

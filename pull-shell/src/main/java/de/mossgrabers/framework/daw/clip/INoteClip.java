@@ -4,7 +4,6 @@
 
 package de.mossgrabers.framework.daw.clip;
 
-import java.util.List;
 
 import de.mossgrabers.framework.daw.data.IPinnable;
 

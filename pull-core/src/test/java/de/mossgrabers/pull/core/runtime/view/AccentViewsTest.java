@@ -144,7 +144,7 @@ class AccentViewsTest
         private Fixture (final boolean page)
         {
             this.view = page ? new AccentPageView (this.navigation) : new AccentControlView (new ControllerPageTransitions (this.navigation));
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("test", page ? List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of ()), new SessionStopGesture (), this.navigation, new TrackToggles ())) : List.of (this.view)));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("test", page ? List.of (this.view, new CurrentTrackFooterView (this.navigation, new TrackToggles ())) : List.of (this.view)));
             this.workspace.start (this.snapshot ());
         }
         private ControllerInputEvent input (final ControlId id, final InputKind kind, final InputPhase phase, final long value) { this.sequence++; return new ControllerInputEvent (this.sequence, this.sequence, id, kind, phase, value); }

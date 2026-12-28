@@ -88,10 +88,10 @@ class ButtonPressesTest
             final int number = ++this.count;
             return this.presses.begin (BUTTON, binding.intent (), new ButtonPresses.Press ()
             {
-                @Override List<CoreEffect> onLong (final ControllerSnapshot edge) { return this.note ("long"); }
-                @Override List<CoreEffect> onRelease (final ControllerSnapshot edge) { return this.note (this.longSeen () ? "release after long" : "release"); }
+                @Override void onLong (final ControllerSnapshot edge) { this.note ("long"); }
+                @Override void onRelease (final ControllerSnapshot edge) { this.note (this.longSeen () ? "release after long" : "release"); }
                 @Override void onCancel () { PressView.this.done.add (number + " cancelled"); }
-                private List<CoreEffect> note (final String what) { this.then (latest -> { PressView.this.done.add (number + " " + what); return List.of (); }); return List.of (); }
+                private void note (final String what) { this.then (latest -> { PressView.this.done.add (number + " " + what); return List.of (); }); }
             });
         }
     }
