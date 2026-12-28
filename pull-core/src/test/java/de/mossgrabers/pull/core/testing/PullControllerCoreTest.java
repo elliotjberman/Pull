@@ -3289,7 +3289,7 @@ class PullControllerCoreTest
         final List<TrackSnapshot> tracks = new ArrayList<> (Collections.nCopies (8, TrackSnapshot.empty ()));
         tracks.set (0, track ("track-7").name ("Drums").selected (true).armed (true).color (color).build ());
         final List<SessionSlotSnapshot> slots = new ArrayList<> (Collections.nCopies (64, SessionSlotSnapshot.empty ()));
-        slots.set (0, new SessionSlotSnapshot (true, sceneOffset, "Clip", acknowledged, false, false, false, acknowledged && armedAction == 0, false, false, false, color));
+        slots.set (0, new SessionSlotSnapshot (true, sceneOffset, "Clip", acknowledged, false, false, acknowledged && armedAction == 0, false, false, false, color));
         final List<SessionSceneSnapshot> scenes = new ArrayList<> ();
         for (int row = 0; row < 8; row++)
             scenes.add (new SessionSceneSnapshot (true, sceneOffset + row, "Scene " + row, false, color));

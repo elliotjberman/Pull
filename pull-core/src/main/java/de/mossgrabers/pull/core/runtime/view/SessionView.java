@@ -404,8 +404,8 @@ public final class SessionView implements ControllerView
         else if (slot.playing ()) { color = slot.color (); blinks.put (control, new LightBlink (GREEN, false)); }
         else if (slot.hasContent ())
         {
-            color = slot.muted () ? DIM : slot.color ();
-            if (!slot.muted () && slot.selected ()) blinks.put (control, new LightBlink (WHITE, false));
+            color = slot.color ();
+            if (slot.selected ()) blinks.put (control, new LightBlink (WHITE, false));
         }
         else color = slot.exists () && armed && stripe ? AMBER : OFF;
         lights.put (control, color);

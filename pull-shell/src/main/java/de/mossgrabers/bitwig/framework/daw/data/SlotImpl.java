@@ -131,15 +131,6 @@ public class SlotImpl extends AbstractItemImpl implements ISlot
 
     /** {@inheritDoc} */
     @Override
-    public boolean isMuted ()
-    {
-        // Info not available via the API
-        return false;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isRecording ()
     {
         return this.slot.isRecording ().get ();
@@ -193,14 +184,6 @@ public class SlotImpl extends AbstractItemImpl implements ISlot
 
     /** {@inheritDoc} */
     @Override
-    public void setColor (final ColorEx color)
-    {
-        this.slot.color ().set ((float) color.getRed (), (float) color.getGreen (), (float) color.getBlue ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void select ()
     {
         this.slot.select ();
@@ -248,14 +231,6 @@ public class SlotImpl extends AbstractItemImpl implements ISlot
     public void duplicate ()
     {
         this.slot.duplicateClip ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void insertFile (final String path)
-    {
-        this.slot.replaceInsertionPoint ().insertFile (path);
     }
 
 

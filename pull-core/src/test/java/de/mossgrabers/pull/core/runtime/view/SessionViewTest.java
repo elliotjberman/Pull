@@ -329,8 +329,6 @@ class SessionViewTest
         final RgbColor green = new RgbColor (0, 89, 0);
         f.selectedSlot = true;
         assertLight (f, BLUE, new LightBlink (new RgbColor (255, 255, 255), false));
-        f.muted = true;
-        assertLight (f, new RgbColor (30, 30, 30), null);
         f.playing = true;
         assertLight (f, BLUE, new LightBlink (green, false));
         f.playbackQueued = true;
@@ -377,7 +375,6 @@ class SessionViewTest
         boolean selectOnLaunch;
         boolean stripe = true;
         boolean selectedSlot;
-        boolean muted;
         boolean playing;
         boolean recording;
         boolean playbackQueued;
@@ -417,7 +414,7 @@ class SessionViewTest
             {
                 tracks.add (track ("track-" + (this.trackOffset + track)).name ("Track " + track).position (this.trackOffset + track).armed (this.armed).color (BLUE).build ());
                 for (int row = 0; row < this.shape.scenes (); row++)
-                    slots.add (this.slotExists ? new SessionSlotSnapshot (true, this.sceneOffset + row, "Clip", this.content, this.selectedSlot, this.muted, this.playing, this.recording, this.playbackQueued, this.recordingQueued, this.stopQueued, BLUE) : SessionSlotSnapshot.empty ());
+                    slots.add (this.slotExists ? new SessionSlotSnapshot (true, this.sceneOffset + row, "Clip", this.content, this.selectedSlot, this.playing, this.recording, this.playbackQueued, this.recordingQueued, this.stopQueued, BLUE) : SessionSlotSnapshot.empty ());
             }
             for (int row = 0; row < this.shape.scenes (); row++) scenes.add (new SessionSceneSnapshot (true, this.sceneOffset + row, "Scene " + row, row == 0, BLUE));
             final var extent = new BankNavigationSnapshot (128, true, true, true, true);

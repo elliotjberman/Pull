@@ -345,7 +345,7 @@ final class SessionBankHost
                 if (position < 0)
                     slots.add (SessionSlotSnapshot.empty ());
                 else
-                    slots.add (new SessionSlotSnapshot (true, position, slot.getName (128), slot.hasContent (), slot.isSelected (), slot.isMuted (), slot.isPlaying (), slot.isRecording (), slot.isPlayingQueued (), slot.isRecordingQueued (), slot.isStopQueued (), toRgb (slot.getColor ())));
+                    slots.add (new SessionSlotSnapshot (true, position, slot.getName (128), slot.hasContent (), slot.isSelected (), slot.isPlaying (), slot.isRecording (), slot.isPlayingQueued (), slot.isRecordingQueued (), slot.isStopQueued (), toRgb (slot.getColor ())));
             }
         }
         if (this.pendingPosition != null)

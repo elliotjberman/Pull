@@ -110,7 +110,7 @@ class LegacyPageDisplayCoreTest
         final var tracks = new ArrayList<> (Collections.nCopies (8, TrackSnapshot.empty ()));
         tracks.set (0, track ("track-1").name ("Drums").selected (true).color (color).build ());
         final var slots = new ArrayList<> (Collections.nCopies (64, SessionSlotSnapshot.empty ()));
-        slots.set (0, new SessionSlotSnapshot (true, 0, "Observed clip", true, false, false, false, false, false, false, false, color));
+        slots.set (0, new SessionSlotSnapshot (true, 0, "Observed clip", true, false, false, false, false, false, false, color));
         final var clips = new SessionClipWindowSnapshot (shape, true, slots, Collections.nCopies (8, SessionSceneSnapshot.empty ()), BankNavigationSnapshot.empty (), BankNavigationSnapshot.empty ());
         final var bank = new SessionBankSnapshot (1, shape, 0, 0, tracks, clips);
         final var layout = new ControllerLayoutSnapshot (1, "SESSION", "CLIP", false, false, 0, GridPressureConfiguration.OFF);
