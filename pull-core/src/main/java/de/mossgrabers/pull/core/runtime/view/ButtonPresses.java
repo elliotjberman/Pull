@@ -51,19 +51,17 @@ final class ButtonPresses
             return List.of ();
         final Press press = this.held (input.controlId ());
         if (press == null) return List.of ();
-        final List<CoreEffect> effects = new ArrayList<> ();
         if (input.phase () == InputPhase.LONG)
         {
             press.longSeen = true;
-            effects.addAll (press.onLong (snapshot));
+            press.onLong (snapshot);
         }
         else
         {
             press.released = true;
-            effects.addAll (press.onRelease (snapshot));
+            press.onRelease (snapshot);
         }
-        effects.addAll (this.advance (press, snapshot));
-        return effects;
+        return this.advance (press, snapshot);
     }
 
     /** Drop the press currently holding a button. */
@@ -103,7 +101,7 @@ final class ButtonPresses
     @FunctionalInterface
     interface Step { List<CoreEffect> run (ControllerSnapshot latest); }
 
-    /** One physical press. The edge methods return only effects that cannot wait, such as consuming a held modifier. */
+    /** One physical press. */
     static class Press
     {
         private final List<Step> steps = new ArrayList<> ();
@@ -118,16 +116,12 @@ final class ButtonPresses
             return new Press ()
             {
                 @Override
-                List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
-                {
-                    this.then (step);
-                    return List.of ();
-                }
+                void onRelease (final ControllerSnapshot snapshot) { this.then (step); }
             };
         }
 
-        List<CoreEffect> onLong (final ControllerSnapshot snapshot) { return List.of (); }
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot) { return List.of (); }
+        void onLong (final ControllerSnapshot snapshot) { }
+        void onRelease (final ControllerSnapshot snapshot) { }
         /** The button was taken away; undo what this press already did. */
         void onCancel () { }
 

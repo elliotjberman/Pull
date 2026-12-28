@@ -125,7 +125,7 @@ class GlobalMixerControlsViewTest
     {
         final Fixture fixture = new Fixture (GlobalMixerControlsView.Role.VOLUME);
         fixture.pressed = Set.of (SHIFT, SELECT, DELETE);
-        assertEquals (List.of (new SetControllerModeSettingEffect (SetControllerModeSettingEffect.Setting.GLOBAL_MIX_MODE, "VOLUME")), fixture.menu (0).effects ());
+        assertEquals (List.of (new ConsumeControllerButtonEffect (SELECT), new ConsumeControllerButtonEffect (DELETE), new SetControllerModeSettingEffect (SetControllerModeSettingEffect.Setting.GLOBAL_MIX_MODE, "VOLUME")), fixture.menu (0).effects ());
         fixture.menu (7);
         assertEquals ("CROSSFADER", fixture.pages.legacyAlias ());
         assertTrue (fixture.workspace.handle (new ControllerInputEvent (1, 1, upper (1), InputKind.BUTTON, InputPhase.END, 0), fixture.snapshot ()).effects ().isEmpty ());
@@ -135,7 +135,7 @@ class GlobalMixerControlsViewTest
     void deleteTouchResetsThenAcquiresExactParameterAndReleaseStopsAutomation ()
     {
         final Fixture fixture = new Fixture (GlobalMixerControlsView.Role.VOLUME);
-        fixture.pressed = Set.of (DELETE, SHIFT, SELECT);
+        fixture.pressed = Set.of (DELETE, SHIFT);
         final CoreResult begin = fixture.touch (0, true);
         assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE), new ResetParameterEffect (fixture.target (0))), begin.effects ());
         assertEquals (Map.of (knob (0), fixture.target (0)), begin.desiredParameterTouches ().targets ());
@@ -251,7 +251,7 @@ class GlobalMixerControlsViewTest
             this.view = role == GlobalMixerControlsView.Role.SEND ? GlobalMixerControlsView.send (0, this.pages) : new GlobalMixerControlsView (role, this.pages);
             this.layout = new ControllerLayoutSnapshot (7, "PLAY", role == GlobalMixerControlsView.Role.SEND ? "SEND1" : role.name (), false, false, 0, GridPressureConfiguration.OFF);
             this.pages.select (this.pages.resolve (this.layout.modeId ()));
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (role.name (), List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), this.pages, new TrackToggles ()))));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (role.name (), List.of (this.view, new CurrentTrackFooterView (this.pages, new TrackToggles ()))));
             this.workspace.start (this.snapshot ());
         }
         private ParameterSlot slot (final int index) { return this.role == GlobalMixerControlsView.Role.SEND ? ParameterSlot.trackSend (0, index) : this.role == GlobalMixerControlsView.Role.VOLUME ? ParameterSlot.trackVolume (index) : ParameterSlot.trackPan (index); }

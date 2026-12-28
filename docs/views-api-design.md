@@ -87,8 +87,9 @@ views receive normal reconciliation/input/output. The shared contract handles co
 modifier filtering and cleanup observation; it does not create missing host capabilities.
 
 Deferred semantic actions capture intent at BEGIN. A LONG-triggered navigation control may enter
-the parameter barrier at BEGIN, so its short tap can wait too. Physical modifier consumption must
-remain immediate and separate from deferred host effects.
+the parameter barrier at BEGIN, so its short tap can wait too. Views list button combinations in
+`shortcuts ()`; the router marks the buttons involved as used at the press, even when the action
+itself waits for Snapback.
 Button views keep unfinished presses in `ButtonPresses`: each edge adds what it means on arrival,
 and those steps run in order once the press is admitted.
 

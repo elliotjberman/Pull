@@ -112,7 +112,7 @@ class DeviceParameterControlsViewTest
         f.observedOwner = "next-send-window";
         f.tick ();
         assertFalse (hasText (f.result, "Remote 0"));
-        f.pressed = Set.of (DELETE, SHIFT, SELECT);
+        f.pressed = Set.of (DELETE, SHIFT);
         f.touch (0, InputPhase.BEGIN);
         assertTrue (f.result.effects ().stream ().noneMatch (ResetParameterEffect.class::isInstance));
         assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty ());
@@ -136,7 +136,7 @@ class DeviceParameterControlsViewTest
         assertTrue (f.result.effects ().isEmpty ());
         f.pressed = Set.of (SHIFT, SELECT);
         f.touch (4, InputPhase.BEGIN);
-        assertEquals (List.of (new AcquireParameterTouchEffect (knob (4), f.target (4)), new ConsumeControllerButtonEffect (SELECT), new SetParameterEnabledEffect (f.target (4), false)), f.result.effects ());
+        assertEquals (List.of (new ConsumeControllerButtonEffect (SELECT), new AcquireParameterTouchEffect (knob (4), f.target (4)), new SetParameterEnabledEffect (f.target (4), false)), f.result.effects ());
         assertEquals (Map.of (knob (4), f.target (4)), f.result.desiredParameterTouches ().targets ());
         f.touch (4, InputPhase.END);
         f.hostTick ();
@@ -208,7 +208,7 @@ class DeviceParameterControlsViewTest
         f.observedMode = "DEVICE_LAYER";
         f.observedKind = DevicePageState.Kind.LAYER;
         f.page (f.observedMode);
-        f.pressed = Set.of (DELETE, SHIFT, SELECT);
+        f.pressed = Set.of (DELETE, SHIFT);
         f.touch (4, InputPhase.BEGIN);
         assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE), new ResetParameterEffect (f.target (4))), f.result.effects ());
         assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty ());
@@ -270,7 +270,7 @@ class DeviceParameterControlsViewTest
     void deleteTouchResetsOnceAndReleaseStopsAutomationThroughTheSharedLifecycle ()
     {
         final Fixture f = new Fixture ();
-        f.pressed = Set.of (DELETE, SHIFT, SELECT);
+        f.pressed = Set.of (DELETE, SHIFT);
         f.writingAutomation = true;
         f.touch (7, InputPhase.BEGIN);
         assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE), new ResetParameterEffect (f.target (7))), f.result.effects ());
@@ -331,7 +331,7 @@ class DeviceParameterControlsViewTest
                 case 3 -> f.observedOwner = "";
                 default -> f.observedMode = "DEVICE_CHAINS";
             }
-            f.pressed = Set.of (DELETE, SHIFT, SELECT);
+            f.pressed = Set.of (DELETE, SHIFT);
             f.tick ();
             f.touch (0, InputPhase.BEGIN);
             assertEquals (mismatch == 4 ? List.of () : List.of (new ConsumeControllerButtonEffect (DELETE)), f.result.effects ());

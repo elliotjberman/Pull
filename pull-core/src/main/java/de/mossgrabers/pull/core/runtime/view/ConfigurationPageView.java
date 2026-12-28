@@ -24,13 +24,11 @@ public final class ConfigurationPageView implements ControllerView
         4, SetControllerIntegerSettingEffect.Setting.PAD_SENSITIVITY,
         5, SetControllerIntegerSettingEffect.Setting.PAD_GAIN,
         6, SetControllerIntegerSettingEffect.Setting.PAD_DYNAMICS);
-    private static final ControlId STOP = PushControlIds.button ("STOP_CLIP");
     private static final List<ControlId> TABS = List.of (PushControlIds.button ("ROW2_1"), PushControlIds.button ("ROW2_2"));
     private static final Set<ControllerActionBinding> ACTIONS = TABS.stream ().map (tab -> new ControllerActionBinding (tab, InputKind.BUTTON,
         ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS))).collect (java.util.stream.Collectors.toUnmodifiableSet ());
     private static final ViewProfile PROFILE = ViewProfile.fixed ("full-page", Set.of (
         new SurfaceClaim (SurfaceArea.ENCODERS, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
-        new SurfaceClaim (SurfaceArea.DELETE_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT),
         new SurfaceClaim (SurfaceArea.SOFT_KEYS_UPPER, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
         new SurfaceClaim (SurfaceArea.SOFT_KEYS_UPPER, SurfaceClaim.Kind.OUTPUT),
         new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT)), Set.of ());
@@ -38,20 +36,19 @@ public final class ConfigurationPageView implements ControllerView
     private final Map<Integer, ControllerIntegerSetting> settings = new LinkedHashMap<> ();
     private final Set<Integer> touched = new HashSet<> ();
     private final PageNavigation navigation;
-    private final SessionStopGesture stopGesture;
     private final ButtonPresses presses = new ButtonPresses ();
 
-    public ConfigurationPageView (final Kind kind, final SessionStopGesture stopGesture, final PageNavigation navigation)
+    public ConfigurationPageView (final Kind kind, final PageNavigation navigation)
     {
         this.kind = Objects.requireNonNull (kind, "kind");
         if (kind == Kind.SETUP) SETTINGS.forEach ((index, setting) -> this.settings.put (index, new ControllerIntegerSetting (setting, navigation)));
         this.navigation = Objects.requireNonNull (navigation, "navigation");
-        this.stopGesture = Objects.requireNonNull (stopGesture, "stopGesture");
     }
 
     @Override public String id () { return this.kind == Kind.INFO ? "info-page" : "setup-page"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
+    @Override public List<Shortcut> shortcuts () { return this.kind == Kind.INFO ? List.of () : List.of (new Shortcut (Set.of (DELETE), InputKind.TOUCH, Set.copyOf (KNOBS), this::reset)); }
     @Override public Set<BridgeSubscription> bridgeSubscriptions () { return this.kind == Kind.INFO ? Set.of (BridgeSubscription.CONTROLLER_HARDWARE) :
         Set.of (BridgeSubscription.CONTROLLER_SETTINGS, BridgeSubscription.ENCODER_CONFIGURATION); }
     @Override public CoreExecutionRequirements executionRequirements () { return new CoreExecutionRequirements (this.settings.values ().stream ().anyMatch (ControllerIntegerSetting::pending)); }
@@ -76,7 +73,6 @@ public final class ConfigurationPageView implements ControllerView
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
-        if (snapshot.pressedControls ().contains (STOP) && snapshot.bridge ().sessionBank ().shape ().isPresent ()) this.stopGesture.consume ();
         final PageNavigation.Origin origin = this.navigation.origin ();
         final String page = TABS.indexOf (input.controlId ()) == 0 ? "INFO" : "SETUP";
         return this.presses.begin (input.controlId (), binding.intent (), ButtonPresses.Press.onRelease (latest -> {
@@ -99,16 +95,7 @@ public final class ConfigurationPageView implements ControllerView
                 final int index = KNOBS.indexOf (input.controlId ());
                 if (input.kind () == InputKind.TOUCH)
                 {
-                    if (input.phase () == InputPhase.BEGIN)
-                    {
-                        this.touched.add (index);
-                        if (snapshot.pressedControls ().contains (DELETE))
-                        {
-                            effects.add (new ConsumeControllerButtonEffect (DELETE));
-                            if (hardware.available () && this.settings.containsKey (index))
-                                effects.addAll (this.settings.get (index).request (snapshot, observed (hardware, index), index < 3 ? 100 : 5));
-                        }
-                    }
+                    if (input.phase () == InputPhase.BEGIN) this.touched.add (index);
                     else if (input.phase () == InputPhase.END) this.touched.remove (index);
                 }
                 else if (input.kind () == InputKind.RELATIVE && hardware.available () && snapshot.bridge ().encoderConfiguration ().available () && this.settings.containsKey (index))
@@ -121,6 +108,13 @@ public final class ConfigurationPageView implements ControllerView
             }
         }
         return effects;
+    }
+
+    private List<CoreEffect> reset (final ControlId knob, final ControllerSnapshot snapshot)
+    {
+        final var hardware = snapshot.bridge ().controllerSettings ().hardware ();
+        final int index = KNOBS.indexOf (knob);
+        return hardware.available () && this.settings.containsKey (index) ? this.settings.get (index).request (snapshot, observed (hardware, index), index < 3 ? 100 : 5) : List.of ();
     }
 
     private static int observed (final ControllerHardwareSettingsSnapshot hardware, final int index)

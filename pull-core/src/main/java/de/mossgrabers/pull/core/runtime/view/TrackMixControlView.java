@@ -121,13 +121,12 @@ public final class TrackMixControlView implements ControllerView
         }
 
         @Override
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        void onRelease (final ControllerSnapshot snapshot)
         {
             if (this.longSeen () && this.previous.isPresent ()) this.then (latest -> {
                 if (this.entered) TrackMixControlView.this.navigation.select (this.previous);
                 return List.of ();
             });
-            return List.of ();
         }
     }
 }

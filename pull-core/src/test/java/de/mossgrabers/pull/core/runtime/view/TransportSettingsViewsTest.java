@@ -93,7 +93,7 @@ class TransportSettingsViewsTest
     }
 
     @Test
-    void automationLongReleaseReturnsLocallyAndPreservesDeleteSuppression ()
+    void automationPageClosesOnReleaseEvenWithDeleteHeld ()
     {
         final Fixture f = new Fixture (pages -> List.of (new AutomationControlView (new AutomationControlState (), pages)));
         f.edge ("AUTOMATION", InputPhase.BEGIN);
@@ -107,11 +107,11 @@ class TransportSettingsViewsTest
         assertEquals ("TRACK", f.navigation.legacyAlias ());
         f.edge ("AUTOMATION", InputPhase.BEGIN);
         f.edge ("AUTOMATION", InputPhase.LONG);
+        assertEquals ("AUTOMATION", f.navigation.legacyAlias ());
         f.pressed.add (PushControlIds.button ("DELETE"));
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("DELETE"))), f.edge ("AUTOMATION", InputPhase.END).effects ());
-        assertTrue (f.tick ().effects ().isEmpty ());
-        final CoreResult reset = f.edge ("AUTOMATION", InputPhase.BEGIN);
-        assertTrue (reset.effects ().contains (new ResetAutomationOverridesEffect ("project-a")));
+        assertTrue (f.edge ("AUTOMATION", InputPhase.END).effects ().isEmpty ());
+        f.tick ();
+        assertEquals ("TRACK", f.navigation.legacyAlias ());
     }
 
     @Test
@@ -205,60 +205,23 @@ class TransportSettingsViewsTest
     }
 
     @Test
-    void deleteConsumptionPrecedesAdmissionWhileItsResetWaitsAndLaterEdgesStillConsume ()
+    void deleteAutomationResetsOnceAndNeitherButtonDoesAnythingElse ()
     {
         final Fixture f = new Fixture (pages -> List.of (new AutomationControlView (new AutomationControlState (), pages)));
         final var delete = PushControlIds.button ("DELETE");
         f.pressed.add (delete);
-        final var action = f.resolve ("AUTOMATION");
-        assertEquals (List.of (new ConsumeControllerButtonEffect (delete)), action.immediateEffects ());
-        assertEquals (List.of (new ConsumeControllerButtonEffect (delete)), f.edge ("AUTOMATION", InputPhase.LONG).effects ());
-        assertEquals (List.of (new ConsumeControllerButtonEffect (delete)), f.edge ("AUTOMATION", InputPhase.END).effects ());
+        assertEquals (List.of (new ConsumeControllerButtonEffect (delete), new ResetAutomationOverridesEffect ("project-a")), f.edge ("AUTOMATION", InputPhase.BEGIN).effects ());
+        assertTrue (f.edge ("AUTOMATION", InputPhase.LONG).effects ().isEmpty ());
+        assertEquals ("TRACK", f.navigation.legacyAlias ());
         f.pressed.clear ();
-        assertEquals (List.of (new ConsumeControllerButtonEffect (delete), new ResetAutomationOverridesEffect ("project-a")), f.dispatch (action).effects ());
-        assertTrue (f.tick ().effects ().isEmpty ());
-    }
+        assertTrue (f.edge ("AUTOMATION", InputPhase.END).effects ().isEmpty ());
 
-    @Test
-    void deleteBeginPreservesOnlyTheStillOwnedPriorReturn ()
-    {
-        for (final boolean observeBeforeSecondPress: List.of (false, true))
-        {
-            final Fixture f = new Fixture (pages -> List.of (new AutomationControlView (new AutomationControlState (), pages)));
-            final ControlId delete = PushControlIds.button ("DELETE");
-            f.edge ("AUTOMATION", InputPhase.BEGIN);
-            f.edge ("AUTOMATION", InputPhase.LONG);
-            f.pressed.add (delete);
-            f.edge ("AUTOMATION", InputPhase.END);
-            if (observeBeforeSecondPress)
-            {
-                f.mode = "AUTOMATION";
-                f.temporary = true;
-                f.generation++;
-                assertTrue (f.tick ().effects ().isEmpty ());
-                f.mode = "PAN";
-                f.navigation.select (f.navigation.resolve ("PAN"));
-                f.generation++;
-                f.tick ();
-            }
-            f.edge ("AUTOMATION", InputPhase.BEGIN);
-            f.pressed.remove (delete);
-            final CoreResult release = f.edge ("AUTOMATION", InputPhase.END);
-            if (observeBeforeSecondPress)
-            {
-                assertTrue (release.effects ().isEmpty (), "an intervening page retired the prior slot");
-                assertEquals ("PAN", f.navigation.legacyAlias ());
-            }
-            else
-            {
-                assertTrue (release.effects ().isEmpty ());
-                f.mode = "AUTOMATION";
-                f.temporary = true;
-                f.generation++;
-                assertTrue (f.tick ().effects ().isEmpty ());
-                assertEquals ("TRACK", f.navigation.legacyAlias ());
-            }
-        }
+        f.pressed.add (delete);
+        final var waiting = f.resolve ("AUTOMATION");
+        f.pressed.clear ();
+        assertTrue (f.edge ("AUTOMATION", InputPhase.END).effects ().isEmpty ());
+        assertEquals (List.of (new ResetAutomationOverridesEffect ("project-a")), f.dispatch (waiting).effects ());
+        assertTrue (f.tick ().effects ().isEmpty ());
     }
 
     private static final class Fixture

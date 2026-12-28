@@ -11,7 +11,6 @@ import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.CoreExecutionRequirements;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
-import de.mossgrabers.pull.core.api.effect.ConsumeControllerButtonEffect;
 import de.mossgrabers.pull.core.api.effect.ResetAutomationOverridesEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
@@ -20,6 +19,7 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
 import de.mossgrabers.pull.core.view.ResolvedControllerAction;
+import de.mossgrabers.pull.core.view.Shortcut;
 import de.mossgrabers.pull.core.view.SurfaceArea;
 import de.mossgrabers.pull.core.view.SurfaceClaim;
 import de.mossgrabers.pull.core.view.ViewOutput;
@@ -38,14 +38,12 @@ public final class AutomationControlView implements ControllerView
     private static final ViewProfile PROFILE = ViewProfile.fixed ("default", Set.of (
         new SurfaceClaim (SurfaceArea.AUTOMATION_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
         new SurfaceClaim (SurfaceArea.AUTOMATION_BUTTON, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT),
-        new SurfaceClaim (SurfaceArea.DELETE_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ());
+        new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ());
     private final AutomationControlState state;
     private static final Set<ControllerActionBinding> ACTIONS = Set.of (new ControllerActionBinding (BUTTON, InputKind.BUTTON,
         ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)));
     private final ButtonPresses presses = new ButtonPresses ();
     private final ControllerPageTransitions pages;
-    private boolean restoreOnRelease;
 
     AutomationControlView (final AutomationControlState state, final ControllerPageTransitions pages)
     {
@@ -55,7 +53,17 @@ public final class AutomationControlView implements ControllerView
     @Override public String id () { return "automation-control"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
-    @Override public void deactivate () { this.presses.clear (); this.restoreOnRelease = false; }
+
+    @Override
+    public List<Shortcut> shortcuts ()
+    {
+        return List.of (new Shortcut (Set.of (DELETE), InputKind.BUTTON, Set.of (BUTTON), (button, snapshot) -> {
+            final var automation = snapshot.bridge ().automation ();
+            return automation.available () ? List.of (new ResetAutomationOverridesEffect (automation.projectIdentity ())) : List.of ();
+        }).changingParameters ());
+    }
+
+    @Override public void deactivate () { this.presses.clear (); }
 
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
@@ -73,15 +81,7 @@ public final class AutomationControlView implements ControllerView
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
-        final boolean deleting = snapshot.pressedControls ().contains (DELETE);
-        if (!deleting) this.restoreOnRelease = false;
-        final Press press = new Press ();
-        final var automation = snapshot.bridge ().automation ();
-        if (deleting && automation.available ())
-            press.then (latest -> automation.projectIdentity ().equals (latest.bridge ().automation ().projectIdentity ()) ? List.of (new ResetAutomationOverridesEffect (automation.projectIdentity ())) : List.of ());
-        final var action = this.presses.begin (BUTTON, binding.intent (), press);
-        // Delete's physical release can precede admission, so consume it at the original BEGIN.
-        return deleting ? action.withImmediateConsumption (DELETE) : action;
+        return this.presses.begin (BUTTON, binding.intent (), new Press ());
     }
 
     @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.AUTOMATION); }
@@ -95,34 +95,27 @@ public final class AutomationControlView implements ControllerView
         return List.copyOf (effects);
     }
 
-    /** Holding shows the page until release. Releasing with Delete keeps it, and the next Delete press takes it over. */
+    /** Holding shows the page until release. */
     private final class Press extends ControllerPageTransitions.PagePress
     {
-        private boolean returning = AutomationControlView.this.restoreOnRelease;
-        private Press () { super (AutomationControlView.this.pages, AutomationControlView.this.restoreOnRelease ? AutomationControlView.this.pages.adopt ("AUTOMATION") : null); }
+        private Press () { super (AutomationControlView.this.pages, null); }
 
         @Override
-        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        void onLong (final ControllerSnapshot snapshot)
         {
-            if (snapshot.pressedControls ().contains (DELETE)) return List.of (new ConsumeControllerButtonEffect (DELETE));
-            this.returning = true;
-            AutomationControlView.this.restoreOnRelease = true;
             this.open (AutomationControlView.this.pages.temporary (AutomationControlView.this.pages.origin (), "AUTOMATION"));
-            return List.of ();
         }
 
         @Override
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        void onRelease (final ControllerSnapshot snapshot)
         {
-            if (snapshot.pressedControls ().contains (DELETE)) return List.of (new ConsumeControllerButtonEffect (DELETE));
             final var automation = snapshot.bridge ().automation ();
-            if (this.returning) this.close ();
+            if (this.longSeen ()) this.close ();
             else if (automation.available ()) this.then (latest -> {
                 if (!automation.projectIdentity ().equals (latest.bridge ().automation ().projectIdentity ())) return List.of ();
                 AutomationControlView.this.state.toggle (latest);
                 return AutomationControlView.this.state.advance (latest);
             });
-            return List.of ();
         }
     }
 

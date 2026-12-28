@@ -21,6 +21,7 @@ import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
+import de.mossgrabers.pull.core.view.Shortcut;
 import de.mossgrabers.pull.core.view.SurfaceArea;
 import de.mossgrabers.pull.core.view.SurfaceClaim;
 import de.mossgrabers.pull.core.view.ViewProfile;
@@ -34,7 +35,7 @@ import java.util.Set;
 
 
 /**
- * Persistent Push transport lights and Record behavior with observed Shift/Select modifiers.
+ * Persistent Push transport lights, Play, and Record with its Shift and Select variants.
  */
 public final class TransportControlView implements ControllerView
 {
@@ -51,8 +52,7 @@ public final class TransportControlView implements ControllerView
         new SurfaceClaim (SurfaceArea.RECORD_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
         new SurfaceClaim (SurfaceArea.PLAY_BUTTON, SurfaceClaim.Kind.OUTPUT),
         new SurfaceClaim (SurfaceArea.RECORD_BUTTON, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT),
-        new SurfaceClaim (SurfaceArea.SELECT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT));
+        new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT));
     private static final ViewProfile PROFILE = ViewProfile.fixed ("default", CLAIMS, Set.of ());
     private static final Set<BridgeSubscription> SUBSCRIPTIONS = Set.of (
         BridgeSubscription.SELECTED_TRACK,
@@ -61,13 +61,11 @@ public final class TransportControlView implements ControllerView
 
     private final ProjectPlaybackCoordinator playbackCoordinator;
     private final TrackToggles trackToggles;
-    private final ButtonGestureConsumption buttonGestures;
     private final AuthoritativeBooleanToggle<String> launcherOverdub = new AuthoritativeBooleanToggle<> ();
 
 
-    TransportControlView (final ProjectPlaybackCoordinator playbackCoordinator, final TrackToggles trackToggles, final ButtonGestureConsumption buttonGestures)
+    TransportControlView (final ProjectPlaybackCoordinator playbackCoordinator, final TrackToggles trackToggles)
     {
-        this.buttonGestures = Objects.requireNonNull (buttonGestures, "buttonGestures");
         this.playbackCoordinator = Objects.requireNonNull (playbackCoordinator, "playbackCoordinator");
         this.trackToggles = Objects.requireNonNull (trackToggles, "trackToggles");
     }
@@ -98,6 +96,16 @@ public final class TransportControlView implements ControllerView
 
 
     @Override
+    public List<Shortcut> shortcuts ()
+    {
+        return List.of (new Shortcut (Set.of (SELECT_BUTTON), InputKind.BUTTON, Set.of (RECORD_BUTTON), (button, snapshot) -> {
+            final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+            return selected.exists () ? List.of (new TrackEffect (selected.channelId (), TrackEffect.Action.CREATE_NEW_CLIP)) : List.of ();
+        }));
+    }
+
+
+    @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
     {
         if (!RECORD_BUTTON.equals (control)) return ControllerView.super.inputTarget (control, kind, snapshot);
@@ -105,13 +113,6 @@ public final class TransportControlView implements ControllerView
         return new InputTarget.Composite (List.of (
             new InputTarget.Context (control, "selected-track", track.channelId ()),
             new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity ())));
-    }
-
-    @Override
-    public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget target, final ControllerSnapshot snapshot)
-    {
-        if (RECORD_BUTTON.equals (control)) this.buttonGestures.takeConsumed (RECORD_BUTTON);
-        return List.of ();
     }
 
     /** {@inheritDoc} */
@@ -145,23 +146,14 @@ public final class TransportControlView implements ControllerView
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
         final List<CoreEffect> effects = new ArrayList<> ();
-        if (event instanceof final ControllerInputEvent input && RECORD_BUTTON.equals (input.controlId ()) && input.kind () == InputKind.BUTTON && input.phase () == InputPhase.BEGIN)
-            this.buttonGestures.begin (RECORD_BUTTON);
-        final boolean recordRelease = event instanceof final ControllerInputEvent input && isRecordRelease (input) && !this.buttonGestures.takeConsumed (RECORD_BUTTON);
-        final boolean shiftedRecord = recordRelease && snapshot.pressedControls ().contains (SHIFT_BUTTON);
-        final boolean selectedRecord = recordRelease && snapshot.pressedControls ().contains (SELECT_BUTTON);
+        final boolean recordRelease = event instanceof final ControllerInputEvent input && isRecordRelease (input);
+        final boolean shifted = recordRelease && snapshot.pressedControls ().contains (SHIFT_BUTTON);
         final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
-        if (recordRelease && !shiftedRecord && !selectedRecord && selected.exists ())
+        if (recordRelease && !shifted && selected.exists ())
             effects.addAll (this.trackToggles.press (selected.channelId (), TrackEffect.Property.RECORD_ARMED, snapshot));
-        effects.addAll (this.updateLauncherOverdub (shiftedRecord, snapshot));
-
-        if (event instanceof final ControllerInputEvent input)
-        {
-            if (isPlayPress (input))
-                effects.addAll (this.playbackCoordinator.playPressed (snapshot));
-            else if (recordRelease && selectedRecord && selected.exists ())
-                effects.add (new TrackEffect (selected.channelId (), TrackEffect.Action.CREATE_NEW_CLIP));
-        }
+        effects.addAll (this.updateLauncherOverdub (shifted, snapshot));
+        if (event instanceof final ControllerInputEvent input && isPlayPress (input))
+            effects.addAll (this.playbackCoordinator.playPressed (snapshot));
         return List.copyOf (effects);
     }
 

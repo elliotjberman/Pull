@@ -1101,7 +1101,7 @@ class PullControllerCoreTest
 
 
     @Test
-    void fullSessionStopPlusTrackConsumesTheStableRowReleaseAndStopsTheExactTrack ()
+    void fullSessionStopPlusTrackStopsTheExactTrackAndNothingElse ()
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.initialBridge (sessionBridge (4, "SESSION", "TRACK", ControllerPages.FULL_SESSION_BANK));
@@ -1111,13 +1111,11 @@ class PullControllerCoreTest
         host.controllerButton (STOP_CLIP_BUTTON, true);
         host.controllerButton (trackButton, true);
         assertEquals (List.of (
-            new ConsumeControllerButtonEffect (trackButton),
             new TrackEffect ("track-7", TrackEffect.Action.STOP_IMMEDIATELY)), host.effects ().executionOrder ());
 
         host.controllerButton (trackButton, false);
         host.controllerButton (STOP_CLIP_BUTTON, false);
         assertEquals (List.of (
-            new ConsumeControllerButtonEffect (trackButton),
             new TrackEffect ("track-7", TrackEffect.Action.STOP_IMMEDIATELY)), host.effects ().executionOrder ());
     }
 
@@ -1290,7 +1288,6 @@ class PullControllerCoreTest
             host.controllerButton (SHIFT_BUTTON, false);
 
             assertEquals (List.of (
-                new ConsumeControllerButtonEffect (RECORD_BUTTON),
                 new TrackEffect (SECOND_TRACK, new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)),
                 new TrackEffect (SECOND_TRACK, new TrackEffect.Switch (TrackEffect.Property.MONITORING, true))),
                 host.effects ().executionOrder ().subList (before, host.effects ().executionOrder ().size ()), selectedPage);
@@ -1351,7 +1348,6 @@ class PullControllerCoreTest
         host.controllerButton (STOP_CLIP_BUTTON, false);
 
         assertEquals (List.of (
-            new ConsumeControllerButtonEffect (PushControlIds.button ("ROW1_2")),
             new TrackEffect ("track-8", TrackEffect.Action.STOP_IMMEDIATELY)),
             host.effects ().executionOrder ().subList (effectsBeforeGesture, host.effects ().executionOrder ().size ()));
     }
@@ -1366,7 +1362,7 @@ class PullControllerCoreTest
         host.start (Optional.empty ());
         host.bridge (withParameters (trackSelectionBridge (2, false), baseline));
         assertEquals (
-            Set.of (ControllerActionId.NAVIGATE_SELECTED_TARGET, ControllerActionId.STOP_VISIBLE_SESSION_TRACK),
+            Set.of (ControllerActionId.NAVIGATE_SELECTED_TARGET),
             host.effects ().desiredControllerActions ().bindingOrNull (PushControlIds.button ("ROW1_2"), InputKind.BUTTON).intents ().stream ()
                 .map (ControllerActionIntent::action)
                 .collect (java.util.stream.Collectors.toUnmodifiableSet ()));
@@ -1681,7 +1677,7 @@ class PullControllerCoreTest
     @Test
     void recordReleaseCannotFollowSelectionOrProjectChanges ()
     {
-        for (final ControlId modifier: List.of (SHIFT_BUTTON, SELECT_BUTTON, RECORD_BUTTON))
+        for (final ControlId modifier: List.of (SHIFT_BUTTON, RECORD_BUTTON))
         {
             final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
             host.start (Optional.empty ());
@@ -1852,8 +1848,9 @@ class PullControllerCoreTest
     }
 
 
-    @Test
-    void selectRecordCreatesANewClipWithoutChangingOwnership ()
+    @ParameterizedTest
+    @ValueSource (booleans = { false, true })
+    void selectRecordOnlyCreatesANewClip (final boolean selectFirst)
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
         host.start (Optional.empty ());
@@ -1861,10 +1858,12 @@ class PullControllerCoreTest
 
         host.controllerButton (SELECT_BUTTON, true);
         host.controllerButton (RECORD_BUTTON, true);
-        host.controllerButton (RECORD_BUTTON, false);
+        host.controllerButton (selectFirst ? SELECT_BUTTON : RECORD_BUTTON, false);
+        host.controllerButton (selectFirst ? RECORD_BUTTON : SELECT_BUTTON, false);
 
         assertEquals (Optional.of (InputRouteMode.EXCLUSIVE), host.effects ().desiredInputRoutes ().mode (RECORD_BUTTON, InputKind.BUTTON));
-        assertEquals (new TrackEffect ("track-7", TrackEffect.Action.CREATE_NEW_CLIP), host.effects ().executionOrder ().getLast ());
+        assertEquals (List.of (new ConsumeControllerButtonEffect (SELECT_BUTTON), new TrackEffect ("track-7", TrackEffect.Action.CREATE_NEW_CLIP)),
+            host.effects ().executionOrder (), "neither release arms the track or opens Track details");
     }
 
 
@@ -2016,7 +2015,7 @@ class PullControllerCoreTest
         assertPage (host, "DEVICE_PARAMS");
         host.bridge (ordinaryTrackBridge (3, "DEVICE_PARAMS"));
         assertFalse ("TRACK".equals (page (host)));
-        assertEquals (Optional.empty (), host.effects ().desiredInputRoutes ().mode (PushControlIds.button ("ROW1_1"), InputKind.BUTTON));
+        assertEquals (Optional.of (InputRouteMode.OBSERVE), host.effects ().desiredInputRoutes ().mode (PushControlIds.button ("ROW1_1"), InputKind.BUTTON));
     }
 
 

@@ -18,40 +18,31 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Track footer: release-time modifiers, selected-group navigation, and host-read lights. Held Shift shows and toggles monitoring. */
+/** The track row: select, enter groups, shortcuts and host-read lights. Held Shift shows and toggles monitoring. */
 public final class CurrentTrackFooterView implements ControllerView
 {
     private static final ControlId DUPLICATE = PushControlIds.button ("DUPLICATE");
     private static final ControlId DELETE = PushControlIds.button ("DELETE");
     private static final ControlId RECORD = PushControlIds.button ("RECORD");
     private static final ControlId SELECT = PushControlIds.button ("SELECT");
-    private static final ControlId STOP = PushControlIds.button ("STOP_CLIP");
     private static final ControlId SHIFT = PushControlIds.button ("SHIFT");
     private static final RgbColor MONITORING = new RgbColor (0, 255, 0);
     private static final RgbColor NOT_MONITORING = new RgbColor (0, 64, 0);
     private static final List<ControlId> BUTTONS = java.util.stream.IntStream.rangeClosed (1, 8).mapToObj (index -> PushControlIds.button ("ROW1_" + index)).toList ();
-    private static final Set<ControllerActionBinding> ACTIONS = BUTTONS.stream ().map (button -> new ControllerActionBinding (button, InputKind.BUTTON, Set.of (new ControllerActionIntent (ControllerActionId.NAVIGATE_SELECTED_TARGET, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)), new ControllerActionIntent (ControllerActionId.STOP_VISIBLE_SESSION_TRACK, Set.of (ControllerStateScope.SESSION_PLAYBACK))))).collect (java.util.stream.Collectors.toUnmodifiableSet ());
+    private static final Set<ControllerActionBinding> ACTIONS = BUTTONS.stream ().map (button -> new ControllerActionBinding (button, InputKind.BUTTON, ControllerActionId.NAVIGATE_SELECTED_TARGET, Set.of (ControllerStateScope.ACTIVE_PARAMETERS))).collect (java.util.stream.Collectors.toUnmodifiableSet ());
     private static final ViewProfile PROFILE = ViewProfile.fixed ("default", Set.of (
         new SurfaceClaim (SurfaceArea.SOFT_KEYS_LOWER, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
         new SurfaceClaim (SurfaceArea.SOFT_KEYS_LOWER, SurfaceClaim.Kind.OUTPUT),
         new SurfaceClaim (SurfaceArea.DISPLAY_BOTTOM_STRIP, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.DUPLICATE_BUTTON, SurfaceClaim.Kind.OBSERVE_INPUT),
-        new SurfaceClaim (SurfaceArea.DELETE_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT),
-        new SurfaceClaim (SurfaceArea.RECORD_BUTTON, SurfaceClaim.Kind.OBSERVE_INPUT),
-        new SurfaceClaim (SurfaceArea.SELECT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT),
         new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ());
-    private final ButtonGestureConsumption buttonGestures;
-    private final SessionStopGesture stopGesture;
     private final ButtonPresses presses = new ButtonPresses ();
     private final TrackToggles toggles;
     private final PageNavigation pages;
 
-    CurrentTrackFooterView (final ButtonGestureConsumption buttonGestures, final SessionStopGesture stopGesture, final PageNavigation pages, final TrackToggles toggles)
+    CurrentTrackFooterView (final PageNavigation pages, final TrackToggles toggles)
     {
         this.toggles = java.util.Objects.requireNonNull (toggles, "toggles");
         this.pages = java.util.Objects.requireNonNull (pages, "pages");
-        this.buttonGestures = java.util.Objects.requireNonNull (buttonGestures, "buttonGestures");
-        this.stopGesture = java.util.Objects.requireNonNull (stopGesture, "stopGesture");
     }
 
     @Override
@@ -68,6 +59,31 @@ public final class CurrentTrackFooterView implements ControllerView
 
     @Override
     public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
+
+    @Override
+    public List<Shortcut> shortcuts ()
+    {
+        return List.of (
+            onTrack (DUPLICATE, (track, snapshot) -> List.of (new TrackEffect (track.channelId (), TrackEffect.Action.DUPLICATE))).changingParameters (),
+            onTrack (DELETE, (track, snapshot) -> List.of (new TrackEffect (track.channelId (), TrackEffect.Action.REMOVE))).changingParameters (),
+            onTrack (RECORD, (track, snapshot) -> this.toggles.press (track.channelId (), Property.RECORD_ARMED, snapshot)),
+            // Selecting several tracks is not supported; do nothing rather than select one.
+            onTrack (SELECT, (track, snapshot) -> List.of ()));
+    }
+
+    private static Shortcut onTrack (final ControlId held, final java.util.function.BiFunction<TrackSnapshot, ControllerSnapshot, List<CoreEffect>> action)
+    {
+        return new Shortcut (Set.of (held), InputKind.BUTTON, Set.copyOf (BUTTONS), (button, snapshot) -> {
+            final TrackSnapshot track = track (BUTTONS.indexOf (button), snapshot);
+            return track.exists () ? action.apply (track, snapshot) : List.of ();
+        });
+    }
+
+    private static TrackSnapshot track (final int index, final ControllerSnapshot snapshot)
+    {
+        final List<TrackSnapshot> tracks = snapshot.bridge ().currentTrackBank ().tracks ();
+        return index < tracks.size () ? tracks.get (index) : TrackSnapshot.empty ();
+    }
 
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
@@ -94,16 +110,7 @@ public final class CurrentTrackFooterView implements ControllerView
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
-        final int index = BUTTONS.indexOf (input.controlId ());
-        final SessionBankSnapshot session = snapshot.bridge ().sessionBank ();
-        if (!snapshot.pressedControls ().contains (STOP) || !session.shape ().isPresent ())
-            return this.presses.begin (input.controlId (), binding.intent (ControllerActionId.NAVIGATE_SELECTED_TARGET), new TrackPress (index));
-        this.stopGesture.consume ();
-        final TrackSnapshot track = index < session.tracks ().size () ? session.tracks ().get (index) : TrackSnapshot.empty ();
-        return this.presses.begin (input.controlId (), binding.intent (ControllerActionId.STOP_VISIBLE_SESSION_TRACK), new ButtonPresses.Press ().then (latest -> {
-            final ConsumeControllerButtonEffect consume = new ConsumeControllerButtonEffect (input.controlId ());
-            return track.exists () ? List.of (consume, new TrackEffect (track.channelId (), TrackEffect.Action.STOP_IMMEDIATELY)) : List.of (consume);
-        }));
+        return this.presses.begin (input.controlId (), binding.intent (), new TrackPress (BUTTONS.indexOf (input.controlId ())));
     }
 
     @Override
@@ -112,71 +119,45 @@ public final class CurrentTrackFooterView implements ControllerView
         return this.presses.handle (event, snapshot);
     }
 
-    /** Holding goes to the parent group; releasing does what the modifiers held at that moment say. */
+    /** Holding goes to the parent group; releasing selects the track, or acts on the one already selected. */
     private final class TrackPress extends ButtonPresses.Press
     {
         private final int index;
         private TrackPress (final int index) { this.index = index; }
 
         @Override
-        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        void onLong (final ControllerSnapshot snapshot)
         {
-            final CurrentTrackBankSnapshot held = snapshot.bridge ().currentTrackBank ();
+            final String cursor = snapshot.bridge ().currentTrackBank ().cursorChannelId ();
             this.then (latest -> {
                 final CurrentTrackBankSnapshot bank = latest.bridge ().currentTrackBank ();
-                return bank.parentAvailable () && bank.cursorChannelId ().equals (held.cursorChannelId ()) ?
-                    List.of (new NavigateTrackParentEffect (held.cursorChannelId ())) : List.of ();
+                return bank.parentAvailable () && bank.cursorChannelId ().equals (cursor) ? List.of (new NavigateTrackParentEffect (cursor)) : List.of ();
             });
-            return List.of (new ConsumeControllerButtonEffect (BUTTONS.get (this.index)));
         }
 
         @Override
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        void onRelease (final ControllerSnapshot snapshot)
         {
-            if (this.longSeen ()) return List.of ();
-            final Intent intent = CurrentTrackFooterView.this.captureRelease (this.index, snapshot);
-            this.then (latest -> CurrentTrackFooterView.this.execute (intent, latest));
-            // Consumption belongs to this physical release. Waiting for Snapback could miss the
-            // modifier's own release or consume a later press instead.
-            return intent.consume () == null ? List.of () : List.of (new ConsumeControllerButtonEffect (intent.consume ()));
+            if (this.longSeen ()) return;
+            final TrackSnapshot track = track (this.index, snapshot);
+            final boolean shift = snapshot.pressedControls ().contains (SHIFT);
+            final Operation operation = shift && canMonitor (track) ? Operation.MONITOR : !track.selected () ? Operation.SELECT :
+                !track.group () ? Operation.DEVICE : shift ? Operation.GROUP_TOGGLE : Operation.ENTER;
+            final PageNavigation.Origin origin = CurrentTrackFooterView.this.pages.origin ();
+            this.then (latest -> CurrentTrackFooterView.this.execute (operation, track.channelId (), origin, latest));
         }
     }
 
-    private Intent captureRelease (final int index, final ControllerSnapshot snapshot)
+    private List<CoreEffect> execute (final Operation operation, final String channelId, final PageNavigation.Origin origin, final ControllerSnapshot snapshot)
     {
         final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
-        final TrackSnapshot track = index < bank.tracks ().size () ? bank.tracks ().get (index) : TrackSnapshot.empty ();
-        final Set<ControlId> pressed = snapshot.pressedControls ();
-        final Operation operation;
-        final ControlId consume;
-        if (pressed.contains (DUPLICATE)) { operation = Operation.DUPLICATE; consume = DUPLICATE; }
-        else if (pressed.contains (DELETE)) { operation = Operation.REMOVE; consume = DELETE; }
-        else if (pressed.contains (RECORD)) { operation = Operation.ARM; consume = RECORD; this.buttonGestures.consume (RECORD); }
-        else if (pressed.contains (SELECT)) { operation = Operation.NONE; consume = SELECT; }
-        else
-        {
-            consume = null;
-            if (pressed.contains (SHIFT) && canMonitor (track)) operation = Operation.MONITOR;
-            else operation = !track.selected () ? Operation.SELECT : track.group () ? pressed.contains (SHIFT) ? Operation.GROUP_TOGGLE : Operation.ENTER : Operation.DEVICE;
-        }
-        return new Intent (operation, track.channelId (), this.pages.origin (), consume);
-    }
-
-    private List<CoreEffect> execute (final Intent intent, final ControllerSnapshot snapshot)
-    {
-        final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
-        final String channelId = intent.channelId ();
         final int index = bank.indexOf (channelId);
         if (index < 0)
             return List.of ();
         final TrackSnapshot track = bank.tracks ().get (index);
-        return switch (intent.operation ())
+        return switch (operation)
         {
-            case NONE -> List.of ();
             case SELECT -> List.of (new TrackEffect (channelId, TrackEffect.Action.SELECT));
-            case DUPLICATE -> List.of (new TrackEffect (channelId, TrackEffect.Action.DUPLICATE));
-            case REMOVE -> List.of (new TrackEffect (channelId, TrackEffect.Action.REMOVE));
-            case ARM -> this.toggles.press (channelId, Property.RECORD_ARMED, snapshot);
             case MONITOR -> this.toggles.press (channelId, Property.MONITORING, snapshot);
             case GROUP_TOGGLE -> track.group () ? this.toggles.press (channelId, Property.GROUP_EXPANDED, snapshot) : List.of ();
             case ENTER -> track.group () && track.selected () && channelId.equals (bank.cursorChannelId ()) ? List.of (
@@ -184,8 +165,8 @@ public final class CurrentTrackFooterView implements ControllerView
                 new TrackEffect (channelId, TrackEffect.Action.ENTER_GROUP)) : List.of ();
             case DEVICE ->
             {
-                if (track.selected () && !track.group () && this.pages.matches (intent.pageOrigin ()))
-                    this.pages.select (intent.pageOrigin (), this.pages.resolve ("DEVICE_PARAMS"));
+                if (track.selected () && !track.group () && this.pages.matches (origin))
+                    this.pages.select (origin, this.pages.resolve ("DEVICE_PARAMS"));
                 yield List.of ();
             }
         };
@@ -219,6 +200,5 @@ public final class CurrentTrackFooterView implements ControllerView
         };
     }
 
-    private enum Operation { NONE, SELECT, DUPLICATE, REMOVE, ARM, MONITOR, GROUP_TOGGLE, ENTER, DEVICE }
-    private record Intent (Operation operation, String channelId, PageNavigation.Origin pageOrigin, ControlId consume) { }
+    private enum Operation { SELECT, MONITOR, GROUP_TOGGLE, ENTER, DEVICE }
 }

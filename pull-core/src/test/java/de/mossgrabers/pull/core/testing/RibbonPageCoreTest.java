@@ -81,13 +81,14 @@ class RibbonPageCoreTest
         }
         assertTrue (host.effects ().desiredBridgeSubscriptions ().domains ().containsAll (Set.of (BridgeSubscription.CONTROLLER_SETTINGS, BridgeSubscription.ENCODER_CONFIGURATION)));
         assertEquals (OFF, light (host, "ROW2_1"));
+        assertEquals (before, host.effects ().executionOrder ().size (), "Delete does not add a Ribbon reset gesture");
+        edge (host, "DELETE", false);
         click (host, "ROW2_1");
         assertEquals (before, host.effects ().executionOrder ().size ());
         assertEquals (display, host.effects ().desiredOutput ().display ());
         host.controllerMotion (knob (1), InputKind.RELATIVE, 5);
         assertEquals (List.of (new SetControllerIntegerSettingEffect (RIBBON_CC, 79)), writes (host));
         assertTrue (text (host).contains ("74"));
-        assertTrue (effects (host, ConsumeControllerButtonEffect.class).isEmpty (), "Delete does not add a Ribbon reset gesture");
         observe (host, state (0, 79, 0));
         host.controllerMotion (knob (1), InputKind.RELATIVE, 1000);
         assertEquals (new SetControllerIntegerSettingEffect (RIBBON_CC, 127), lastWrite (host));

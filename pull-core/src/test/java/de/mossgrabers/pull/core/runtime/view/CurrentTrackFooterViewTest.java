@@ -39,43 +39,44 @@ class CurrentTrackFooterViewTest
 
     @ParameterizedTest
     @ValueSource (strings = { "DUPLICATE", "DELETE", "RECORD", "SELECT" })
-    void releaseModifierPrecedenceAndConsumptionAreComplete (final String first)
+    void heldButtonsActOnThePressWhicheverIsReleasedFirst (final String held)
     {
-        final Fixture f = new Fixture ();
-        f.begin (false);
-        final List<String> precedence = List.of ("DUPLICATE", "DELETE", "RECORD", "SELECT");
-        for (int index = precedence.indexOf (first); index < precedence.size (); index++) f.press (precedence.get (index));
-        f.press ("SHIFT");
-        final List<CoreEffect> effects = f.edge (InputPhase.END);
-        assertEquals (new ConsumeControllerButtonEffect (PushControlIds.button (first)), effects.getFirst ());
-        switch (first)
+        for (final boolean heldButtonFirst: List.of (false, true))
         {
-            case "DUPLICATE" -> assertEquals (new TrackEffect (f.target (0), TrackEffect.Action.DUPLICATE), effects.getLast ());
-            case "DELETE" -> assertEquals (new TrackEffect (f.target (0), TrackEffect.Action.REMOVE), effects.getLast ());
-            case "RECORD" -> assertEquals (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)), effects.getLast ());
-            case "SELECT" -> assertEquals (1, effects.size (), "framework multiselect is deliberately a no-op");
+            final Fixture f = new Fixture ();
+            f.press (held);
+            final List<CoreEffect> effects = f.begin (false);
+            assertEquals (new ConsumeControllerButtonEffect (PushControlIds.button (held)), effects.getFirst ());
+            final List<CoreEffect> expected = switch (held)
+            {
+                case "DUPLICATE" -> List.of (new TrackEffect (f.target (0), TrackEffect.Action.DUPLICATE));
+                case "DELETE" -> List.of (new TrackEffect (f.target (0), TrackEffect.Action.REMOVE));
+                case "RECORD" -> List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)));
+                default -> List.of ();
+            };
+            assertEquals (expected, effects.subList (1, effects.size ()));
+            if (heldButtonFirst) f.pressed.remove (PushControlIds.button (held));
+            assertTrue (f.edge (InputPhase.LONG).isEmpty ());
+            assertTrue (f.edge (InputPhase.END).isEmpty (), "the track button never also does its plain action");
         }
     }
 
     @Test
-    void missingTrackStillConsumesHeldModifierAndUnmatchedReleaseIsInert ()
+    void missingTrackStillUsesTheHeldButtonAndUnmatchedReleaseIsInert ()
     {
         final Fixture f = new Fixture ();
         f.exists = false;
         f.press ("RECORD");
         assertTrue (f.edge (InputPhase.END).isEmpty ());
-        f.begin (false);
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("RECORD"))), f.edge (InputPhase.END));
-        assertTrue (f.consumption.takeConsumed (PushControlIds.button ("RECORD")));
+        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("RECORD"))), f.begin (false));
+        assertTrue (f.edge (InputPhase.END).isEmpty ());
     }
 
     @Test
     void changedVisibleTrackCancelsReleaseInsteadOfSelectingItsReplacement ()
     {
         final Fixture f = new Fixture ();
-        f.press ("DUPLICATE");
         f.begin (false);
-        f.pressed.clear ();
         f.channel = "new-visible";
         assertTrue (f.edge (InputPhase.END).isEmpty ());
         f.begin (false);
@@ -152,25 +153,21 @@ class CurrentTrackFooterViewTest
             final Fixture f = new Fixture ();
             f.parent = available;
             f.begin (false);
-            final var effects = f.edge (InputPhase.LONG);
-            assertEquals (new ConsumeControllerButtonEffect (ROW), effects.getFirst ());
-            assertEquals (available ? 2 : 1, effects.size ());
-            if (available) assertEquals (new NavigateTrackParentEffect ("track-0"), effects.getLast ());
+            assertEquals (available ? List.of (new NavigateTrackParentEffect ("track-0")) : List.of (), f.edge (InputPhase.LONG));
             assertTrue (f.edge (InputPhase.LONG).isEmpty ());
             assertTrue (f.edge (InputPhase.END).isEmpty ());
         }
     }
 
     @Test
-    void deferredReleaseConsumesCurrentModifierBeforeBarrierAndNeverReplaysConsumptionLater ()
+    void deferredShortcutStillRunsAfterBothButtonsAreReleased ()
     {
         final Fixture f = new Fixture ();
-        f.begin (true);
         f.press ("DELETE");
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("DELETE"))), f.edge (InputPhase.END));
+        f.begin (true);
         f.pressed.clear (); // The modifier releases before Snapback restores its host parameter.
+        assertTrue (f.edge (InputPhase.END).isEmpty ());
         assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.REMOVE)), f.dispatch ());
-        assertTrue (f.dispatch ().isEmpty ());
     }
 
     @Test
@@ -184,12 +181,12 @@ class CurrentTrackFooterViewTest
     }
 
     @Test
-    void deferredLongAndEndRetainOnlyParentIntentAndConsumeRowAtPhysicalLong ()
+    void deferredLongAndEndRetainOnlyParentIntent ()
     {
         final Fixture f = new Fixture ();
         f.parent = true;
         f.begin (true);
-        assertEquals (List.of (new ConsumeControllerButtonEffect (ROW)), f.edge (InputPhase.LONG));
+        assertTrue (f.edge (InputPhase.LONG).isEmpty ());
         assertTrue (f.edge (InputPhase.END).isEmpty ());
         assertEquals (List.of (new NavigateTrackParentEffect ("track-0")), f.dispatch ());
         assertTrue (f.dispatch ().isEmpty ());
@@ -210,11 +207,11 @@ class CurrentTrackFooterViewTest
     {
         final Fixture f = new Fixture ();
         f.press ("RECORD");
-        f.begin (false);
+        assertEquals (2, f.begin (false).size ());
         f.edge (InputPhase.END);
         assertEquals (BLUE, f.view.render (f.snapshot ()).lights ().get (ROW));
-        f.begin (false);
-        assertEquals (1, f.edge (InputPhase.END).size (), "queued parity emits only modifier consumption");
+        assertEquals (1, f.begin (false).size (), "queued parity only uses the held button");
+        f.edge (InputPhase.END);
         assertTrue (f.tick ().isEmpty ());
         f.armed = true;
         assertEquals (new RgbColor (255, 0, 0), f.view.render (f.snapshot ()).lights ().get (ROW));
@@ -277,27 +274,6 @@ class CurrentTrackFooterViewTest
     }
 
     @Test
-    void heldStopCapturesTheExactSessionTrackAndCancelsWhenItsBankLeavesView ()
-    {
-        final Fixture f = new Fixture ();
-        final SessionBankShape shape = new SessionBankShape (8, 4);
-        f.press ("STOP_CLIP");
-        f.session = session (7, shape, "track-a");
-        f.begin (true);
-        f.session = session (8, shape, "track-b");
-        assertTrue (f.dispatch ().isEmpty ());
-        assertTrue (f.edge (InputPhase.END).isEmpty ());
-        assertEquals (List.of (new ConsumeControllerButtonEffect (ROW), new TrackEffect ("track-b", TrackEffect.Action.STOP_IMMEDIATELY)), f.begin (false));
-    }
-
-    private static SessionBankSnapshot session (final long generation, final SessionBankShape shape, final String channel)
-    {
-        final List<TrackSnapshot> tracks = new ArrayList<> (Collections.nCopies (shape.tracks (), TrackSnapshot.empty ()));
-        tracks.set (0, track (channel).color (BLUE).build ());
-        return new SessionBankSnapshot (generation, shape, 0, 0, tracks);
-    }
-
-    @Test
     void footerPreservesPinGroupInactiveAndBoundedNameFeedback ()
     {
         final Fixture f = new Fixture ();
@@ -325,19 +301,16 @@ class CurrentTrackFooterViewTest
     {
         final Fixture f = new Fixture ();
         f.press ("STOP_CLIP");
-        assertTrue (f.begin (false).isEmpty ());
+        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("STOP_CLIP"))), f.begin (false));
         assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.SELECT)), f.edge (InputPhase.END));
     }
 
     private static final class Fixture
     {
-        final ButtonGestureConsumption consumption = new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD")));
-        final SessionStopGesture stop = new SessionStopGesture ();
         final PageNavigation pages = PageNavigation.defaults ();
         final TrackToggles toggles = new TrackToggles ();
-        final CurrentTrackFooterView view = new CurrentTrackFooterView (this.consumption, this.stop, this.pages, this.toggles);
+        final CurrentTrackFooterView view = new CurrentTrackFooterView (this.pages, this.toggles);
         final RoutedWorkspace workspace;
-        SessionBankSnapshot session = SessionBankSnapshot.empty ();
         final Set<ControlId> pressed = new HashSet<> ();
         ControlId row = ROW;
         String channel = "track-0";
@@ -374,8 +347,9 @@ class CurrentTrackFooterViewTest
         {
             this.pressed.add (this.row);
             final var input = this.input (InputPhase.BEGIN);
+            if (!defer) return this.workspace.handle (input, this.snapshot ()).effects ();
             this.deferred = this.workspace.resolveAction (input, this.snapshot ());
-            return defer ? List.of () : this.dispatch ();
+            return List.of ();
         }
         List<CoreEffect> dispatch () { return this.workspace.handleAction (this.deferred, this.snapshot ()).effects (); }
         List<CoreEffect> edge (final InputPhase phase)
@@ -405,7 +379,7 @@ class CurrentTrackFooterViewTest
             }
             final var bank = bank ("bank-a", 0, tracks, this.cursor, this.pinned, this.parent);
             final var empty = ControllerBridgeSnapshot.empty ();
-            final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), this.session, this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
+            final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), empty.sessionBank (), this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank);
             return new ControllerSnapshot (this.sequence, this.sequence, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());
         }
     }

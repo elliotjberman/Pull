@@ -94,7 +94,7 @@ final class PullControllerCore implements ControllerCore
         else if (event instanceof final ParameterMutationEvent mutation) mutationSlots = this.workspace.parameterGroup (mutation.controlId (), snapshot);
         else if (event instanceof final ControllerInputEvent input && input.kind () == InputKind.RELATIVE) mutationSlots = this.workspace.parameterGroup (input.controlId (), snapshot);
         else mutationSlots = List.of ();
-        final List<CoreEffect> effects = new ArrayList<> ();
+        final List<CoreEffect> effects = new ArrayList<> (captured.immediateEffects ());
         SnapbackSession.Update update = this.drainReleased (captured.suppressed () ? new SnapbackSession.Update (true, List.of (), List.of ()) : this.snapback.handleGroup (event, snapshot, mutationSlots), snapshot, effects);
         final boolean eventIntercepted = update.intercepted ();
 
@@ -128,7 +128,6 @@ final class PullControllerCore implements ControllerCore
             final SnapbackSession.Update admitted = this.drainReleased (this.snapback.handleAction (action, snapshot), snapshot, effects);
             update = mergeUpdates (update, admitted);
             currentResult = admitted.intercepted () ? this.gestures.activate (this.workspace, snapshot) : this.dispatchActionToWorkspace (action, snapshot);
-            effects.addAll (action.immediateEffects ());
         }
         else
         {

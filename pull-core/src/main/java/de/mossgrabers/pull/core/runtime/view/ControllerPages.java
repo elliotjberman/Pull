@@ -38,9 +38,7 @@ public final class ControllerPages
         this.trackDetails = new TrackDetailsView (controls.trackToggles ());
         this.trackColor = CompiledWorkspace.compile ("Track color", controls.composeWithoutNoteController (List.of (this.trackDetails, new TrackColorPickerView (this.trackDetails))));
         final ControllerView drumControls = new DrumControlPadView ();
-        // One physical Stop gesture crosses page and grid replacements; every consumer shares it.
-        final SessionStopGesture stopGesture = new SessionStopGesture ();
-        final SessionView sessionGrid = SessionView.full (stopGesture);
+        final SessionView sessionGrid = SessionView.full ();
         final List<ControllerView> drumViews = List.of (new DrumPlayPadView (), new DrumOctaveView (), new DrumFillView (), drumControls, new DrumRateView ());
         final ControllerView legacyDisplay = new LegacyPageDisplayView (navigation);
         final List<ControllerView> legacyPage = List.of (legacyDisplay);
@@ -50,11 +48,11 @@ public final class ControllerPages
         final List<ControllerView> sessionLegacyPage = List.of (sessionGrid.legacyPageNavigation (), legacyDisplay);
         this.session = background ("Session", FULL_SESSION_BANK, List.of (sessionGrid), true, true, sessionLegacyPage);
         this.sessionPending = background ("Session destination", FULL_SESSION_BANK, List.of (new SessionTemporarySelectionView (selection), sessionGrid), false, true, sessionLegacyPage);
-        this.vsLive = background (VS_LIVE_NAME, VS_LIVE_BANK, List.of (new SessionNavigationView (), SessionView.upper (true, stopGesture), new DrumPlayPadView (), new DrumOctaveView (), new DrumFillView (), new DrumControllerView (), drumControls, new DrumRateView ()), false, true, List.of (legacyDisplay));
+        this.vsLive = background (VS_LIVE_NAME, VS_LIVE_BANK, List.of (new SessionNavigationView (), SessionView.upper (true), new DrumPlayPadView (), new DrumOctaveView (), new DrumFillView (), new DrumControllerView (), drumControls, new DrumRateView ()), false, true, List.of (legacyDisplay));
 
         final ControllerView mixerNavigation = new NavigationView (NavigationView.Horizontal.MIXER);
         final ControllerView otherNavigation = new NavigationView (NavigationView.Horizontal.INERT);
-        final ControllerView footer = new CurrentTrackFooterView (controls.buttonGestures (), stopGesture, navigation, controls.trackToggles ());
+        final ControllerView footer = new CurrentTrackFooterView (navigation, controls.trackToggles ());
         final Page normalTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, true), footer), mixerNavigation);
         final Page vsTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, false), footer), mixerNavigation);
         final ControllerView macroControls = new ProjectMacroControlsView ();
@@ -63,8 +61,8 @@ public final class ControllerPages
         shared.add (new Page (PageId.MASTER, List.of (new MasterControlView ()), Optional.of (otherNavigation), Set.of (ParameterSlot.MASTER_MIX_VOLUME, ParameterSlot.MASTER_MIX_PAN)));
         shared.add (new Page (PageId.FRAME, List.of (new FramePageView ()), otherNavigation));
         shared.add (new Page (PageId.ACCENT, List.of (new AccentPageView (navigation), footer), otherNavigation));
-        shared.add (new Page (PageId.INFO, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.INFO, stopGesture, navigation), footer), otherNavigation));
-        shared.add (new Page (PageId.SETUP, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.SETUP, stopGesture, navigation), footer), otherNavigation));
+        shared.add (new Page (PageId.INFO, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.INFO, navigation), footer), otherNavigation));
+        shared.add (new Page (PageId.SETUP, List.of (new ConfigurationPageView (ConfigurationPageView.Kind.SETUP, navigation), footer), otherNavigation));
         shared.add (new Page (PageId.RIBBON, List.of (new RibbonPageView (navigation)), otherNavigation));
         shared.add (new Page (PageId.SCALES, List.of (new ScalesPageView (navigation)), otherNavigation));
         shared.add (new Page (PageId.METRONOME, controls.metronomePage (), otherNavigation));

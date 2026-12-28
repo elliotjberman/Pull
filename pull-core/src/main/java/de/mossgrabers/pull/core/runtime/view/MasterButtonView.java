@@ -64,23 +64,21 @@ public final class MasterButtonView implements ControllerView
         private Press () { super (MasterButtonView.this.pages, MasterButtonView.this.returnOnRelease ? MasterButtonView.this.pages.adopt ("FRAME") : null); }
 
         @Override
-        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        void onLong (final ControllerSnapshot snapshot)
         {
-            if (MasterButtonView.this.browser ()) return List.of ();
+            if (MasterButtonView.this.browser ()) return;
             this.returning = true;
             MasterButtonView.this.returnOnRelease = true;
             this.open (MasterButtonView.this.pages.temporary (MasterButtonView.this.pages.origin (), "FRAME"));
-            return List.of ();
         }
 
         @Override
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        void onRelease (final ControllerSnapshot snapshot)
         {
             final ControllerPageTransitions pages = MasterButtonView.this.pages;
-            if (MasterButtonView.this.browser ()) return List.of ();
+            if (MasterButtonView.this.browser ()) return;
             if (this.returning) this.close ();
             else this.open ("MASTER".equals (pages.visibleAlias ()) ? pages.restore (pages.origin ()) : pages.select (pages.origin (), "MASTER"));
-            return List.of ();
         }
     }
 }

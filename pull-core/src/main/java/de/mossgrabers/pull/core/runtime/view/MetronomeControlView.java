@@ -109,19 +109,18 @@ public final class MetronomeControlView implements ControllerView
         private Press () { super (MetronomeControlView.this.pages, null); }
 
         @Override
-        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        void onLong (final ControllerSnapshot snapshot)
         {
-            if (snapshot.pressedControls ().contains (SHIFT)) return List.of ();
+            if (snapshot.pressedControls ().contains (SHIFT)) return;
             this.opened = true;
             this.open (MetronomeControlView.this.pages.temporary (MetronomeControlView.this.pages.origin (), "TRANSPORT"));
-            return List.of ();
         }
 
         @Override
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        void onRelease (final ControllerSnapshot snapshot)
         {
             final ControllerPageTransitions pages = MetronomeControlView.this.pages;
-            if (this.opened) return List.of ();
+            if (this.opened) return;
             if (snapshot.pressedControls ().contains (SHIFT))
             {
                 final String project = snapshot.bridge ().transportSettings ().projectIdentity ();
@@ -133,7 +132,6 @@ public final class MetronomeControlView implements ControllerView
                 final String project = snapshot.bridge ().project ().projectIdentity ();
                 this.then (latest -> MetronomeControlView.this.advanceToggles (latest, project.equals (latest.bridge ().project ().projectIdentity ()), false));
             }
-            return List.of ();
         }
     }
 

@@ -201,7 +201,7 @@ class SetupPageCoreTest
             host.controllerTouch (knob (index), false);
         }
         assertTrue (writes (host).isEmpty ());
-        assertEquals (8, effects (host, ConsumeControllerButtonEffect.class).size ());
+        assertEquals (1, effects (host, ConsumeControllerButtonEffect.class).size (), "once per press of Delete");
         edge (host, "ROW2_1", true);
         edge (host, "ROW2_1", false);
         assertEquals ("INFO", page (host));

@@ -46,13 +46,8 @@ public final class RoutedWorkspace
         this.router.reconcile (this.workspace, snapshot);
         final var dispatch = this.router.capture (event, this.workspace, snapshot);
         final var action = this.router.resolveAction (dispatch, snapshot);
-        final List<CoreEffect> effects = new ArrayList<> ();
-        if (action == null) effects.addAll (this.router.dispatch (dispatch, snapshot));
-        else
-        {
-            effects.addAll (action.immediateEffects ());
-            effects.addAll (this.router.dispatchAction (action, snapshot));
-        }
+        final List<CoreEffect> effects = new ArrayList<> (dispatch.immediateEffects ());
+        effects.addAll (action == null ? this.router.dispatch (dispatch, snapshot) : this.router.dispatchAction (action, snapshot));
         this.router.finish (dispatch, snapshot);
         return this.render (snapshot, effects);
     }
@@ -76,9 +71,7 @@ public final class RoutedWorkspace
     {
         this.router.beginEvent ();
         this.router.reconcile (this.workspace, snapshot);
-        final List<CoreEffect> effects = new ArrayList<> (action.immediateEffects ());
-        effects.addAll (this.router.dispatchAction (action, snapshot));
-        return this.render (snapshot, effects);
+        return this.render (snapshot, this.router.dispatchAction (action, snapshot));
     }
 
     public ParameterSlot parameterSlotOrNull (final ControlId control, final ControllerSnapshot snapshot) { return this.workspace.parameterSlotOrNull (control, snapshot); }
