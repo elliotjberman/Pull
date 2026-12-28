@@ -252,14 +252,14 @@ public final class UiComponentCatalog
         result.add (new Example ("scales-chromatic", "Scales", "Scales · first scale, chromatic", "At the first scale the previous button is off.", ScalesPageRenderer.render (new ScalesPagePresentation (true, scales, 0, roots, 0, true, "C1 to G8"))));
         result.add (new Example ("scale-layout", "Scales", "Scales · Shift held, layout and orientation", "Held Shift shows the six pad layouts and their orientation.", ScaleLayoutPageRenderer.render (new ScaleLayoutPagePresentation (layouts, 4, false))));
 
-        result.add (new Example ("macros-stress", "Macros", "Project macros · text and touch", "Normal, touched, minimum and maximum rings; on/off toggles; long labels and values; an absent eighth control.", MacroPageRenderer.render (new MacroPagePresentation (List.of (
-            macro (0, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, false),
-            macro (1, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, true),
-            macro (2, "Very long modulation destination name", "123456.789 Hz", 1, MacroPagePresentation.Widget.RING, false),
-            macro (3, "Minimum", "0.00 %", 0, MacroPagePresentation.Widget.RING, false),
-            macro (4, "Enabled", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, true),
-            macro (5, "Disabled", "Off", 0, MacroPagePresentation.Widget.TOGGLE_OFF, false),
-            macro (6, "Unicode ♯ / ∞", "−∞ dB", 0, MacroPagePresentation.Widget.RING, false))))));
+        result.add (new Example ("macros-stress", "Macros", "Project macros · text, touch and automation", "Normal, touched, minimum and maximum rings; on/off toggles; a red dot on macros with automation data; long labels and values; an absent eighth control.", MacroPageRenderer.render (new MacroPagePresentation (List.of (
+            macro (0, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, false, true),
+            macro (1, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, true, true),
+            macro (2, "Very long modulation destination name", "123456.789 Hz", 1, MacroPagePresentation.Widget.RING, false, false),
+            macro (3, "Minimum", "0.00 %", 0, MacroPagePresentation.Widget.RING, false, false),
+            macro (4, "Enabled", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, true, true),
+            macro (5, "Disabled", "Off", 0, MacroPagePresentation.Widget.TOGGLE_OFF, false, true),
+            macro (6, "Unicode ♯ / ∞", "−∞ dB", 0, MacroPagePresentation.Widget.RING, false, false))))));
         result.add (new Example ("macros-empty", "Macros", "Project macros · unavailable bank", "No available controls means an empty owned page.", MacroPageRenderer.render (new MacroPagePresentation (List.of ()))));
         result.add (new Example ("accent-minimum", "Accent", "Accent · minimum", "Observed velocity 1, untouched.", AccentPageRenderer.render (new AccentPagePresentation (true, 1, 0, false))));
         result.add (new Example ("accent-maximum-touch", "Accent", "Accent · maximum and touched", "Observed velocity 127 at the upper endpoint, with physical touch brightness.", AccentPageRenderer.render (new AccentPagePresentation (true, 127, 1, true))));
@@ -394,8 +394,8 @@ public final class UiComponentCatalog
     private static List<DisplayCommand> background (final int width, final int height)
     { return new ArrayList<> (List.of (new DisplayCommand.Rectangle (0, 0, width, height, new RgbColor (0, 0, 0)))); }
 
-    private static MacroPagePresentation.Control macro (final int column, final String label, final String value, final double position, final MacroPagePresentation.Widget widget, final boolean touched)
-    { return new MacroPagePresentation.Control (column, label, value, position, widget, touched); }
+    private static MacroPagePresentation.Control macro (final int column, final String label, final String value, final double position, final MacroPagePresentation.Widget widget, final boolean touched, final boolean automated)
+    { return new MacroPagePresentation.Control (column, label, value, position, widget, touched, automated); }
 
     private static MixerControlSnapshot control (final int column, final MixerControlKind kind, final String label, final String value, final double position, final boolean enabled, final boolean touched, final RgbColor color)
     { return new MixerControlSnapshot (column, kind, label, position, -1, value, MixerControlRole.HOST_COLORED, enabled, touched, Optional.of (color), 0.65, 0.9); }

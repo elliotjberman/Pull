@@ -1106,6 +1106,7 @@ final class ParameterTargetHost
                 this.parameter.getNumberOfSteps (),
                 this.tolerance,
                 this.parameter instanceof final ISend send ? Optional.of (Boolean.valueOf (send.isEnabled ())) : Optional.empty (),
+                this.parameter.hasAutomation (),
                 this.targetIdentity == null || this.targetIdentity.page () < 0 || this.targetIdentity.index () < 0 ? de.mossgrabers.pull.core.api.ParameterTargetIdentitySnapshot.empty () : new de.mossgrabers.pull.core.api.ParameterTargetIdentitySnapshot (this.targetIdentity.domain (), this.targetIdentity.ownerId (), this.targetIdentity.page (), this.targetIdentity.index (), this.retainedDevice == null ? "" : this.retainedDevice.owner ()));
         }
 

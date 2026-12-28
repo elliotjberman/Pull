@@ -1903,6 +1903,28 @@ class PullControllerCoreTest
     }
 
     @Test
+    void projectMacroShowsADotOnlyWhileTheHostReportsAutomation ()
+    {
+        final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());
+        host.start (Optional.empty ());
+        final var bridge = layoutBridge ("SESSION", "TRACK");
+        for (final String displayed: List.of ("64 units", "On", "Off"))
+        {
+            final ParameterTargetSnapshot plain = parameter (ParameterSlot.projectRemote (0), "Macro", 64, displayed);
+            final ParameterTargetSnapshot automated = new ParameterTargetSnapshot (plain.target (), plain.name (), plain.value (), plain.modulatedValue (), plain.displayedValue (), plain.numberOfSteps (), plain.tolerance (), plain.enabled (), true, plain.identity ());
+            host.bridge (withParameters (bridge, plain));
+            final var withoutDot = macroCommands (host);
+            host.bridge (withParameters (bridge, automated));
+            final var added = new ArrayList<> (macroCommands (host));
+            withoutDot.forEach (added::remove);
+            assertEquals (1, added.size (), displayed);
+            assertTrue (added.getFirst () instanceof final DisplayCommand.Circle dot && new RgbColor (255, 0, 0).equals (dot.color ()), displayed);
+            host.bridge (withParameters (bridge, plain));
+            assertEquals (withoutDot, macroCommands (host), "later host read-back removes the dot");
+        }
+    }
+
+    @Test
     void userRetainsTheVsGridAndShiftUserRemainsInert ()
     {
         final FakeCoreHost host = host (ClipCatalogSnapshot.empty ());

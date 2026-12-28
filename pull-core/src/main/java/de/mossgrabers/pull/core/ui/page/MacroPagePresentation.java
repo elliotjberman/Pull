@@ -19,7 +19,7 @@ public record MacroPagePresentation (List<Control> controls)
 
     public enum Widget { RING, TOGGLE_ON, TOGGLE_OFF }
 
-    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched)
+    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, boolean automated)
     {
         public Control
         {

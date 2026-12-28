@@ -159,4 +159,12 @@ public abstract class AbstractParameterImpl extends AbstractItemImpl implements 
     {
         return -1;
     }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean hasAutomation ()
+    {
+        return false;
+    }
 }

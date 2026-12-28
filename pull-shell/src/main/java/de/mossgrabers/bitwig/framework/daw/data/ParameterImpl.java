@@ -67,6 +67,7 @@ public class ParameterImpl extends RangedValueImpl
         parameter.name ().markInterested ();
         parameter.value ().markInterested ();
         parameter.modulatedValue ().markInterested ();
+        parameter.hasAutomation ().markInterested ();
     }
 
 
@@ -80,6 +81,7 @@ public class ParameterImpl extends RangedValueImpl
         Util.setIsSubscribed (this.parameter.name (), enable);
         Util.setIsSubscribed (this.parameter.value (), enable);
         Util.setIsSubscribed (this.parameter.modulatedValue (), enable);
+        Util.setIsSubscribed (this.parameter.hasAutomation (), enable);
     }
 
 
@@ -148,6 +150,14 @@ public class ParameterImpl extends RangedValueImpl
     {
         final double value = this.targetModulatedValue == null ? this.parameter.modulatedValue ().get () : this.targetModulatedValue.get ();
         return this.valueChanger.fromNormalizedValue (value);
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean hasAutomation ()
+    {
+        return this.parameter.hasAutomation ().get ();
     }
 
 

@@ -54,6 +54,8 @@ public final class MacroPageRenderer
         final RgbColor meterText = brightness (METER_TEXT, control.touched ());
         commands.add (new DisplayCommand.TextBox (control.label (), left + CONTENT_LEFT, LABEL_TOP, CONTENT_WIDTH, LABEL_HEIGHT, DisplayTextAlignment.LEFT, meterText, LABEL_FONT, LABEL_MIN_FONT, DisplayTextFit.SHRINK_ELLIPSIS));
         drawValue (commands, left, control.displayedValue (), meterText);
+        if (control.automated ())
+            commands.add (new DisplayCommand.Circle (left + AUTOMATION_DOT_LEFT, RING_CENTER_Y, AUTOMATION_DOT_RADIUS, AUTOMATION_DOT));
         if (control.widget () != MacroPagePresentation.Widget.RING)
         {
             Toggle.append (commands, left + CONTENT_LEFT, RING_CENTER_Y, control.widget () == MacroPagePresentation.Widget.TOGGLE_ON, meterOn);
