@@ -98,10 +98,12 @@ public final class TransportControlView implements ControllerView
     @Override
     public List<Shortcut> shortcuts ()
     {
-        return List.of (new Shortcut (Set.of (SELECT_BUTTON), InputKind.BUTTON, Set.of (RECORD_BUTTON), (button, snapshot) -> {
-            final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
-            return selected.exists () ? List.of (new TrackEffect (selected.channelId (), TrackEffect.Action.CREATE_NEW_CLIP)) : List.of ();
-        }));
+        return List.of (
+            new Shortcut (Set.of (SHIFT_BUTTON), InputKind.BUTTON, Set.of (RECORD_BUTTON), (button, snapshot) -> this.updateLauncherOverdub (true, snapshot)),
+            new Shortcut (Set.of (SELECT_BUTTON), InputKind.BUTTON, Set.of (RECORD_BUTTON), (button, snapshot) -> {
+                final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
+                return selected.exists () ? List.of (new TrackEffect (selected.channelId (), TrackEffect.Action.CREATE_NEW_CLIP)) : List.of ();
+            }));
     }
 
 
@@ -146,12 +148,10 @@ public final class TransportControlView implements ControllerView
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
         final List<CoreEffect> effects = new ArrayList<> ();
-        final boolean recordRelease = event instanceof final ControllerInputEvent input && isRecordRelease (input);
-        final boolean shifted = recordRelease && snapshot.pressedControls ().contains (SHIFT_BUTTON);
         final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
-        if (recordRelease && !shifted && selected.exists ())
+        if (event instanceof final ControllerInputEvent input && isRecordRelease (input) && selected.exists ())
             effects.addAll (this.trackToggles.press (selected.channelId (), TrackEffect.Property.RECORD_ARMED, snapshot));
-        effects.addAll (this.updateLauncherOverdub (shifted, snapshot));
+        effects.addAll (this.updateLauncherOverdub (false, snapshot));
         if (event instanceof final ControllerInputEvent input && isPlayPress (input))
             effects.addAll (this.playbackCoordinator.playPressed (snapshot));
         return List.copyOf (effects);

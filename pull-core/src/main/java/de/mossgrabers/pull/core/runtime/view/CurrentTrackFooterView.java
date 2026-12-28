@@ -67,8 +67,22 @@ public final class CurrentTrackFooterView implements ControllerView
             onTrack (DUPLICATE, (track, snapshot) -> List.of (new TrackEffect (track.channelId (), TrackEffect.Action.DUPLICATE))).changingParameters (),
             onTrack (DELETE, (track, snapshot) -> List.of (new TrackEffect (track.channelId (), TrackEffect.Action.REMOVE))).changingParameters (),
             onTrack (RECORD, (track, snapshot) -> this.toggles.press (track.channelId (), Property.RECORD_ARMED, snapshot)),
+            onTrack (SHIFT, this::shifted).changingParameters (),
             // Selecting several tracks is not supported; do nothing rather than select one.
             onTrack (SELECT, (track, snapshot) -> List.of ()));
+    }
+
+    /** Monitoring, or folding the selected group; tracks with neither keep their plain press. */
+    private List<CoreEffect> shifted (final TrackSnapshot track, final ControllerSnapshot snapshot)
+    {
+        return canMonitor (track) ? this.toggles.press (track.channelId (), Property.MONITORING, snapshot) :
+            track.selected () && track.group () ? this.toggles.press (track.channelId (), Property.GROUP_EXPANDED, snapshot) :
+            this.execute (plain (track), track.channelId (), this.pages.origin (), snapshot);
+    }
+
+    private static Operation plain (final TrackSnapshot track)
+    {
+        return !track.selected () ? Operation.SELECT : track.group () ? Operation.ENTER : Operation.DEVICE;
     }
 
     private static Shortcut onTrack (final ControlId held, final java.util.function.BiFunction<TrackSnapshot, ControllerSnapshot, List<CoreEffect>> action)
@@ -140,11 +154,8 @@ public final class CurrentTrackFooterView implements ControllerView
         {
             if (this.longSeen ()) return;
             final TrackSnapshot track = track (this.index, snapshot);
-            final boolean shift = snapshot.pressedControls ().contains (SHIFT);
-            final Operation operation = shift && canMonitor (track) ? Operation.MONITOR : !track.selected () ? Operation.SELECT :
-                !track.group () ? Operation.DEVICE : shift ? Operation.GROUP_TOGGLE : Operation.ENTER;
             final PageNavigation.Origin origin = CurrentTrackFooterView.this.pages.origin ();
-            this.then (latest -> CurrentTrackFooterView.this.execute (operation, track.channelId (), origin, latest));
+            this.then (latest -> CurrentTrackFooterView.this.execute (plain (track), track.channelId (), origin, latest));
         }
     }
 
@@ -158,8 +169,6 @@ public final class CurrentTrackFooterView implements ControllerView
         return switch (operation)
         {
             case SELECT -> List.of (new TrackEffect (channelId, TrackEffect.Action.SELECT));
-            case MONITOR -> this.toggles.press (channelId, Property.MONITORING, snapshot);
-            case GROUP_TOGGLE -> track.group () ? this.toggles.press (channelId, Property.GROUP_EXPANDED, snapshot) : List.of ();
             case ENTER -> track.group () && track.selected () && channelId.equals (bank.cursorChannelId ()) ? List.of (
                 new TrackEffect (channelId, new TrackEffect.Switch (Property.GROUP_EXPANDED, true)),
                 new TrackEffect (channelId, TrackEffect.Action.ENTER_GROUP)) : List.of ();
@@ -200,5 +209,5 @@ public final class CurrentTrackFooterView implements ControllerView
         };
     }
 
-    private enum Operation { SELECT, MONITOR, GROUP_TOGGLE, ENTER, DEVICE }
+    private enum Operation { SELECT, ENTER, DEVICE }
 }

@@ -22,13 +22,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class TransportSettingsViewsTest
 {
     @Test
-    void metronomeModifiersAreReadAtReleaseAndTogglesWaitForReadback ()
+    void shiftAtThePressTogglesTicksAndTogglesWaitForReadback ()
     {
         final Fixture f = new Fixture (pages -> List.of (new MetronomeControlView (new AuthoritativeBooleanToggle<> (), pages)));
-        f.edge ("METRONOME", InputPhase.BEGIN);
         f.pressed.add (PushControlIds.button ("SHIFT"));
+        assertEquals (List.of (new SetTransportSettingEffect ("project-a", TransportSetting.TICK_PLAYBACK, true)), f.edge ("METRONOME", InputPhase.BEGIN).effects ());
         assertTrue (f.edge ("METRONOME", InputPhase.LONG).effects ().isEmpty ());
-        assertEquals (List.of (new SetTransportSettingEffect ("project-a", TransportSetting.TICK_PLAYBACK, true)), f.edge ("METRONOME", InputPhase.END).effects ());
+        assertEquals ("TRACK", f.navigation.legacyAlias ());
+        assertTrue (f.edge ("METRONOME", InputPhase.END).effects ().isEmpty ());
         f.edge ("METRONOME", InputPhase.BEGIN);
         assertTrue (f.edge ("METRONOME", InputPhase.END).effects ().isEmpty ());
         f.ticks = true;
@@ -83,8 +84,8 @@ class TransportSettingsViewsTest
         final AuthoritativeBooleanToggle<String> lane = new AuthoritativeBooleanToggle<> ();
         final Fixture f = new Fixture (pages -> List.of (new TapTempoView (lane), new MetronomeControlView (lane, pages)));
         f.pressed.add (PushControlIds.button ("SHIFT"));
-        f.edge ("TAP_TEMPO", InputPhase.BEGIN);
-        assertEquals (1, f.edge ("TAP_TEMPO", InputPhase.END).effects ().size ());
+        assertEquals (1, f.edge ("TAP_TEMPO", InputPhase.BEGIN).effects ().size ());
+        f.edge ("TAP_TEMPO", InputPhase.END);
         f.pressed.clear ();
         f.edge ("METRONOME", InputPhase.BEGIN);
         assertTrue (f.edge ("METRONOME", InputPhase.END).effects ().isEmpty ());
@@ -190,14 +191,14 @@ class TransportSettingsViewsTest
     }
 
     @Test
-    void deferredMetronomeReleaseKeepsItsModifierAndProjectDecision ()
+    void deferredMetronomeReleaseIgnoresALaterShiftAndKeepsItsProject ()
     {
         final Fixture f = new Fixture (pages -> List.of (new MetronomeControlView (new AuthoritativeBooleanToggle<> (), pages)));
         final var action = f.resolve ("METRONOME");
         f.pressed.add (PushControlIds.button ("SHIFT"));
         f.edge ("METRONOME", InputPhase.END);
+        assertEquals (List.of (new SetProjectTransportStateEffect ("project-a", "project-a", TransportState.METRONOME, true)), f.dispatch (action).effects ());
         f.pressed.clear ();
-        assertEquals (List.of (new SetTransportSettingEffect ("project-a", TransportSetting.TICK_PLAYBACK, true)), f.dispatch (action).effects ());
         final var stale = f.resolve ("METRONOME");
         f.edge ("METRONOME", InputPhase.END);
         f.project = "project-b";

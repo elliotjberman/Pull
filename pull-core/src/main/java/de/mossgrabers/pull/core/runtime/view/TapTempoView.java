@@ -21,6 +21,7 @@ import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
+import de.mossgrabers.pull.core.view.Shortcut;
 import de.mossgrabers.pull.core.view.SurfaceArea;
 import de.mossgrabers.pull.core.view.SurfaceClaim;
 import de.mossgrabers.pull.core.view.ViewOutput;
@@ -84,27 +85,17 @@ public final class TapTempoView implements ControllerView
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        final boolean shifted = snapshot.pressedControls ().contains (SHIFT);
-        boolean tap = false;
-        boolean toggle = false;
-        if (event instanceof final ControllerInputEvent input && TAP.equals (input.controlId ()) && input.kind () == InputKind.BUTTON)
-        {
-            tap = input.phase () == InputPhase.BEGIN && !shifted;
-            toggle = input.phase () == InputPhase.END && shifted;
-        }
+        final boolean tap = event instanceof final ControllerInputEvent input && TAP.equals (input.controlId ()) && input.kind () == InputKind.BUTTON && input.phase () == InputPhase.BEGIN;
+        final List<CoreEffect> effects = new ArrayList<> (this.updateMetronome (snapshot, false));
         final var project = snapshot.bridge ().project ();
         final var transport = snapshot.bridge ().transport ();
         if (!project.available () || project.commandPending () || !transport.available ())
         {
             this.noticeProject = null;
-            this.metronome.clear ();
             return List.of ();
         }
         if (this.noticeProject != null && !this.noticeProject.equals (project.projectIdentity ()))
             this.noticeProject = null;
-        final List<CoreEffect> effects = new ArrayList<> (this.metronome.update (
-            project.projectIdentity (), transport.metronomeEnabled (), snapshot.monotonicTimeNanos (), toggle,
-            (identity, enabled) -> new SetProjectTransportStateEffect (identity, identity, TransportState.METRONOME, enabled.booleanValue ())));
         if (tap && transport.engineActive () && project.engineActive ())
         {
             effects.add (new TapTempoEffect (project.projectIdentity ()));
@@ -118,6 +109,24 @@ public final class TapTempoView implements ControllerView
         return List.copyOf (effects);
     }
 
+    @Override
+    public List<Shortcut> shortcuts ()
+    {
+        return List.of (new Shortcut (Set.of (SHIFT), InputKind.BUTTON, Set.of (TAP), (button, snapshot) -> this.updateMetronome (snapshot, true)));
+    }
+
+    private List<CoreEffect> updateMetronome (final ControllerSnapshot snapshot, final boolean pressed)
+    {
+        final var project = snapshot.bridge ().project ();
+        final var transport = snapshot.bridge ().transport ();
+        if (!project.available () || project.commandPending () || !transport.available ())
+        {
+            this.metronome.clear ();
+            return List.of ();
+        }
+        return this.metronome.update (project.projectIdentity (), transport.metronomeEnabled (), snapshot.monotonicTimeNanos (), pressed,
+            (identity, enabled) -> new SetProjectTransportStateEffect (identity, identity, TransportState.METRONOME, enabled.booleanValue ()));
+    }
 
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)

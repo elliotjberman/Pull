@@ -100,16 +100,16 @@ class CurrentTrackFooterViewTest
     }
 
     @Test
-    void shiftGroupToggleUsesReleaseModifierAndWaitsForAuthoritativeParity ()
+    void shiftFoldsTheSelectedGroupAndWaitsForAuthoritativeParity ()
     {
         final Fixture f = new Fixture ();
         f.selected = true;
         f.group = true;
-        f.begin (false);
         f.press ("SHIFT");
         final var open = new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.GROUP_EXPANDED, true));
-        assertEquals (List.of (open), f.edge (InputPhase.END));
-        f.begin (false);
+        assertEquals (List.of (open), f.begin (false));
+        assertTrue (f.edge (InputPhase.END).isEmpty ());
+        assertTrue (f.begin (false).isEmpty ());
         assertTrue (f.edge (InputPhase.END).isEmpty ());
         assertTrue (f.tick ().isEmpty ());
         f.expanded = true;
@@ -231,11 +231,14 @@ class CurrentTrackFooterViewTest
         f.selected = selected;
         f.press ("SHIFT");
         assertEquals (NOT_MONITORING, f.light ());
-        f.begin (false);
-        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.MONITORING, true))), f.edge (InputPhase.END));
+        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.MONITORING, true))), f.begin (false));
+        assertTrue (f.edge (InputPhase.END).isEmpty ());
         assertEquals (NOT_MONITORING, f.light ());
-        f.begin (false);
-        assertTrue (f.edge (InputPhase.END).isEmpty (), "a second press waits for the first write to be observed");
+        assertTrue (f.begin (false).isEmpty (), "a second press waits for the first write to be observed");
+        // Letting go of Shift first must not turn the press into a plain one.
+        f.pressed.remove (PushControlIds.button ("SHIFT"));
+        assertTrue (f.edge (InputPhase.END).isEmpty ());
+        f.press ("SHIFT");
         assertTrue (f.tick ().isEmpty ());
         f.monitoring = true;
         assertEquals (MONITORING, f.light ());
@@ -257,8 +260,7 @@ class CurrentTrackFooterViewTest
         f.monitoring = monitoring;
         f.press ("SHIFT");
         assertEquals (monitoring ? MONITORING : NOT_MONITORING, f.light ());
-        f.begin (false);
-        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.MONITORING, !monitoring))), f.edge (InputPhase.END));
+        assertEquals (List.of (new TrackEffect (f.target (0), new TrackEffect.Switch (TrackEffect.Property.MONITORING, !monitoring))), f.begin (false));
     }
 
     @ParameterizedTest
@@ -269,8 +271,8 @@ class CurrentTrackFooterViewTest
         f.type = type;
         f.press ("SHIFT");
         assertEquals (BLUE, f.light ());
-        f.begin (false);
-        assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.SELECT)), f.edge (InputPhase.END));
+        assertEquals (List.of (new TrackEffect (f.target (0), TrackEffect.Action.SELECT)), f.begin (false));
+        assertTrue (f.edge (InputPhase.END).isEmpty ());
     }
 
     @Test
