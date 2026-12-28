@@ -50,8 +50,10 @@ import de.mossgrabers.pull.core.api.DesiredPadsTarget;
 import de.mossgrabers.pull.core.api.DrumContextSnapshot;
 import de.mossgrabers.pull.core.api.DrumMachineSnapshot;
 import de.mossgrabers.pull.core.api.effect.SetDrumWindowPositionEffect;
+import de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.DrumPadSnapshot;
 import de.mossgrabers.pull.core.api.GridPressureConfiguration;
+import de.mossgrabers.pull.core.api.LauncherClipSnapshot;
 import de.mossgrabers.pull.core.api.MasterSnapshot;
 import de.mossgrabers.pull.core.api.NoteRepeatMode;
 import de.mossgrabers.pull.core.api.NoteRepeatSnapshot;
@@ -296,7 +298,7 @@ final class BoundedControllerBridge implements ControllerBridge
         this.masterCommands.refresh (monotonicTimeNanos, masterRequested, projectRequested);
         final MasterSnapshot master = masterRequested ? this.masterCommands.snapshot () : MasterSnapshot.empty ();
         final ProjectSnapshot project = projectRequested ? this.masterCommands.projectSnapshot () : ProjectSnapshot.empty ();
-        final ControllerBridgeSnapshot refreshed = new ControllerBridgeSnapshot (transportState, selected, sessionBankState, layout, noteView, noteRepeat, this.drumSnapshot, parameters, controllerMappingFeedback, master, project, requested.includes (BridgeSubscription.AUTOMATION) && this.automation != null ? this.automation.snapshot () : AutomationSnapshot.empty (), requested.includes (BridgeSubscription.ENCODER_CONFIGURATION) ? new EncoderConfigurationSnapshot (true, this.valueChanger.getUpperBound (), this.valueChanger.getStepSize (), this.surface.getConfiguration ().getKnobSensitivityDefault (), this.surface.getConfiguration ().getKnobSensitivitySlow ()) : EncoderConfigurationSnapshot.empty (), currentTrackBankState, requested.includes (BridgeSubscription.TRANSPORT_SETTINGS) && this.transportSettings != null ? this.transportSettings.snapshot () : TransportSettingsSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? this.controllerSettings.snapshot () : de.mossgrabers.pull.core.api.ControllerSettingsSnapshot.empty (), this.applicationUi.refresh (requested.includes (BridgeSubscription.APPLICATION_UI)), this.surface.getModeManager ().requests (requested.includes (BridgeSubscription.CONTROLLER_PAGES)), requested.includes (BridgeSubscription.BROWSER) ? this.browser : BrowserSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_HARDWARE) ? this.captureControllerHardware () : ControllerHardwareSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_PAGE_DISPLAY) ? this.pageDisplayObserver.capture (this.surface, this.model, this.parameterTargets.deviceParameterOwner (), this.parameterTargets.noteParameterOwner ()) : de.mossgrabers.pull.core.api.ControllerPageDisplaySnapshot.empty ());
+        final ControllerBridgeSnapshot refreshed = new ControllerBridgeSnapshot (transportState, selected, sessionBankState, layout, noteView, noteRepeat, this.drumSnapshot, parameters, controllerMappingFeedback, master, project, requested.includes (BridgeSubscription.AUTOMATION) && this.automation != null ? this.automation.snapshot () : AutomationSnapshot.empty (), requested.includes (BridgeSubscription.ENCODER_CONFIGURATION) ? new EncoderConfigurationSnapshot (true, this.valueChanger.getUpperBound (), this.valueChanger.getStepSize (), this.surface.getConfiguration ().getKnobSensitivityDefault (), this.surface.getConfiguration ().getKnobSensitivitySlow ()) : EncoderConfigurationSnapshot.empty (), currentTrackBankState, requested.includes (BridgeSubscription.TRANSPORT_SETTINGS) && this.transportSettings != null ? this.transportSettings.snapshot () : TransportSettingsSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? this.controllerSettings.snapshot () : de.mossgrabers.pull.core.api.ControllerSettingsSnapshot.empty (), this.applicationUi.refresh (requested.includes (BridgeSubscription.APPLICATION_UI)), this.surface.getModeManager ().requests (requested.includes (BridgeSubscription.CONTROLLER_PAGES)), requested.includes (BridgeSubscription.BROWSER) ? this.browser : BrowserSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_HARDWARE) ? this.captureControllerHardware () : ControllerHardwareSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_PAGE_DISPLAY) ? this.pageDisplayObserver.capture (this.surface, this.model, this.parameterTargets.deviceParameterOwner (), this.parameterTargets.noteParameterOwner ()) : de.mossgrabers.pull.core.api.ControllerPageDisplaySnapshot.empty (), requested.includes (BridgeSubscription.LAUNCHER_CLIP) ? this.selectedTarget.launcherClip () : LauncherClipSnapshot.empty ());
         if (refreshed.equals (this.snapshot))
             return false;
 
@@ -499,7 +501,8 @@ final class BoundedControllerBridge implements ControllerBridge
             this.snapshot.controllerPages (),
             this.snapshot.browser (),
             this.snapshot.controllerHardware (),
-            this.snapshot.pageDisplay ());
+            this.snapshot.pageDisplay (),
+            this.snapshot.launcherClip ());
         return true;
     }
 
@@ -674,6 +677,13 @@ final class BoundedControllerBridge implements ControllerBridge
             return new PreparedNoteInputMidi (midi.status (), midi.data1 (), midi.data2 ());
         if (effect instanceof final ShowHostNotificationEffect notification)
             return new PreparedHostNotification (notification.text ());
+        if (effect instanceof final SetLauncherClipRangeEffect range)
+        {
+            final LauncherClipSnapshot clip = this.snapshot.launcherClip ();
+            if (!clip.channelId ().equals (range.channelId ()) || clip.sceneIndex () != range.sceneIndex ())
+                throw new IllegalArgumentException ("Launcher clip range targets stale state");
+            return new PreparedLauncherClipRange (range);
+        }
         if (effect instanceof final SetDrumWindowPositionEffect position)
         {
             final DrumContextSnapshot drum = this.snapshot.drum ();
@@ -796,6 +806,8 @@ final class BoundedControllerBridge implements ControllerBridge
             this.applyNoteInputMidi (midi);
         else if (action instanceof final PreparedNoteViewPreference preference)
             this.applyNoteViewPreference (preference);
+        else if (action instanceof final PreparedLauncherClipRange range)
+            this.selectedTarget.setLauncherClipRange (range.effect ().channelId (), range.effect ().sceneIndex (), range.effect ().start (), range.effect ().length ());
         else if (action instanceof final PreparedDrumWindow window)
         {
             final SetDrumWindowPositionEffect effect = window.effect ();
@@ -1420,6 +1432,8 @@ final class BoundedControllerBridge implements ControllerBridge
     {
     }
 
+
+    private record PreparedLauncherClipRange (SetLauncherClipRangeEffect effect) implements ControllerBridge.PreparedAction { }
 
     private record PreparedDrumWindow (SetDrumWindowPositionEffect effect, int previousBase) implements ControllerBridge.PreparedAction { }
 

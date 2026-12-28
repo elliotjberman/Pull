@@ -237,7 +237,7 @@
 
 ## Bitwig controller API compatibility
 
-- This repository currently targets Bitwig controller API 25. Keep the
+- This repository currently targets Bitwig controller API 26. Keep the
   `com.bitwig:extension-api` version in `pom.xml` and
   `AbstractControllerExtensionDefinition.getRequiredAPIVersion()` exactly synchronized.
   Do not confuse this Bitwig API version with the separate reloadable-core API version.

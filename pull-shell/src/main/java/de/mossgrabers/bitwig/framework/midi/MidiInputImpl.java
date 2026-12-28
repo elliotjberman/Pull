@@ -132,6 +132,7 @@ public class MidiInputImpl implements IMidiInput
         // come from the framework host, where drum lookup reads them too.
         final de.mossgrabers.bitwig.framework.daw.GroupChildTarget groupChild = this.frameworkHost.groupChildTarget ();
         selection.installGroupChild (groupChild, new SelectedTrackTargetState (this.frameworkHost, groupChild.target (), this.defaultNoteInput));
+        selection.installLauncherClip (new de.mossgrabers.bitwig.framework.daw.LauncherClipTarget (this.frameworkHost));
         return selection;
     }
 

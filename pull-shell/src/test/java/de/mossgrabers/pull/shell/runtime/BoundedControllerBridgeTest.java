@@ -41,6 +41,8 @@ import de.mossgrabers.framework.daw.midi.INoteRepeat;
 import de.mossgrabers.framework.daw.midi.ArpeggiatorMode;
 import de.mossgrabers.framework.daw.constants.Resolution;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
+import de.mossgrabers.pull.core.api.LauncherClipSnapshot;
+import de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.TrackType;
 import de.mossgrabers.pull.core.api.effect.TrackEffect;
@@ -198,6 +200,26 @@ class BoundedControllerBridgeTest
         assertEquals (de.mossgrabers.pull.core.api.BrowserSnapshot.empty (), fixture.bridge.snapshot ().browser ());
         fixture.bridge.refresh (3, subscriptions (BridgeSubscription.BROWSER), DesiredParameterBanks.empty ());
         assertEquals (new de.mossgrabers.pull.core.api.BrowserSnapshot (3, false), fixture.bridge.snapshot ().browser ());
+    }
+
+    @Test
+    void launcherClipIsReadOnlyOnRequestAndARangeReachesOnlyTheObservedClip ()
+    {
+        final BridgeFixture fixture = new BridgeFixture ();
+        final var clip = new LauncherClipSnapshot (fixture.selected.getChannelID (), 3, new RgbColor (0, 85, 255), true, 0, 16, 0, 16, true, 0.5, 2);
+        fixture.selected.launcherClip = clip;
+        final var range = new SetLauncherClipRangeEffect (clip.channelId (), 3, 4, 8);
+        fixture.bridge.refresh (1, DesiredBridgeSubscriptions.empty (), DesiredParameterBanks.empty ());
+        assertEquals (LauncherClipSnapshot.empty (), fixture.bridge.snapshot ().launcherClip ());
+        assertThrows (IllegalArgumentException.class, () -> fixture.bridge.prepare (range));
+
+        assertTrue (fixture.bridge.refresh (2, subscriptions (BridgeSubscription.LAUNCHER_CLIP), DesiredParameterBanks.empty ()));
+        assertEquals (clip, fixture.bridge.snapshot ().launcherClip ());
+        assertThrows (IllegalArgumentException.class, () -> fixture.bridge.prepare (new SetLauncherClipRangeEffect (clip.channelId (), 4, 4, 8)));
+        fixture.bridge.apply (fixture.bridge.prepare (range));
+        assertEquals (List.of (range), fixture.selected.clipRangeRequests);
+        fixture.bridge.applyParameterLeases (Map.of (), DesiredParameterBanks.empty ());
+        assertEquals (clip, fixture.bridge.snapshot ().launcherClip (), "only the host changes the clip");
     }
 
     @Test
@@ -1939,6 +1961,21 @@ class BoundedControllerBridgeTest
 
     private static final class MutableSelectedTarget extends SelectedTrackNoteTargetAdapter
     {
+        private LauncherClipSnapshot launcherClip = LauncherClipSnapshot.empty ();
+        private final List<SetLauncherClipRangeEffect> clipRangeRequests = new ArrayList<> ();
+
+        @Override
+        public LauncherClipSnapshot launcherClip ()
+        {
+            return this.launcherClip;
+        }
+
+        @Override
+        public void setLauncherClipRange (final String channelId, final int sceneIndex, final double start, final double length)
+        {
+            this.clipRangeRequests.add (new SetLauncherClipRangeEffect (channelId, sceneIndex, start, length));
+        }
+
         private final List<String> colorWrites = new ArrayList<> ();
         private RgbColor observedColor = new RgbColor (204, 51, 26);
 

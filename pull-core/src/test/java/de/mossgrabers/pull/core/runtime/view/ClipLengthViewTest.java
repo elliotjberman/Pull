@@ -1,0 +1,256 @@
+// (c) 2026
+// Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
+package de.mossgrabers.pull.core.runtime.view;
+
+import de.mossgrabers.pull.core.api.*;
+import de.mossgrabers.pull.core.api.effect.*;
+import de.mossgrabers.pull.core.api.event.*;
+import de.mossgrabers.pull.core.api.output.*;
+import de.mossgrabers.pull.core.view.*;
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+import java.util.stream.IntStream;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Drives the production gesture router; the clip changes only when a test advances the host. */
+class ClipLengthViewTest
+{
+    private static final RgbColor BLUE = new RgbColor (0, 85, 255);
+    private static final RgbColor GREEN = new RgbColor (0, 89, 0);
+    private static final RgbColor OFF = new RgbColor (0, 0, 0);
+    private static final ControlId BARS = PushControlIds.button ("SCENE1");
+    private static final ControlId BEATS = PushControlIds.button ("SCENE2");
+    private static final ControlId SIXTEENTHS = PushControlIds.button ("SCENE3");
+
+    @Test
+    void drawsTheLoopFromTheTopLeftAndWrapsToTheRowBelow ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (6 * 4, 4 * 4);
+        assertEquals (Set.of (6, 7, 8, 9), f.lit (BLUE));
+        assertEquals (Map.of (), f.blinks ());
+    }
+
+    @Test
+    void pulsesThePlayingBarFromLaterHostProgressEvenWhenTheClipWasAlreadyRunning ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (4, 16);
+        f.playing = true;
+        f.loopCount = 7;
+        f.progress = 0;
+        assertEquals (Map.of (1, new LightBlink (GREEN, false)), f.blinks ());
+        f.progress = 47 / 64.0;
+        assertEquals (Map.of (3, new LightBlink (GREEN, false)), f.blinks ());
+        f.progress = 48 / 64.0;
+        assertEquals (Map.of (4, new LightBlink (GREEN, false)), f.blinks ());
+        assertEquals (Set.of (1, 2, 3, 4), f.lit (BLUE), "the pulse keeps the range color");
+    }
+
+    @Test
+    void sceneKeysChooseTheGridAndThePulseKeepsUpWithIt ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 8);
+        f.playing = true;
+        f.progress = 0.5;
+        assertEquals (Map.of (1, new LightBlink (GREEN, false)), f.blinks ());
+
+        assertEquals (List.of (new ShowHostNotificationEffect ("1/4")), f.edge (BEATS, true));
+        f.edge (BEATS, false);
+        assertEquals (Map.of (4, new LightBlink (GREEN, true)), f.blinks ());
+        assertEquals (IntStream.range (0, 8).boxed ().collect (java.util.stream.Collectors.toSet ()), f.lit (BLUE));
+
+        assertEquals (List.of (new ShowHostNotificationEffect ("1/16")), f.edge (SIXTEENTHS, true));
+        f.edge (SIXTEENTHS, false);
+        assertEquals (Map.of (), f.blinks (), "a sixteenth ends before a blink does");
+        assertEquals (Set.of (16), f.lit (GREEN));
+        assertEquals (31, f.lit (BLUE).size ());
+
+        assertEquals (List.of (), f.edge (PushControlIds.button ("SCENE4"), true));
+        assertEquals (List.of (new ShowHostNotificationEffect ("1/1")), f.edge (BARS, true));
+        final var lights = f.render ().desiredOutput ().lights ();
+        assertEquals (new RgbColor (255, 84, 0), lights.get (BARS));
+        assertEquals (new RgbColor (89, 29, 0), lights.get (BEATS));
+        assertEquals (OFF, lights.get (PushControlIds.button ("SCENE4")));
+    }
+
+    @Test
+    void showsNoPlayingPadWhileThisClipIsNotPlayingOrItsPositionIsUnknown ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (4, 16);
+        f.progress = 0.25;
+        assertEquals (Map.of (), f.blinks (), "another clip may be the one with this progress");
+        f.playing = true;
+        assertEquals (Set.of (2), f.blinks ().keySet ());
+        f.transportPlaying = false;
+        assertEquals (Map.of (), f.blinks ());
+        f.transportPlaying = true;
+        f.playStart = 0;
+        assertEquals (Map.of (), f.blinks (), "the first pass from outside the loop covers another region");
+        f.loopCount = 1;
+        assertEquals (Set.of (2), f.blinks ().keySet ());
+        f.loop (0, 1000);
+        f.progress = 0.75;
+        assertEquals (Map.of (), f.blinks (), "a position past the last pad has no pad");
+    }
+
+    @Test
+    void aClipWithoutLoopPlaysFromItsPlayStart ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 16);
+        f.loopEnabled = false;
+        f.playStart = 8;
+        f.playStop = 16;
+        f.playing = true;
+        f.progress = 0.5;
+        assertEquals (Set.of (3), f.blinks ().keySet ());
+    }
+
+    @Test
+    void aHeldPadAndAnotherPadChooseTheRangeAndOnlyReadbackRedrawsIt ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 4);
+        assertEquals (List.of (), f.edge (pad (5), true));
+        assertEquals (List.of (), f.edge (pad (2), true));
+        assertEquals (List.of (f.range (8, 16)), f.edge (pad (2), false));
+        assertEquals (Set.of (0), f.lit (BLUE), "the request is not the clip's range yet");
+        f.loop (8, 16);
+        assertEquals (Set.of (2, 3, 4, 5), f.lit (BLUE));
+
+        f.edge (pad (6), true);
+        assertEquals (List.of (f.range (20, 8)), f.edge (pad (6), false), "the held pad stays one end");
+        assertEquals (List.of (), f.edge (pad (5), false), "it already chose a range");
+        f.edge (pad (9), true);
+        assertEquals (List.of (f.range (36, 4)), f.edge (pad (9), false), "one pad alone is a range too");
+    }
+
+    @Test
+    void aPadLeftOverAfterTheHeldPadWasReleasedChangesNothing ()
+    {
+        final Fixture f = new Fixture ();
+        f.edge (pad (1), true);
+        f.edge (pad (3), true);
+        assertEquals (List.of (f.range (4, 4)), f.edge (pad (1), false));
+        assertEquals (List.of (), f.edge (pad (3), false));
+    }
+
+    @Test
+    void anotherClipCancelsTheGestureInsteadOfReceivingIt ()
+    {
+        for (final boolean track: List.of (true, false))
+        {
+            final Fixture f = new Fixture ();
+            f.edge (pad (1), true);
+            if (track) f.channelId = "other"; else f.sceneIndex++;
+            assertEquals (List.of (), f.edge (pad (4), true));
+            assertEquals (List.of (), f.edge (pad (1), false));
+            assertEquals (List.of (f.range (16, 4)), f.edge (pad (4), false), "a press on the new clip is its own gesture");
+        }
+    }
+
+    @Test
+    void withoutAClipPadsAreDarkAndDoNothing ()
+    {
+        final Fixture f = new Fixture ();
+        f.channelId = "";
+        assertEquals (List.of (), f.edge (pad (1), true));
+        assertEquals (List.of (), f.edge (pad (1), false));
+        assertEquals (64, f.lit (OFF).size ());
+    }
+
+    @Test
+    void aPadCoversTheWholeBarInOddMeters ()
+    {
+        final Fixture f = new Fixture ();
+        f.numerator = 7;
+        f.denominator = 8;
+        f.edge (pad (2), true);
+        assertEquals (List.of (f.range (7, 3.5)), f.edge (pad (2), false));
+    }
+
+    /** The pad for a position in playing order, from the top left. */
+    private static ControlId pad (final int position)
+    {
+        return PushControlIds.pad ((7 - position / 8) * 8 + position % 8 + 1);
+    }
+
+    private static final class Fixture
+    {
+        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Clip Length", List.of (new ClipLengthView ())));
+        final Set<ControlId> pressed = new HashSet<> ();
+        long sequence = 1;
+        String channelId = "audio";
+        int sceneIndex = 3;
+        int numerator = 4;
+        int denominator = 4;
+        boolean loopEnabled = true;
+        double loopStart;
+        double loopLength = 4;
+        double playStart;
+        double playStop = 4;
+        boolean transportPlaying = true;
+        boolean playing;
+        double progress;
+        int loopCount;
+
+        Fixture () { this.workspace.start (this.snapshot ()); }
+
+        /** Advance the host to this range. */
+        void loop (final double start, final double length)
+        {
+            this.loopStart = start;
+            this.loopLength = length;
+            this.playStart = start;
+            this.playStop = start + length;
+        }
+
+        SetLauncherClipRangeEffect range (final double start, final double length)
+        {
+            return new SetLauncherClipRangeEffect (this.channelId, this.sceneIndex, start, length);
+        }
+
+        List<CoreEffect> edge (final ControlId control, final boolean down)
+        {
+            if (down) this.pressed.add (control); else this.pressed.remove (control);
+            this.sequence++;
+            return this.workspace.handle (new ControllerInputEvent (this.sequence, this.sequence, control,
+                control.value ().startsWith ("push.pad.") ? InputKind.PAD : InputKind.BUTTON, down ? InputPhase.BEGIN : InputPhase.END, down ? 100 : 0), this.snapshot ()).effects ();
+        }
+
+        CoreResult render ()
+        {
+            this.sequence++;
+            return this.workspace.handle (new SnapshotChangedEvent (this.sequence, this.sequence), this.snapshot ());
+        }
+
+        Set<Integer> lit (final RgbColor color)
+        {
+            final var lights = this.render ().desiredOutput ().lights ();
+            return IntStream.range (0, 64).filter (position -> color.equals (lights.get (pad (position)))).boxed ().collect (java.util.stream.Collectors.toSet ());
+        }
+
+        Map<Integer, LightBlink> blinks ()
+        {
+            final var blinks = this.render ().desiredOutput ().lightBlinks ();
+            final Map<Integer, LightBlink> result = new HashMap<> ();
+            for (int position = 0; position < 64; position++)
+                if (blinks.containsKey (pad (position))) result.put (position, blinks.get (pad (position)));
+            assertEquals (blinks.size (), result.size (), "only pads blink");
+            return result;
+        }
+
+        ControllerSnapshot snapshot ()
+        {
+            final var e = ControllerBridgeSnapshot.empty ();
+            final var transport = new TransportSnapshot (true, true, this.transportPlaying, false, false, false, false, false, false, 120, 0, this.numerator, this.denominator);
+            final var clip = this.channelId.isEmpty () ? LauncherClipSnapshot.empty () : new LauncherClipSnapshot (this.channelId, this.sceneIndex, BLUE, this.loopEnabled, this.loopStart, this.loopLength, this.playStart, this.playStop, this.playing, this.progress, this.loopCount);
+            final var bridge = new ControllerBridgeSnapshot (transport, e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), e.pageDisplay (), clip);
+            return new ControllerSnapshot (this.sequence, this.sequence, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());
+        }
+    }
+}

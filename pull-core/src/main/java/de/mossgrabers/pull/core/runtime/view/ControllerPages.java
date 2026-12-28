@@ -2,6 +2,7 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.runtime.view;
 
+import de.mossgrabers.pull.core.api.ControllerNoteView;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.EditingPageState;
 import de.mossgrabers.pull.core.api.ControllerPageRef;
@@ -29,6 +30,7 @@ public final class ControllerPages
     private final ControllerPageCompositions.Background note;
     private final ControllerPageCompositions.Background drum;
     private final ControllerPageCompositions.Background drumLegacy;
+    private final ControllerPageCompositions.Background clipLength;
     private final ControllerPageCompositions.Background session;
     private final ControllerPageCompositions.Background sessionPending;
     private final ControllerPageCompositions.Background vsLive;
@@ -47,6 +49,7 @@ public final class ControllerPages
         this.note = background ("Pull", SessionBankShape.empty (), List.of (), true, false, legacyPage);
         this.drum = background ("Pull Drum", SessionBankShape.empty (), drumViews, true, true, legacyPage);
         this.drumLegacy = background ("Pull Drum", SessionBankShape.empty (), drumViews, true, false, legacyPage);
+        this.clipLength = background ("Clip Length", SessionBankShape.empty (), List.of (new ClipLengthView ()), true, false, legacyPage);
         final List<ControllerView> sessionLegacyPage = List.of (sessionGrid.legacyPageNavigation (), legacyDisplay);
         this.session = background ("Session", FULL_SESSION_BANK, List.of (sessionGrid), true, true, sessionLegacyPage);
         this.sessionPending = background ("Session destination", FULL_SESSION_BANK, List.of (new SessionTemporarySelectionView (selection), sessionGrid), false, true, sessionLegacyPage);
@@ -75,7 +78,7 @@ public final class ControllerPages
             shared.add (new Page (PageId.send (index), List.of (GlobalMixerControlsView.send (index, navigation), footer), mixerNavigation));
         final List<Page> normal = new ArrayList<> (shared);
         normal.add (normalTrack);
-        for (final var background: List.of (this.note, this.drum, this.drumLegacy, this.session, this.sessionPending))
+        for (final var background: List.of (this.note, this.drum, this.drumLegacy, this.clipLength, this.session, this.sessionPending))
             this.compositions.register (controls, background, normal, this.trackDetails);
         shared.add (vsTrack);
         this.compositions.register (controls, this.vsLive, shared, this.trackDetails);
@@ -112,6 +115,7 @@ public final class ControllerPages
         if (selection.pendingDestination () == WorkspaceSelection.Destination.SESSION) return this.sessionPending;
         if (selection.pendingDestination () == WorkspaceSelection.Destination.NOTE) return this.note;
         if (selection.selectedDestination () == WorkspaceSelection.Destination.SESSION || selection.selectedDestination () != WorkspaceSelection.Destination.NOTE && "SESSION".equals (snapshot.bridge ().layout ().viewId ())) return this.session;
+        if (ControllerNoteView.fromStableId (snapshot.bridge ().layout ().viewId ()) == ControllerNoteView.CLIP_LENGTH) return this.clipLength;
         if (snapshot.bridge ().layout ().drumLayoutActive ()) return snapshot.bridge ().layout ().drumControllerEngaged () ? this.drum : this.drumLegacy;
         return this.note;
     }

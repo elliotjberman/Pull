@@ -204,7 +204,7 @@ class NoteParameterControlsViewTest
             final var bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (),
                 new ParameterBridgeSnapshot (parameters, Map.of (), Set.of ()), e.controllerMappingFeedback (), e.master (), e.project (),
                 new AutomationSnapshot ("project", false, true), new EncoderConfigurationSnapshot (true, 1024, 10, 0, -90), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (),
-                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot ("NOTE", note));
+                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot ("NOTE", note), e.launcherClip ());
             return new ControllerSnapshot (this.revision, this.revision, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge,
                 ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);
         }

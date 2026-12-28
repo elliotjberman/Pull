@@ -19,9 +19,11 @@ import com.bitwig.extension.controller.api.StringValue;
 import com.bitwig.extension.controller.api.Track;
 
 import de.mossgrabers.bitwig.framework.daw.GroupChildTarget;
+import de.mossgrabers.bitwig.framework.daw.LauncherClipTarget;
 import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.daw.midi.IPadsNoteTarget;
 import de.mossgrabers.framework.daw.midi.ISelectedTrackNoteTarget;
+import de.mossgrabers.pull.core.api.LauncherClipSnapshot;
 import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
@@ -66,6 +68,7 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     private boolean noteInputRouteSubmitted;
     private GroupChildTarget groupChild;
     private PadsTarget padsTarget;
+    private LauncherClipTarget launcherClip;
 
 
     /**
@@ -91,7 +94,7 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
         this.targetCanHoldNotes = checkedTarget.canHoldNoteData ();
         this.targetCanHoldAudio = checkedTarget.canHoldAudioData ();
         this.targetGroup = checkedTarget.isGroup ();
-        this.targetGroupExpanded = checkedTarget.isGroupExpanded ();
+        this.targetGroupExpanded = checkedTarget.isGroupExpandedInMixer ();
         this.targetActivated = checkedTarget.isActivated ();
         this.targetArmed = checkedTarget.arm ();
         this.targetMonitorMode = checkedTarget.monitorMode ();
@@ -136,6 +139,34 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
     {
         this.groupChild = Objects.requireNonNull (groupChild, "groupChild");
         this.padsTarget = new PadsTarget (this, child, groupChild::engaged);
+    }
+
+
+    /**
+     * Give this selected-track state the launcher clip of the same track.
+     *
+     * @param launcherClip The clip
+     */
+    void installLauncherClip (final LauncherClipTarget launcherClip)
+    {
+        this.launcherClip = Objects.requireNonNull (launcherClip, "launcherClip");
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public LauncherClipSnapshot launcherClip ()
+    {
+        return this.launcherClip == null ? LauncherClipSnapshot.empty () : this.launcherClip.snapshot ();
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void setLauncherClipRange (final String channelId, final int sceneIndex, final double start, final double length)
+    {
+        if (this.launcherClip != null)
+            this.launcherClip.setRange (channelId, sceneIndex, start, length);
     }
 
 

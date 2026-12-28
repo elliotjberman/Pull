@@ -42,6 +42,9 @@ public enum BridgeSubscription
     /** State of the private selection-following track target. */
     SELECTED_TRACK,
 
+    /** The launcher clip Bitwig shows for the selected track, with its playback position. */
+    LAUNCHER_CLIP,
+
     /** Core-requested page of the private selected-track clip scanner. */
     SELECTED_TRACK_CLIPS,
 
