@@ -139,9 +139,11 @@ class ParameterSnapbackIntegrationTest
 
         final AtomicInteger stableNavigation = new AtomicInteger ();
         route (inputs, DEVICE, InputPhase.BEGIN, stableNavigation::incrementAndGet);
+        assertEquals (Set.of (SHIFT, DEVICE), environment.snapshot ().pressedControls (), "the core sees a shell button held even while its command waits");
         route (inputs, DEVICE, InputPhase.END, () -> {
             // Stable button release has no navigation side effect.
         });
+        assertEquals (Set.of (SHIFT), environment.snapshot ().pressedControls ());
         assertEquals (0, stableNavigation.get ());
         assertFalse (manager.canReplaceActiveCore ());
         final Path replacementJar = createCoreJar (temporaryDirectory.resolve ("replacement-core.jar"));
