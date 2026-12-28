@@ -45,6 +45,9 @@ public enum BridgeSubscription
     /** Core-requested page of the private selected-track clip scanner. */
     SELECTED_TRACK_CLIPS,
 
+    /** Selected launcher clip geometry and column playback read-back. */
+    LAUNCHER_CLIP,
+
     /** The active bounded Session bank and its visible track identities. */
     SESSION_BANK,
 

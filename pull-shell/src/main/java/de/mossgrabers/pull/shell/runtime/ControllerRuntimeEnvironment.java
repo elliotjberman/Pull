@@ -105,7 +105,8 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
         Map.entry (CoreCapabilities.OUTPUT_TOUCH_STRIP, Integer.valueOf (1)),
         Map.entry (CoreCapabilities.INPUT_CONTROLLER, Integer.valueOf (1)),
         Map.entry (CoreCapabilities.ROUTING_CONTROLLER_INPUT, Integer.valueOf (10)),
-        Map.entry (CoreCapabilities.SNAPSHOT_CONTROLLER_BRIDGE, Integer.valueOf (17)),
+        Map.entry (CoreCapabilities.SNAPSHOT_CONTROLLER_BRIDGE, Integer.valueOf (18)),
+        Map.entry (CoreCapabilities.EFFECT_LAUNCHER_CLIP_RANGE, Integer.valueOf (1)),
         Map.entry (CoreCapabilities.SUBSCRIPTION_CONTROLLER_BRIDGE, Integer.valueOf (1)),
         Map.entry (CoreCapabilities.EFFECT_TRANSPORT, Integer.valueOf (4)),
         Map.entry (CoreCapabilities.EFFECT_HOST_NOTIFICATION, Integer.valueOf (1)),
@@ -675,6 +676,8 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
             throw new IllegalArgumentException ("A native transport tap requires authoritative project and transport subscriptions");
         if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.PROJECT) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.ProjectHistoryEffect))
             throw new IllegalArgumentException ("A history effect requires authoritative project state");
+        if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.LAUNCHER_CLIP) && result.effects ().stream ().anyMatch (de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect.class::isInstance))
+            throw new IllegalArgumentException ("A launcher clip range requires its snapshot subscription");
         if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.SESSION_BANK) && result.effects ().stream ().anyMatch (ControllerRuntimeEnvironment::isSessionBankEffect))
             throw new IllegalArgumentException ("A Session-bank effect requires the Session-bank snapshot subscription");
         if (!result.desiredBridgeSubscriptions ().includes (BridgeSubscription.CURRENT_TRACK_BANK) && result.effects ().stream ().anyMatch (effect -> effect instanceof de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect))

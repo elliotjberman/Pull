@@ -65,7 +65,7 @@ late acknowledgements, resulting output and replacement/fault paths. Keep focuse
 when they prove a separate invariant; remove constructor checks and one-off migration scaffolding
 when routed coverage proves the same outcome.
 
-Verify new direct Bitwig methods and overloads against the resolved API 25 JAR; no deprecated calls.
+Verify new direct Bitwig methods and overloads against the resolved JAR for the declared API version. Avoid deprecated calls.
 Run focused tests while iterating, then the required gate:
 
 ```bash

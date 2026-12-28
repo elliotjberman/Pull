@@ -87,7 +87,7 @@ public class TrackImpl extends ChannelImpl implements ITrack
         track.trackType ().markInterested ();
         track.position ().markInterested ();
         track.isGroup ().markInterested ();
-        track.isGroupExpanded ().markInterested ();
+        track.isGroupExpandedInMixer ().markInterested ();
         track.arm ().markInterested ();
         track.isMonitoring ().markInterested ();
         track.monitorMode ().markInterested ();
@@ -125,7 +125,7 @@ public class TrackImpl extends ChannelImpl implements ITrack
         Util.setIsSubscribed (this.track.trackType (), enable);
         Util.setIsSubscribed (this.track.position (), enable);
         Util.setIsSubscribed (this.track.isGroup (), enable);
-        Util.setIsSubscribed (this.track.isGroupExpanded (), enable);
+        Util.setIsSubscribed (this.track.isGroupExpandedInMixer (), enable);
         Util.setIsSubscribed (this.track.arm (), enable);
         Util.setIsSubscribed (this.track.isMonitoring (), enable);
         Util.setIsSubscribed (this.track.monitorMode (), enable);
@@ -228,7 +228,7 @@ public class TrackImpl extends ChannelImpl implements ITrack
     @Override
     public boolean isGroupExpanded ()
     {
-        return this.track.isGroupExpanded ().get ();
+        return this.track.isGroupExpandedInMixer ().get ();
     }
 
 
@@ -237,7 +237,7 @@ public class TrackImpl extends ChannelImpl implements ITrack
     public void setGroupExpanded (final boolean isExpanded)
     {
         this.host.beforeProjectStructureMutation ();
-        this.track.isGroupExpanded ().set (isExpanded);
+        this.track.isGroupExpandedInMixer ().set (isExpanded);
     }
 
 
@@ -246,7 +246,7 @@ public class TrackImpl extends ChannelImpl implements ITrack
     public void toggleGroupExpanded ()
     {
         this.host.beforeProjectStructureMutation ();
-        this.track.isGroupExpanded ().toggle ();
+        this.track.isGroupExpandedInMixer ().toggle ();
     }
 
 

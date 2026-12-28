@@ -55,7 +55,7 @@ record ResolvedNoteViewer (ControllerNoteView layout, DesiredNoteInputRoute note
             layout = pads.canHoldNotes () && alignedDrumTarget ? ControllerNoteView.DRUM_PAD : ControllerNoteView.NONE;
         else
             layout = resolveLayout (pads, preferredView, alignedDrumTarget);
-        final DesiredNoteInputRoute noteInputRoute = layout.isPresent () && pads.canHoldNotes () ? DesiredNoteInputRoute.selectedTrack (pads.channelId ()) : DesiredNoteInputRoute.disabled ();
+        final DesiredNoteInputRoute noteInputRoute = layout.isPresent () && layout != ControllerNoteView.CLIP_LENGTH && pads.canHoldNotes () ? DesiredNoteInputRoute.selectedTrack (pads.channelId ()) : DesiredNoteInputRoute.disabled ();
         return new ResolvedNoteViewer (layout, noteInputRoute, automaticRollAttached (snapshot, preference, layout));
     }
 

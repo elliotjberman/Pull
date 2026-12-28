@@ -129,7 +129,12 @@ public final class NoteViewControllerView implements ControllerView
             ControllerDisplayScene.empty (),
             ControllerPadGridOverlay.inactive (),
             ControllerDisplayOverlay.inactive (),
-            new DesiredNotePerformance (DesiredControllerLayout.note (resolved.layout ()), resolved.noteInputRoute (), resolved.layout () == ControllerNoteView.DRUM_PAD ? DrumOctaveView.translation (snapshot) : DesiredNoteInputTranslation.unowned ()),
+            new DesiredNotePerformance (DesiredControllerLayout.note (resolved.layout ()), resolved.noteInputRoute (), switch (resolved.layout ())
+            {
+                case DRUM_PAD -> DrumOctaveView.translation (snapshot);
+                case CLIP_LENGTH -> DesiredNoteInputTranslation.silent ();
+                default -> DesiredNoteInputTranslation.unowned ();
+            }),
             DesiredNoteRepeat.unowned ());
     }
 

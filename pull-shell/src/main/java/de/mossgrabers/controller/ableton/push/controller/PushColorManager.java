@@ -20,7 +20,6 @@ import de.mossgrabers.framework.view.AbstractPlayView;
 import de.mossgrabers.framework.featuregroup.AbstractView;
 import de.mossgrabers.framework.view.sequencer.AbstractDrumView;
 import de.mossgrabers.framework.view.sequencer.AbstractSequencerView;
-import de.mossgrabers.framework.view.sequencer.ClipLengthView;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 
 
@@ -250,8 +249,6 @@ public class PushColorManager extends ColorManager
         this.registerColorIndex (AbstractPlayView.COLOR_RECORD, PUSH2_COLOR2_PINK_HI);
         this.registerColorIndex (AbstractPlayView.COLOR_OFF, PUSH2_COLOR2_BLACK);
 
-        this.registerColorIndex (ClipLengthView.COLOR_OUTSIDE, PUSH2_COLOR_BLACK);
-        this.registerColorIndex (ClipLengthView.COLOR_PART, PUSH2_COLOR2_OCEAN_HI);
 
         this.registerColorIndex (AbstractView.COLOR_SCENE, PUSH2_COLOR_SCENE_GREEN);
         this.registerColorIndex (AbstractView.COLOR_SELECTED_SCENE, PUSH2_COLOR_SCENE_GREEN_HI);

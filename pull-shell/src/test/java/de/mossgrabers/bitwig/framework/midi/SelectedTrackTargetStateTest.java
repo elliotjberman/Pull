@@ -103,7 +103,7 @@ class SelectedTrackTargetStateTest
                 case "canHoldNoteData" -> booleanValue (SettableBooleanValue.class, canHoldNotes);
                 case "canHoldAudioData" -> booleanValue (SettableBooleanValue.class, canHoldAudio);
                 case "isGroup" -> booleanValue (BooleanValue.class, group);
-                case "isGroupExpanded" -> booleanValue (SettableBooleanValue.class, expanded);
+                case "isGroupExpandedInMixer" -> booleanValue (SettableBooleanValue.class, expanded);
                 case "isActivated" -> booleanValue (SettableBooleanValue.class, activated);
                 case "arm" -> booleanValue (SettableBooleanValue.class, armed);
                 case "monitorMode" -> enumValue (monitorMode);
