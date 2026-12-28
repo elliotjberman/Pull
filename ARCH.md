@@ -7,6 +7,11 @@ remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 API 62 publishes each visible current-bank track's configured monitor mode and effective monitoring,
 and adds one target-fenced monitor-mode write. It requires a matched shell installation and restart.
 
+API 69 publishes whether each parameter has automation data and whether anything in the project
+overrides its automation. Bitwig does not say which parameter is overridden, so a project macro counts
+as overridden only after it was turned or reset on the Push and a later snapshot reports an override.
+Overrides made elsewhere, and restoring a single parameter while others stay overridden, are not visible.
+
 Drum Machines are read from fixed bank positions on the pads track: the instruments of the first
 eight layers of its Instrument Layer or FX Layer, or else the first Drum Machine in its chain.
 The pads track is the private selection-following track, or, while a group is selected, the child

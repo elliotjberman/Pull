@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.shell.runtime;
 
+import com.bitwig.extension.controller.api.BooleanValue;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.SettableBooleanValue;
 import com.bitwig.extension.controller.api.SettableEnumValue;
@@ -29,6 +30,7 @@ final class AutomationHost
     private final Supplier<AutomationWriteMode> mode;
     private final Consumer<AutomationWriteMode> setMode;
     private final Runnable resetOverrides;
+    private final BooleanSupplier overrideActive;
 
 
     static AutomationHost create (final ControllerHost host, final Supplier<String> projectIdentity, final BooleanSupplier stopOnRelease)
@@ -40,17 +42,19 @@ final class AutomationHost
         final SettableEnumValue mode = transport.automationWriteMode ();
         writing.markInterested ();
         mode.markInterested ();
-        return new AutomationHost (projectIdentity, writing::get, writing::set, stopOnRelease, () -> fromHost (mode.get ()), value -> mode.set (value.name ().toLowerCase (java.util.Locale.ROOT)), transport::resetAutomationOverrides);
+        final BooleanValue overrideActive = transport.isAutomationOverrideActive ();
+        overrideActive.markInterested ();
+        return new AutomationHost (projectIdentity, writing::get, writing::set, stopOnRelease, () -> fromHost (mode.get ()), value -> mode.set (value.name ().toLowerCase (java.util.Locale.ROOT)), transport::resetAutomationOverrides, overrideActive::get);
     }
 
 
     AutomationHost (final Supplier<String> projectIdentity, final BooleanSupplier writing, final Consumer<Boolean> write, final BooleanSupplier stopOnRelease)
     {
-        this (projectIdentity, writing, write, stopOnRelease, () -> AutomationWriteMode.UNKNOWN, ignored -> { throw new IllegalStateException ("Automation mode actuator unavailable"); }, () -> { throw new IllegalStateException ("Automation override actuator unavailable"); });
+        this (projectIdentity, writing, write, stopOnRelease, () -> AutomationWriteMode.UNKNOWN, ignored -> { throw new IllegalStateException ("Automation mode actuator unavailable"); }, () -> { throw new IllegalStateException ("Automation override actuator unavailable"); }, () -> false);
     }
 
 
-    AutomationHost (final Supplier<String> projectIdentity, final BooleanSupplier writing, final Consumer<Boolean> write, final BooleanSupplier stopOnRelease, final Supplier<AutomationWriteMode> mode, final Consumer<AutomationWriteMode> setMode, final Runnable resetOverrides)
+    AutomationHost (final Supplier<String> projectIdentity, final BooleanSupplier writing, final Consumer<Boolean> write, final BooleanSupplier stopOnRelease, final Supplier<AutomationWriteMode> mode, final Consumer<AutomationWriteMode> setMode, final Runnable resetOverrides, final BooleanSupplier overrideActive)
     {
         this.projectIdentity = Objects.requireNonNull (projectIdentity, "projectIdentity");
         this.writing = Objects.requireNonNull (writing, "writing");
@@ -59,13 +63,14 @@ final class AutomationHost
         this.mode = Objects.requireNonNull (mode, "mode");
         this.setMode = Objects.requireNonNull (setMode, "setMode");
         this.resetOverrides = Objects.requireNonNull (resetOverrides, "resetOverrides");
+        this.overrideActive = Objects.requireNonNull (overrideActive, "overrideActive");
     }
 
 
     AutomationSnapshot snapshot ()
     {
         final String identity = this.identity ();
-        return identity.isBlank () ? AutomationSnapshot.empty () : new AutomationSnapshot (identity, this.writing.getAsBoolean (), this.stopOnRelease.getAsBoolean (), this.mode.get ());
+        return identity.isBlank () ? AutomationSnapshot.empty () : new AutomationSnapshot (identity, this.writing.getAsBoolean (), this.stopOnRelease.getAsBoolean (), this.mode.get (), this.overrideActive.getAsBoolean ());
     }
 
 

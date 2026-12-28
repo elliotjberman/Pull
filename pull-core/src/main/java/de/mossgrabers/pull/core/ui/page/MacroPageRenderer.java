@@ -54,14 +54,33 @@ public final class MacroPageRenderer
         final RgbColor meterText = brightness (METER_TEXT, control.touched ());
         commands.add (new DisplayCommand.TextBox (control.label (), left + CONTENT_LEFT, LABEL_TOP, CONTENT_WIDTH, LABEL_HEIGHT, DisplayTextAlignment.LEFT, meterText, LABEL_FONT, LABEL_MIN_FONT, DisplayTextFit.SHRINK_ELLIPSIS));
         drawValue (commands, left, control.displayedValue (), meterText);
-        if (control.automated ())
-            commands.add (new DisplayCommand.Circle (left + AUTOMATION_DOT_LEFT, RING_CENTER_Y, AUTOMATION_DOT_RADIUS, AUTOMATION_DOT));
+        drawAutomation (commands, left, control);
         if (control.widget () != MacroPagePresentation.Widget.RING)
         {
             Toggle.append (commands, left + CONTENT_LEFT, RING_CENTER_Y, control.widget () == MacroPagePresentation.Widget.TOGGLE_ON, meterOn);
             return;
         }
         RingMeter.append (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, control.value (), meterOff, meterOn, RING);
+    }
+
+
+    /** A dot tucked against the top right curve of the ring or toggle, clear of the value it shows. */
+    private static void drawAutomation (final ArrayList<DisplayCommand> commands, final double left, final MacroPagePresentation.Control control)
+    {
+        final RgbColor color = switch (control.automation ())
+        {
+            case NONE -> null;
+            case ACTIVE -> AUTOMATION_ACTIVE;
+            case OVERRIDDEN -> AUTOMATION_OVERRIDDEN;
+            case WRITING -> AUTOMATION_WRITING;
+        };
+        if (color == null)
+            return;
+        final boolean ring = control.widget () == MacroPagePresentation.Widget.RING;
+        final double curve = ring ? RING.radius () + RING.dotRadius () : PageStyle.TOGGLE_HEIGHT / 2;
+        final double curveCenterX = left + CONTENT_LEFT + (ring ? RING.radius () : PageStyle.TOGGLE_WIDTH - curve);
+        final double offset = (curve + AUTOMATION_DOT_GAP + AUTOMATION_DOT_RADIUS) * Math.sqrt (0.5);
+        commands.add (new DisplayCommand.Circle (curveCenterX + offset, RING_CENTER_Y - offset, AUTOMATION_DOT_RADIUS, color));
     }
 
 

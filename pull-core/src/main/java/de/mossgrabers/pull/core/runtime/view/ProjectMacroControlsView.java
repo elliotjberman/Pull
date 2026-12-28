@@ -19,6 +19,7 @@ import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
+import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayOverlay;
 import de.mossgrabers.pull.core.api.output.ControllerPadGridOverlay;
 import de.mossgrabers.pull.core.view.ControllerView;
@@ -30,6 +31,7 @@ import de.mossgrabers.pull.core.view.ViewProfile;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 
@@ -40,6 +42,7 @@ public final class ProjectMacroControlsView implements ControllerView
 {
 
     private static final double PARAMETER_STEP_SIZE = 10.0;
+    private static final ControlId DELETE = PushControlIds.button ("DELETE");
     private static final Map<ControlId, ParameterSlot> PARAMETER_BINDINGS = projectParameterBindings ();
     private static final ViewProfile PROFILE = ViewProfile.fixed (
         "default",
@@ -48,6 +51,14 @@ public final class ProjectMacroControlsView implements ControllerView
             new SurfaceClaim (SurfaceArea.ENCODER_TOUCHES, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
             new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT)),
         Set.of ());
+
+    private final AutomationOverrides overrides;
+
+
+    public ProjectMacroControlsView (final AutomationOverrides overrides)
+    {
+        this.overrides = Objects.requireNonNull (overrides, "overrides");
+    }
 
 
     /** {@inheritDoc} */
@@ -85,17 +96,23 @@ public final class ProjectMacroControlsView implements ControllerView
     @Override
     public Set<BridgeSubscription> bridgeSubscriptions ()
     {
-        return Set.of (BridgeSubscription.PARAMETERS, BridgeSubscription.AUTOMATION, BridgeSubscription.SELECTED_TRACK);
+        return Set.of (BridgeSubscription.PARAMETERS, BridgeSubscription.AUTOMATION, BridgeSubscription.TRANSPORT, BridgeSubscription.SELECTED_TRACK);
     }
 
 
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        if (!(event instanceof final ControllerInputEvent input) || input.kind () != InputKind.RELATIVE)
+        if (!(event instanceof final ControllerInputEvent input))
             return List.of ();
-        final ParameterTargetSnapshot target = ParameterAlignment.target (snapshot, PARAMETER_BINDINGS.get (input.controlId ()));
-        return target == null ? List.of () : List.of (new AdjustParameterValueEffect (target.target (), input.value () * PARAMETER_STEP_SIZE));
+        final boolean turned = input.kind () == InputKind.RELATIVE;
+        // The shared touch policy submits the reset itself.
+        final boolean reset = input.kind () == InputKind.TOUCH && input.phase () == InputPhase.BEGIN && snapshot.pressedControls ().contains (DELETE);
+        final ParameterTargetSnapshot target = turned || reset ? ParameterAlignment.target (snapshot, PARAMETER_BINDINGS.get (input.controlId ())) : null;
+        if (target == null)
+            return List.of ();
+        this.overrides.move (target, snapshot);
+        return reset ? List.of () : List.of (new AdjustParameterValueEffect (target.target (), input.value () * PARAMETER_STEP_SIZE));
     }
 
 
@@ -124,7 +141,7 @@ public final class ProjectMacroControlsView implements ControllerView
         return new ViewOutput (
             Map.of (),
             Map.of (),
-            MacroPageRenderer.render (MixerPageProjections.macros (snapshot)),
+            MacroPageRenderer.render (MixerPageProjections.macros (snapshot, this.overrides)),
             ControllerPadGridOverlay.inactive (),
             ControllerDisplayOverlay.inactive (),
             DesiredNotePerformance.inactive (),

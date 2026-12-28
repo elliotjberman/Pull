@@ -30,7 +30,7 @@ final class MixerPageProjections
 
     private MixerPageProjections () { }
 
-    static MacroPagePresentation macros (final ControllerSnapshot snapshot)
+    static MacroPagePresentation macros (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
     {
         final Map<ParameterSlot, ParameterTargetSnapshot> parameters = ParameterAlignment.targets (snapshot);
         final List<MacroPagePresentation.Control> controls = new ArrayList<> (8);
@@ -41,9 +41,16 @@ final class MixerPageProjections
             final String displayed = target.displayedValue ();
             final MacroPagePresentation.Widget widget = "On".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_ON : "Off".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_OFF : MacroPagePresentation.Widget.RING;
             controls.add (new MacroPagePresentation.Control (index, target.name (), displayed,
-                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_UPPER_BOUND), widget, touched (snapshot, target), target.automated ()));
+                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_UPPER_BOUND), widget, touched (snapshot, target), automation (snapshot, target, overrides)));
         }
         return new MacroPagePresentation (controls);
+    }
+
+    private static MacroPagePresentation.Automation automation (final ControllerSnapshot snapshot, final ParameterTargetSnapshot target, final AutomationOverrides overrides)
+    {
+        if (touched (snapshot, target) && AutomationOverrides.writing (snapshot)) return MacroPagePresentation.Automation.WRITING;
+        if (!target.automated ()) return MacroPagePresentation.Automation.NONE;
+        return overrides.contains (target) ? MacroPagePresentation.Automation.OVERRIDDEN : MacroPagePresentation.Automation.ACTIVE;
     }
 
     static TrackMixerPagePresentation track (final ControllerSnapshot snapshot, final TrackMixerPageState page, final boolean normalProfile)

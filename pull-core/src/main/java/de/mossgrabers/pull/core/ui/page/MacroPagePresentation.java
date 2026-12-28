@@ -19,7 +19,10 @@ public record MacroPagePresentation (List<Control> controls)
 
     public enum Widget { RING, TOGGLE_ON, TOGGLE_OFF }
 
-    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, boolean automated)
+    /** What automation is doing to a macro, as far as the host tells. */
+    public enum Automation { NONE, ACTIVE, OVERRIDDEN, WRITING }
+
+    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, Automation automation)
     {
         public Control
         {
@@ -27,6 +30,7 @@ public record MacroPagePresentation (List<Control> controls)
             Objects.requireNonNull (label, "label");
             Objects.requireNonNull (displayedValue, "displayedValue");
             Objects.requireNonNull (widget, "widget");
+            Objects.requireNonNull (automation, "automation");
             if (!Double.isFinite (value) || value < 0 || value > 1) throw new IllegalArgumentException ("Macro value must be normalized");
         }
     }

@@ -55,7 +55,7 @@ public final class ControllerPages
         final ControllerView footer = new CurrentTrackFooterView (navigation, controls.trackToggles ());
         final Page normalTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, true), footer), mixerNavigation);
         final Page vsTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, false), footer), mixerNavigation);
-        final ControllerView macroControls = new ProjectMacroControlsView ();
+        final ControllerView macroControls = new ProjectMacroControlsView (controls.automationOverrides ());
         final List<Page> shared = new ArrayList<> ();
         shared.add (new Page (PageId.PROJECT_MACROS, List.of (macroControls, footer), otherNavigation));
         shared.add (new Page (PageId.MASTER, List.of (new MasterControlView ()), Optional.of (otherNavigation), Set.of (ParameterSlot.MASTER_MIX_VOLUME, ParameterSlot.MASTER_MIX_PAN)));
