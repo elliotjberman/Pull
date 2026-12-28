@@ -57,4 +57,4 @@ A quick-tap create/record intent survives UP until later host acknowledgement, t
 matched launch/release; active pending continuations block replacement. Location loss cancels them.
 This is a bounded Session continuation, not a general asynchronous operation drain.
 
-See the [Session contract](migrations/session-launcher-location-design.md).
+See the [Session contract](session-launcher.md).

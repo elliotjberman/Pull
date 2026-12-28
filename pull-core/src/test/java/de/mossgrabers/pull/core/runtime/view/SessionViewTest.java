@@ -4,7 +4,7 @@ package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.effect.*;
-import de.mossgrabers.pull.core.api.effect.SessionActionEffect.Action;
+import de.mossgrabers.pull.core.api.effect.ClipEffect.Action;
 import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.*;
 import de.mossgrabers.pull.core.view.*;
@@ -36,12 +36,12 @@ class SessionViewTest
                 {
                     final ControlId control = PushControlIds.pad ((7 - row) * 8 + column + 1);
                     f.modifier ("SHIFT", alternate);
-                    final var target = f.target (column, row);
-                    assertEquals (List.of (new SessionActionEffect (target, alternate ? Action.LAUNCH_ALT : Action.LAUNCH)), f.edge (control, true));
+                    final var target = f.clip (column, row);
+                    assertEquals (List.of (new ClipEffect (target, alternate ? Action.LAUNCH_ALTERNATIVE : Action.LAUNCH)), f.edge (control, true));
                     final var before = f.view.render (f.snapshot ());
                     f.selectedTrack++;
                     f.modifier ("SHIFT", !alternate);
-                    assertEquals (List.of (new SessionActionEffect (target, alternate ? Action.RELEASE_ALT : Action.RELEASE)), f.edge (control, false));
+                    assertEquals (List.of (new ClipEffect (target, Action.RELEASE)), f.edge (control, false));
                     assertEquals (before, f.view.render (f.snapshot ()), "launch submission and unrelated selection do not invent playback feedback");
                 }
             }
@@ -55,16 +55,17 @@ class SessionViewTest
         for (final ControlId control: List.of (PAD, SCENE))
         {
             final Fixture f = new Fixture (rows);
-            final var target = f.target (control.equals (PAD) ? 0 : -1, 0);
+            final CoreEffect launch = control.equals (PAD) ? new ClipEffect (f.clip (0, 0), Action.LAUNCH) : f.scene (0, SceneEffect.Action.LAUNCH);
+            final CoreEffect release = control.equals (PAD) ? new ClipEffect (f.clip (0, 0), Action.RELEASE) : f.scene (0, SceneEffect.Action.RELEASE);
             f.edge (control, true);
             f.sceneOffset += rows;
             f.generation++;
-            assertEquals (List.of (new SessionActionEffect (target, Action.RELEASE)), f.tick ());
+            assertEquals (List.of (release), f.tick ());
             f.sceneOffset -= rows;
             f.generation++;
             assertTrue (f.edge (control, false).isEmpty ());
             assertTrue (f.edge (control, false).isEmpty ());
-            assertTrue (f.edge (control, true).contains (new SessionActionEffect (f.target (control.equals (PAD) ? 0 : -1, 0), Action.LAUNCH)));
+            assertTrue (f.edge (control, true).contains (launch));
         }
     }
 
@@ -72,15 +73,15 @@ class SessionViewTest
     void viewDepartureAndProjectLossCancelCapturedLaunches ()
     {
         final Fixture f = new Fixture (8);
-        final var target = f.target (0, 0);
+        final var target = f.clip (0, 0);
         f.edge (PAD, true);
         final var empty = CompiledWorkspace.compile ("empty", List.of ());
-        assertEquals (List.of (new SessionActionEffect (target, Action.RELEASE)), f.workspace.activate (empty, f.snapshot ()).effects ());
+        assertEquals (List.of (new ClipEffect (target, Action.RELEASE)), f.workspace.activate (empty, f.snapshot ()).effects ());
         assertTrue (f.edge (PAD, false).isEmpty ());
         final Fixture project = new Fixture (8);
         project.edge (PAD, true);
         project.project = "different-project";
-        assertEquals (List.of (new SessionActionEffect (target, Action.RELEASE)), project.tick ());
+        assertEquals (List.of (new ClipEffect (target, Action.RELEASE)), project.tick ());
     }
 
     @ParameterizedTest
@@ -94,9 +95,9 @@ class SessionViewTest
         assertEquals (!modifier.equals ("STOP_CLIP"), effects.remove (new ConsumeControllerButtonEffect (PushControlIds.button (modifier))));
         final CoreEffect expected = switch (modifier)
         {
-            case "SELECT" -> new SessionActionEffect (f.target (0, 0), Action.SELECT);
-            case "DELETE" -> new SessionActionEffect (f.target (0, 0), Action.REMOVE);
-            case "BROWSE" -> new SessionActionEffect (f.target (0, 0), Action.BROWSE);
+            case "SELECT" -> new ClipEffect (f.clip (0, 0), Action.SELECT);
+            case "DELETE" -> new ClipEffect (f.clip (0, 0), Action.REMOVE);
+            case "BROWSE" -> new ClipEffect (f.clip (0, 0), Action.BROWSE);
             case "STOP_CLIP" -> new TrackEffect ("track-0", TrackEffect.Action.STOP);
             default -> null;
         };
@@ -109,19 +110,34 @@ class SessionViewTest
     void clipboardSurvivesDuplicateReleaseWithinItsWindowButCannotFollowReboundProxies ()
     {
         final Fixture f = new Fixture (8);
-        final var source = f.target (0, 0);
+        final var source = f.clip (0, 0);
         f.modifier ("DUPLICATE", true);
         f.edge (PAD, true);
         f.edge (PAD, false);
         f.modifier ("DUPLICATE", false);
         f.content = false;
         f.modifier ("DUPLICATE", true);
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("DUPLICATE")), new CopySessionClipEffect (source, f.target (1, 0))), f.edge (PushControlIds.pad (58), true));
+        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("DUPLICATE")), new ClipEffect (f.clip (1, 0), new ClipEffect.CopyFrom (source))), f.edge (PushControlIds.pad (58), true));
         f.edge (PushControlIds.pad (58), false);
         f.sceneOffset = 8;
         f.generation++;
         f.tick ();
         assertTrue (f.edge (PushControlIds.pad (58), true).isEmpty ());
+    }
+
+    @ParameterizedTest
+    @ValueSource (strings = { "scene added", "other project" })
+    void pasteForgetsTheCopiedClipOnceItsPositionCanNameAnother (final String change)
+    {
+        final Fixture f = new Fixture (8);
+        f.modifier ("DUPLICATE", true);
+        f.edge (PAD, true);
+        f.edge (PAD, false);
+        f.content = false;
+        if (change.equals ("scene added")) f.sceneCount++;
+        else f.project = "other-project";
+        f.tick ();
+        assertTrue (f.edge (PushControlIds.pad (58), true).stream ().noneMatch (ClipEffect.class::isInstance));
     }
 
     @ParameterizedTest
@@ -131,17 +147,16 @@ class SessionViewTest
         final Fixture f = new Fixture (4);
         if (!modifier.isEmpty ()) f.modifier (modifier, true);
         final var down = f.edge (SCENE, true);
-        final var target = f.target (-1, 0);
         if (modifier.equals ("DELETE") || modifier.equals ("DUPLICATE"))
-            assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button (modifier)), new SessionActionEffect (target, modifier.equals ("DELETE") ? Action.REMOVE : Action.DUPLICATE)), down);
+            assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button (modifier)), f.scene (0, modifier.equals ("DELETE") ? SceneEffect.Action.REMOVE : SceneEffect.Action.DUPLICATE)), down);
         else
         {
-            final var action = modifier.equals ("SELECT") ? new ConsumeControllerButtonEffect (PushControlIds.button (modifier)) : new SessionActionEffect (target, modifier.equals ("SHIFT") ? Action.LAUNCH_ALT : Action.LAUNCH);
-            assertEquals (Set.of (new SessionActionEffect (target, Action.SELECT), new ShowHostNotificationEffect ("Scene 0"), action), Set.copyOf (down));
+            final var action = modifier.equals ("SELECT") ? new ConsumeControllerButtonEffect (PushControlIds.button (modifier)) : f.scene (0, modifier.equals ("SHIFT") ? SceneEffect.Action.LAUNCH_ALTERNATIVE : SceneEffect.Action.LAUNCH);
+            assertEquals (Set.of (f.scene (0, SceneEffect.Action.SELECT), new ShowHostNotificationEffect ("Scene 0"), action), Set.copyOf (down));
             assertEquals (3, down.size ());
         }
         f.modifier ("SHIFT", !modifier.equals ("SHIFT"));
-        assertEquals (modifier.isEmpty () || modifier.equals ("SHIFT") ? List.of (new SessionActionEffect (target, modifier.equals ("SHIFT") ? Action.RELEASE_ALT : Action.RELEASE)) : List.of (), f.edge (SCENE, false));
+        assertEquals (modifier.isEmpty () || modifier.equals ("SHIFT") ? List.of (f.scene (0, SceneEffect.Action.RELEASE)) : List.of (), f.edge (SCENE, false));
         assertTrue (f.edge (PushControlIds.button ("SCENE5"), true).isEmpty (), "VS lower scenes are not claimed");
     }
 
@@ -154,18 +169,37 @@ class SessionViewTest
         f.content = false;
         f.slotExists = false;
         f.recordAction = action;
-        final var target = f.target (0, 0);
+        final var target = f.clip (0, 0);
         final var down = f.edge (PAD, true);
-        assertEquals (action == 2 ? List.of () : List.of (action == 0 ? new SessionActionEffect (target, Action.START_RECORDING) : new CreateSessionClipEffect (target, 16)), down);
+        assertEquals (action == 2 ? List.of () : List.of (action == 0 ? new ClipEffect (target, Action.RECORD) : new ClipEffect (target, new ClipEffect.Create (16))), down);
         assertTrue (f.tick ().isEmpty ());
         f.slotExists = true;
         f.content = true;
         f.recording = action == 0;
         final var later = f.tick ();
-        if (action == 0) assertEquals (List.of (new SessionActionEffect (target, Action.LAUNCH)), later);
-        if (action == 1) assertEquals (List.of (new SessionActionEffect (target, Action.SELECT), new SessionActionEffect (target, Action.LAUNCH), new SetTransportStateEffect (TransportState.LAUNCHER_OVERDUB, true)), later);
+        if (action == 0) assertEquals (List.of (new ClipEffect (target, Action.LAUNCH)), later);
+        if (action == 1) assertEquals (List.of (new ClipEffect (target, Action.SELECT), new ClipEffect (target, Action.LAUNCH), new SetTransportStateEffect (TransportState.LAUNCHER_OVERDUB, true)), later);
         if (action == 2) assertTrue (later.isEmpty ());
-        assertEquals (action == 2 ? List.of () : List.of (new SessionActionEffect (target, Action.RELEASE)), f.edge (PAD, false));
+        assertEquals (action == 2 ? List.of () : List.of (new ClipEffect (target, Action.RELEASE)), f.edge (PAD, false));
+    }
+
+    /** Recording below the last scene makes Bitwig add scenes, which must not look like the slot moved. */
+    @ParameterizedTest
+    @ValueSource (ints = { 0, 1 })
+    void aClipBelowTheLastSceneStillLaunchesOnceBitwigHasAddedItsScene (final int action)
+    {
+        final Fixture f = new Fixture (8);
+        f.armed = true;
+        f.content = false;
+        f.slotExists = false;
+        f.recordAction = action;
+        f.edge (PAD, true);
+        f.sceneCount++;
+        f.slotExists = true;
+        f.content = true;
+        f.recording = action == 0;
+        assertTrue (f.tick ().contains (new ClipEffect (f.clip (0, 0), Action.LAUNCH)));
+        assertEquals (List.of (new ClipEffect (f.clip (0, 0), Action.RELEASE)), f.edge (PAD, false));
     }
 
     @ParameterizedTest
@@ -193,7 +227,7 @@ class SessionViewTest
         f.armed = true;
         f.content = false;
         f.recordAction = action;
-        final var target = f.target (0, 0);
+        final var target = f.clip (0, 0);
         f.edge (PAD, true);
         assertTrue (f.edge (PAD, false).isEmpty ());
         assertTrue (f.view.executionRequirements ().ticksRequested ());
@@ -204,9 +238,9 @@ class SessionViewTest
         f.content = true;
         f.recording = action == 0;
         final var result = f.tick ();
-        assertTrue (result.contains (new SessionActionEffect (target, Action.LAUNCH)));
-        assertEquals (new SessionActionEffect (target, Action.RELEASE), result.getLast ());
-        assertTrue (result.indexOf (new SessionActionEffect (target, Action.LAUNCH)) < result.size () - 1);
+        assertTrue (result.contains (new ClipEffect (target, Action.LAUNCH)));
+        assertEquals (new ClipEffect (target, Action.RELEASE), result.getLast ());
+        assertTrue (result.indexOf (new ClipEffect (target, Action.LAUNCH)) < result.size () - 1);
         assertTrue (f.tick ().isEmpty ());
         assertFalse (f.view.executionRequirements ().ticksRequested ());
         assertFalse (f.view.executionRequirements ().replacementBlocked ());
@@ -217,11 +251,11 @@ class SessionViewTest
     {
         final Fixture f = new Fixture (8);
         f.selectOnLaunch = true;
-        assertEquals (List.of (new SessionActionEffect (f.target (0, 0), Action.SELECT), new SessionActionEffect (f.target (0, 0), Action.LAUNCH)), f.edge (PAD, true));
+        assertEquals (List.of (new ClipEffect (f.clip (0, 0), Action.SELECT), new ClipEffect (f.clip (0, 0), Action.LAUNCH)), f.edge (PAD, true));
         f.edge (PAD, false);
         f.modifier ("DELETE", true);
         f.modifier ("SELECT", true);
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("SELECT")), new SessionActionEffect (f.target (0, 0), Action.SELECT)), f.edge (PAD, true));
+        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("SELECT")), new ClipEffect (f.clip (0, 0), Action.SELECT)), f.edge (PAD, true));
     }
 
     @ParameterizedTest
@@ -232,7 +266,7 @@ class SessionViewTest
         f.modifier ("SHIFT", true);
         f.modifier ("SELECT", true);
         final ControlId control = PushControlIds.pad (50);
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("SELECT")), new SetSessionBankPositionEffect (f.generation, f.shape, 8, rows)), f.edge (control, true));
+        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("SELECT")), new SetSessionBankPositionEffect (f.generation, 8, rows)), f.edge (control, true));
         assertTrue (f.edge (control, false).isEmpty ());
         assertEquals (new RgbColor (0, 89, 0), f.view.render (f.snapshot ()).lights ().get (PAD));
         assertEquals (new RgbColor (89, 29, 0), f.view.render (f.snapshot ()).lights ().get (control));
@@ -245,12 +279,12 @@ class SessionViewTest
         final Fixture f = new Fixture (8);
         final boolean scene = button.equals ("OCTAVE_DOWN");
         final ControlId control = PushControlIds.button (button);
-        assertEquals (List.of (new SetSessionBankPositionEffect (f.generation, f.shape, scene ? -1 : 8, scene ? 8 : -1)), f.edge (control, true));
+        assertEquals (List.of (new SetSessionBankPositionEffect (f.generation, scene ? -1 : 8, scene ? 8 : -1)), f.edge (control, true));
         assertTrue (f.edge (control, false).isEmpty ());
         assertTrue (f.tick ().isEmpty ());
         if (scene) f.sceneOffset = 8; else f.trackOffset = 8;
         f.generation++;
-        assertEquals (scene ? List.of (new SessionActionEffect (f.target (-1, 0), Action.SELECT)) : List.of (new TrackEffect ("track-8", TrackEffect.Action.SELECT)), f.tick ());
+        assertEquals (scene ? List.of (f.scene (0, SceneEffect.Action.SELECT)) : List.of (new TrackEffect ("track-8", TrackEffect.Action.SELECT)), f.tick ());
         assertTrue (f.tick ().isEmpty ());
     }
 
@@ -263,11 +297,11 @@ class SessionViewTest
         final var routes = f.workspace.activate (f.snapshot ()).desiredInputRoutes ();
         assertEquals (Optional.of (InputRouteMode.EXCLUSIVE), routes.mode (PushControlIds.button ("ARROW_DOWN"), InputKind.BUTTON));
         assertEquals (Optional.of (InputRouteMode.OBSERVE), routes.mode (PushControlIds.button ("ARROW_LEFT"), InputKind.BUTTON));
-        assertEquals (List.of (new SetSessionBankPositionEffect (f.generation, f.shape, -1, shift ? 8 : 1)), f.edge (PushControlIds.button ("ARROW_DOWN"), true));
+        assertEquals (List.of (new SetSessionBankPositionEffect (f.generation, -1, shift ? 8 : 1)), f.edge (PushControlIds.button ("ARROW_DOWN"), true));
         assertTrue (f.edge (PushControlIds.button ("ARROW_DOWN"), false).isEmpty ());
         f.sceneOffset = shift ? 8 : 1;
         f.generation++;
-        assertEquals (shift ? List.of (new SessionActionEffect (f.target (-1, 0), Action.SELECT)) : List.of (), f.tick ());
+        assertEquals (shift ? List.of (f.scene (0, SceneEffect.Action.SELECT)) : List.of (), f.tick ());
         assertEquals (new RgbColor (30, 30, 30), f.workspace.activate (f.snapshot ()).desiredOutput ().lights ().get (PushControlIds.button ("ARROW_DOWN")));
     }
 
@@ -335,6 +369,7 @@ class SessionViewTest
         String project = "project";
         int trackOffset;
         int sceneOffset;
+        int sceneCount = 128;
         int recordAction;
         boolean content = true;
         boolean slotExists = true;
@@ -371,10 +406,8 @@ class SessionViewTest
             this.sequence++;
             return this.workspace.handle (new ControllerTickEvent (this.sequence, this.sequence), this.snapshot ()).effects ();
         }
-        SessionLocation target (final int track, final int row)
-        {
-            return new SessionLocation (this.project, this.generation, this.shape, track, track < 0 ? "" : "track-" + (this.trackOffset + track), this.sceneOffset + row);
-        }
+        ClipLocation clip (final int track, final int row) { return new ClipLocation ("track-" + (this.trackOffset + track), this.sceneOffset + row, this.sceneCount); }
+        SceneEffect scene (final int row, final SceneEffect.Action action) { return new SceneEffect (this.sceneOffset + row, this.sceneCount, action); }
         ControllerSnapshot snapshot ()
         {
             final List<TrackSnapshot> tracks = new ArrayList<> ();
@@ -388,7 +421,7 @@ class SessionViewTest
             }
             for (int row = 0; row < this.shape.scenes (); row++) scenes.add (new SessionSceneSnapshot (true, this.sceneOffset + row, "Scene " + row, row == 0, BLUE));
             final var extent = new BankNavigationSnapshot (128, true, true, true, true);
-            final var bank = new SessionBankSnapshot (this.generation, this.shape, this.trackOffset, this.sceneOffset, tracks, new SessionClipWindowSnapshot (this.shape, this.aligned, slots, scenes, extent, extent));
+            final var bank = new SessionBankSnapshot (this.generation, this.shape, this.trackOffset, this.sceneOffset, tracks, new SessionClipWindowSnapshot (this.shape, this.aligned, slots, scenes, extent, new BankNavigationSnapshot (this.sceneCount, true, true, true, true)));
             final var e = ControllerBridgeSnapshot.empty ();
             final var selected = track ("selected-" + this.selectedTrack).name ("Selected").selected (true).color (BLUE).build ();
             final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127,

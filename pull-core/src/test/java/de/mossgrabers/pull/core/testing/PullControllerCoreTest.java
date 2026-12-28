@@ -8,6 +8,7 @@ import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.TrackType;
 import de.mossgrabers.pull.core.api.effect.TrackEffect;
 import de.mossgrabers.pull.core.api.BrowserSnapshot;
+import de.mossgrabers.pull.core.api.ClipLocation;
 import de.mossgrabers.pull.core.api.ControllerHardwareSnapshot;
 import de.mossgrabers.pull.core.api.LegacyControllerPageRequests;
 import java.util.function.LongFunction;
@@ -68,7 +69,6 @@ import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
 import de.mossgrabers.pull.core.api.SessionClipWindowSnapshot;
-import de.mossgrabers.pull.core.api.SessionLocation;
 import de.mossgrabers.pull.core.api.SessionSceneSnapshot;
 import de.mossgrabers.pull.core.api.SessionSettingsSnapshot;
 import de.mossgrabers.pull.core.api.SessionSlotSnapshot;
@@ -94,8 +94,8 @@ import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import de.mossgrabers.pull.core.api.effect.SetNoteViewPreferenceEffect;
 import de.mossgrabers.pull.core.api.effect.PressClipTargetEffect;
 import de.mossgrabers.pull.core.api.effect.ReleaseClipTargetsEffect;
-import de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect;
-import de.mossgrabers.pull.core.api.effect.SessionActionEffect;
+import de.mossgrabers.pull.core.api.effect.ClipEffect;
+import de.mossgrabers.pull.core.api.effect.SceneEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
@@ -988,10 +988,10 @@ class PullControllerCoreTest
         host.initialBridge (sessionLauncherBridge (armedAction, false, 0));
         host.resumeOrdinaryWorkspace ();
         final ControlId pad = PushControlIds.pad (57);
-        final SessionLocation target = new SessionLocation ("session-project", 12, ControllerPages.FULL_SESSION_BANK, 0, "track-7", 0);
+        final ClipLocation target = new ClipLocation ("track-7", 0, 32);
         final int beforePress = host.effects ().executionOrder ().size ();
         host.controllerPad (pad, true);
-        final CoreEffect submission = armedAction == 1 ? new CreateSessionClipEffect (target, 16) : new SessionActionEffect (target, SessionActionEffect.Action.START_RECORDING);
+        final CoreEffect submission = new ClipEffect (target, armedAction == 1 ? new ClipEffect.Create (16) : ClipEffect.Action.RECORD);
         assertEquals (List.of (submission), host.effects ().executionOrder ().subList (beforePress, host.effects ().executionOrder ().size ()));
 
         host.controllerPad (pad, false);
@@ -1002,9 +1002,9 @@ class PullControllerCoreTest
         assertEquals (beforeAcknowledgement, host.effects ().executionOrder ().size (), "unchanged host state cannot acknowledge the submitted create or record");
 
         host.bridge (sessionLauncherBridge (armedAction, true, 0));
-        final SessionActionEffect launch = new SessionActionEffect (target, SessionActionEffect.Action.LAUNCH);
-        final SessionActionEffect release = new SessionActionEffect (target, SessionActionEffect.Action.RELEASE);
-        final List<CoreEffect> expected = armedAction == 1 ? List.of (new SessionActionEffect (target, SessionActionEffect.Action.SELECT), launch, new SetTransportStateEffect (TransportState.LAUNCHER_OVERDUB, true), release) : List.of (launch, release);
+        final ClipEffect launch = new ClipEffect (target, ClipEffect.Action.LAUNCH);
+        final ClipEffect release = new ClipEffect (target, ClipEffect.Action.RELEASE);
+        final List<CoreEffect> expected = armedAction == 1 ? List.of (new ClipEffect (target, ClipEffect.Action.SELECT), launch, new SetTransportStateEffect (TransportState.LAUNCHER_OVERDUB, true), release) : List.of (launch, release);
         assertEquals (expected, host.effects ().executionOrder ().subList (beforeAcknowledgement, host.effects ().executionOrder ().size ()));
         assertFalse (host.effects ().executionRequirements ().replacementBlocked ());
         final int completedEffects = host.effects ().executionOrder ().size ();
@@ -1021,7 +1021,7 @@ class PullControllerCoreTest
         host.initialBridge (sessionLauncherBridge (2, true, 0));
         host.resumeOrdinaryWorkspace ();
         pressAndRelease (host, PushControlIds.button ("OCTAVE_DOWN"));
-        assertEquals (new SetSessionBankPositionEffect (12, ControllerPages.FULL_SESSION_BANK, -1, 8), host.effects ().executionOrder ().getLast ());
+        assertEquals (new SetSessionBankPositionEffect (12, -1, 8), host.effects ().executionOrder ().getLast ());
         assertTrue (host.effects ().executionRequirements ().replacementBlocked ());
         final int beforeAcknowledgement = host.effects ().executionOrder ().size ();
         host.controllerTick ();
@@ -1029,7 +1029,7 @@ class PullControllerCoreTest
         assertEquals (beforeAcknowledgement, host.effects ().executionOrder ().size ());
 
         host.bridge (sessionLauncherBridge (2, true, 8));
-        assertEquals (List.of (new SessionActionEffect (new SessionLocation ("session-project", 13, ControllerPages.FULL_SESSION_BANK, -1, "", 8), SessionActionEffect.Action.SELECT)), host.effects ().executionOrder ().subList (beforeAcknowledgement, host.effects ().executionOrder ().size ()));
+        assertEquals (List.of (new SceneEffect (8, 32, SceneEffect.Action.SELECT)), host.effects ().executionOrder ().subList (beforeAcknowledgement, host.effects ().executionOrder ().size ()));
         assertFalse (host.effects ().executionRequirements ().replacementBlocked ());
     }
 
@@ -1045,7 +1045,7 @@ class PullControllerCoreTest
         host.controllerButton (STOP_CLIP_BUTTON, true);
         host.controllerButton (STOP_CLIP_BUTTON, false);
 
-        assertEquals (new StopSessionBankEffect (12, ControllerPages.FULL_SESSION_BANK, true), host.effects ().executionOrder ().getLast ());
+        assertEquals (new StopSessionBankEffect (12), host.effects ().executionOrder ().getLast ());
     }
 
 
@@ -1062,7 +1062,7 @@ class PullControllerCoreTest
 
         assertEquals (List.of (
             new ConsumeControllerButtonEffect (SELECT_BUTTON),
-            new StopSessionBankEffect (12, ControllerPages.FULL_SESSION_BANK, true)), host.effects ().executionOrder ());
+            new StopSessionBankEffect (12)), host.effects ().executionOrder ());
     }
 
 
@@ -1095,7 +1095,7 @@ class PullControllerCoreTest
         assertEquals (beforeBankChange, host.effects ().executionOrder ().size ());
         host.controllerButton (STOP_CLIP_BUTTON, true);
         host.controllerButton (STOP_CLIP_BUTTON, false);
-        assertEquals (new StopSessionBankEffect (13, ControllerPages.FULL_SESSION_BANK, true), host.effects ().executionOrder ().getLast ());
+        assertEquals (new StopSessionBankEffect (13), host.effects ().executionOrder ().getLast ());
     }
 
 
