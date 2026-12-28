@@ -6,11 +6,7 @@ package de.mossgrabers.pull.core.view;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.CoreControls;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
-import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
-import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
-import de.mossgrabers.pull.core.api.event.TouchInputEvent;
 
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -197,25 +193,6 @@ public enum SurfaceArea
     boolean containsPhysicalPad (final int padIndex)
     {
         return padIndex >= 0 && padIndex < 64 && this.footprint.contains (new HardwareElement (ElementType.GRID_PAD, padIndex));
-    }
-
-
-    /**
-     * Test whether an event belongs to this region.
-     *
-     * @param event Normalized core event
-     * @return True if this region contains the event's control and kind
-     */
-    public boolean contains (final CoreEvent event)
-    {
-        Objects.requireNonNull (event, "event");
-        if (event instanceof final ButtonInputEvent buttonEvent)
-            return this.controls.contains (buttonEvent.controlId ());
-        if (event instanceof final ControllerInputEvent inputEvent)
-            return this.inputKinds.contains (inputEvent.kind ()) && this.controls.contains (inputEvent.controlId ());
-        if (event instanceof final TouchInputEvent touchEvent)
-            return this.inputKinds.contains (InputKind.TOUCH) && this.controls.contains (touchEvent.controlId ());
-        return false;
     }
 
 

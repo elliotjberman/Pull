@@ -43,7 +43,6 @@ import de.mossgrabers.pull.core.api.ControllerMappingTarget;
 import de.mossgrabers.pull.core.api.ControllerMappingValue;
 import de.mossgrabers.pull.core.api.ControllerNoteView;
 import de.mossgrabers.pull.core.api.ControllerViewFacet;
-import de.mossgrabers.pull.core.api.ControllerStateScope;
 import de.mossgrabers.pull.core.api.CoreControllerMappings;
 import de.mossgrabers.pull.core.api.CoreControls;
 import de.mossgrabers.pull.core.api.DesiredControllerWorkspace;
@@ -3416,12 +3415,6 @@ class PullControllerCoreTest
             command instanceof final DisplayCommand.TextBox text && "Mix".equals (text.text ()) && OFF.equals (text.color ())));
         assertFalse (host.effects ().desiredOutput ().display ().commands ().stream ().anyMatch (command ->
             command instanceof final DisplayCommand.TextAt text && ("Track Type".equals (text.text ()) || "Monitor".equals (text.text ()))));
-    }
-
-
-    private static ControllerActionIntent switchParameterContext ()
-    {
-        return new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS));
     }
 
 

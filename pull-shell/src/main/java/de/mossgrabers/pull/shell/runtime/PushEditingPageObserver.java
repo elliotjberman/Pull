@@ -66,6 +66,5 @@ final class PushEditingPageObserver
     }
 
     private static List<Boolean> touched (final BaseMode<?> mode) { return IntStream.range (0, 8).mapToObj (mode::isKnobTouched).toList (); }
-    private static double normalized (final IModel model, final double value) { return Math.max (0, Math.min (1, model.getValueChanger ().toNormalizedValue (value))); }
     private static String text (final String value) { return value == null ? "" : value.substring (0, Math.min (1024, value.length ())); }
 }

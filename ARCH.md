@@ -98,8 +98,7 @@ Ribbon behavior and Shift-strip entry remain partly in frozen handlers.
 state. `ControllerPageDisplaySnapshot` fences that state by observed mode; core owns formatting
 and full-page assembly. Missing or mismatched observations clear the owned display. Browser
 selection and note values come from host read-back; note observation is separate from the legacy
-editor's optimistic working copy. See the
-[display cutover audit](docs/migrations/ui-library-completion.md) for bounds and the piano-roll deferral.
+editor's optimistic working copy.
 
 Track Details renders and controls the private selected track. Unavailable selection clears track
 action lights and disarms track edits. The track Color picker owns the full grid, waits for native
