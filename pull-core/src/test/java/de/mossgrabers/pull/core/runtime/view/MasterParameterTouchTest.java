@@ -54,7 +54,7 @@ class MasterParameterTouchTest
             final CoreResult initial = master.start (snapshot (Set.of (), Set.of ()));
             assertEquals (InputRouteMode.EXCLUSIVE, initial.desiredInputRoutes ().modeOrNull (knob, InputKind.TOUCH));
             assertTrue (initial.desiredParameterBanks ().includes (ParameterBankId.MASTER));
-            final CoreResult begin = master.handle (touch (knob, InputPhase.BEGIN), snapshot (Set.of (knob), Set.of (DELETE, PushControlIds.button ("SHIFT"), PushControlIds.button ("SELECT"))));
+            final CoreResult begin = master.handle (touch (knob, InputPhase.BEGIN), snapshot (Set.of (knob), Set.of (DELETE, PushControlIds.button ("SHIFT"))));
             if (index < 4)
             {
                 assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE), new ResetParameterEffect (target (index))), begin.effects ());

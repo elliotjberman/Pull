@@ -74,15 +74,15 @@ class TapTempoViewTest
 
 
     @Test
-    void shiftedReleaseTogglesOnlyAfterAnAdmittedBeginAndSerializesRapidToggles ()
+    void shiftedPressTogglesTheMetronomeAndSerializesRapidToggles ()
     {
         final Fixture fixture = new Fixture ();
         fixture.pressed.add (SHIFT);
         assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
-        assertTrue (fixture.edge (InputPhase.BEGIN).effects ().isEmpty ());
-        assertEquals (List.of (metronome (true)), fixture.edge (InputPhase.END).effects ());
+        assertEquals (List.of (metronome (true)), fixture.edge (InputPhase.BEGIN).effects ());
+        assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
         assertFalse (fixture.metronome);
-        fixture.edge (InputPhase.BEGIN);
+        assertTrue (fixture.edge (InputPhase.BEGIN).effects ().isEmpty ());
         assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
         assertTrue (fixture.tick ().effects ().isEmpty ());
         fixture.metronome = true;
@@ -94,17 +94,17 @@ class TapTempoViewTest
 
 
     @Test
-    void shiftIsReadAtEachEdgeAndDuplicateBeginDoesNotTapTwice ()
+    void shiftIsReadOnlyAtThePressAndDuplicateBeginDoesNotTapTwice ()
     {
         final Fixture fixture = new Fixture ();
         assertEquals (List.of (new TapTempoEffect ("project-a")), fixture.edge (InputPhase.BEGIN).effects ());
         assertTrue (fixture.edge (InputPhase.BEGIN).effects ().isEmpty ());
         fixture.pressed.add (SHIFT);
-        assertEquals (List.of (metronome (true)), fixture.edge (InputPhase.END).effects ());
+        assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
 
         final Fixture shiftedStart = new Fixture ();
         shiftedStart.pressed.add (SHIFT);
-        assertTrue (shiftedStart.edge (InputPhase.BEGIN).effects ().isEmpty ());
+        assertEquals (List.of (metronome (true)), shiftedStart.edge (InputPhase.BEGIN).effects ());
         shiftedStart.pressed.clear ();
         assertTrue (shiftedStart.edge (InputPhase.END).effects ().isEmpty ());
     }

@@ -19,7 +19,6 @@ public final class ControllerLevelViews
 {
     private final List<ControllerView> controllerViews;
     private final ControllerView noteViewController;
-    private final ButtonGestureConsumption buttonGestures = new ButtonGestureConsumption (java.util.Set.of (de.mossgrabers.pull.core.api.PushControlIds.button ("RECORD")));
     private final List<ControllerView> metronomePage;
     private final List<ControllerView> automationPage;
     private final TrackToggles trackToggles = new TrackToggles ();
@@ -39,7 +38,7 @@ public final class ControllerLevelViews
             new WorkspaceSelectionView (checkedSelection),
             new GroupPadsTargetView (),
             new GlobalParameterControlsView (),
-            new TransportControlView (Objects.requireNonNull (playbackCoordinator, "playbackCoordinator"), trackToggles, this.buttonGestures),
+            new TransportControlView (Objects.requireNonNull (playbackCoordinator, "playbackCoordinator"), trackToggles),
             new TapTempoView (metronomeToggle),
             new MetronomeControlView (metronomeToggle, pages),
             new AutomationControlView (automationState, pages),
@@ -95,12 +94,6 @@ public final class ControllerLevelViews
 
 
     TrackToggles trackToggles () { return this.trackToggles; }
-
-
-    public ButtonGestureConsumption buttonGestures ()
-    {
-        return this.buttonGestures;
-    }
 
 
     /** Fixed full-display page with the current project's metronome and pre-roll settings. */

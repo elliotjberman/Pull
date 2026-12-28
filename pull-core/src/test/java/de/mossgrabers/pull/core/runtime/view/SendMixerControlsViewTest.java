@@ -34,14 +34,13 @@ class SendMixerControlsViewTest
     }
 
     @Test
-    void deleteShiftSelectTouchPreservesResetAcquireConsumeToggleOrder ()
+    void shiftSelectTouchTouchesTheSendThenTogglesIt ()
     {
         final Fixture f = new Fixture (7);
-        f.pressed = Set.of (DELETE, SHIFT, SELECT);
+        f.pressed = Set.of (SHIFT, SELECT);
         final var result = f.touch (2, InputPhase.BEGIN);
         assertEquals (List.of (
-            new ConsumeControllerButtonEffect (DELETE), new ResetParameterEffect (f.target (2)),
-            new AcquireParameterTouchEffect (knob (2), f.target (2)), new ConsumeControllerButtonEffect (SELECT),
+            new ConsumeControllerButtonEffect (SELECT), new AcquireParameterTouchEffect (knob (2), f.target (2)),
             new SetParameterEnabledEffect (f.target (2), false)), result.effects ());
         assertEquals (Map.of (knob (2), f.target (2)), result.desiredParameterTouches ().targets ());
         assertTrue (f.touch (2, InputPhase.BEGIN).effects ().isEmpty ());
@@ -49,13 +48,13 @@ class SendMixerControlsViewTest
     }
 
     @Test
-    void absentSendStillConsumesModifiersAndCancellationStopsAutomationWithoutAReleaseAction ()
+    void absentSendStillConsumesDeleteAndCancellationStopsAutomationWithoutAReleaseAction ()
     {
         final Fixture f = new Fixture (0);
         f.missing.add (0);
         f.writing = true;
-        f.pressed = Set.of (DELETE, SHIFT, SELECT);
-        assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE), new ConsumeControllerButtonEffect (SELECT)), f.touch (0, InputPhase.BEGIN).effects ());
+        f.pressed = Set.of (DELETE);
+        assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE)), f.touch (0, InputPhase.BEGIN).effects ());
         final var cancelled = f.workspace.activate (CompiledWorkspace.compile ("replacement-page", List.of ()), f.snapshot ());
         assertEquals (List.of (new SetAutomationWriteEffect ("project-a", false)), cancelled.effects ());
         assertTrue (f.touch (0, InputPhase.END).effects ().isEmpty ());
@@ -183,7 +182,7 @@ class SendMixerControlsViewTest
             this.sendIndex = sendIndex;
             this.view = GlobalMixerControlsView.send (sendIndex, this.pages);
             this.pages.select (this.pages.resolve ("SEND" + (sendIndex + 1)));
-            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("send", List.of (this.view, new CurrentTrackFooterView (new ButtonGestureConsumption (Set.of (PushControlIds.button ("RECORD"))), new SessionStopGesture (), this.pages, new TrackToggles ()))));
+            this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("send", List.of (this.view, new CurrentTrackFooterView (this.pages, new TrackToggles ()))));
             this.workspace.start (this.snapshot ());
         }
         private ParameterTargetRef target (final int track) { return new ParameterTargetRef (ParameterTargetKind.LIVE, "send-" + this.sendIndex + "-" + this.targetEpoch + "-track-" + track); }

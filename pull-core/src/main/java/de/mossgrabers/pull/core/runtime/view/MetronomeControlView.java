@@ -22,6 +22,7 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
 import de.mossgrabers.pull.core.view.ResolvedControllerAction;
+import de.mossgrabers.pull.core.view.Shortcut;
 import de.mossgrabers.pull.core.view.SurfaceArea;
 import de.mossgrabers.pull.core.view.SurfaceClaim;
 import de.mossgrabers.pull.core.view.ViewOutput;
@@ -35,11 +36,9 @@ import java.util.Set;
 public final class MetronomeControlView implements ControllerView
 {
     private static final ControlId BUTTON = PushControlIds.button ("METRONOME");
-    private static final ControlId SHIFT = PushControlIds.button ("SHIFT");
     private static final ViewProfile PROFILE = ViewProfile.fixed ("default", Set.of (
         new SurfaceClaim (SurfaceArea.METRONOME_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
-        new SurfaceClaim (SurfaceArea.METRONOME_BUTTON, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ());
+        new SurfaceClaim (SurfaceArea.METRONOME_BUTTON, SurfaceClaim.Kind.OUTPUT)), Set.of ());
     private final AuthoritativeBooleanToggle<String> metronome;
     private final AuthoritativeBooleanToggle<String> ticks = new AuthoritativeBooleanToggle<> ();
     private static final Set<ControllerActionBinding> ACTIONS = Set.of (new ControllerActionBinding (BUTTON, InputKind.BUTTON,
@@ -55,6 +54,7 @@ public final class MetronomeControlView implements ControllerView
     @Override public String id () { return "metronome-control"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
+    @Override public List<Shortcut> shortcuts () { return List.of (new Shortcut (Set.of (PushControlIds.button ("SHIFT")), InputKind.BUTTON, Set.of (BUTTON), (button, snapshot) -> this.advanceToggles (snapshot, false, true))); }
     @Override public void deactivate () { this.presses.clear (); this.ticks.clear (); }
 
     @Override
@@ -109,31 +109,23 @@ public final class MetronomeControlView implements ControllerView
         private Press () { super (MetronomeControlView.this.pages, null); }
 
         @Override
-        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        void onLong (final ControllerSnapshot snapshot)
         {
-            if (snapshot.pressedControls ().contains (SHIFT)) return List.of ();
             this.opened = true;
             this.open (MetronomeControlView.this.pages.temporary (MetronomeControlView.this.pages.origin (), "TRANSPORT"));
-            return List.of ();
         }
 
         @Override
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        void onRelease (final ControllerSnapshot snapshot)
         {
             final ControllerPageTransitions pages = MetronomeControlView.this.pages;
-            if (this.opened) return List.of ();
-            if (snapshot.pressedControls ().contains (SHIFT))
-            {
-                final String project = snapshot.bridge ().transportSettings ().projectIdentity ();
-                this.then (latest -> MetronomeControlView.this.advanceToggles (latest, false, project.equals (latest.bridge ().transportSettings ().projectIdentity ())));
-            }
-            else if ("TRANSPORT".equals (pages.visibleAlias ())) this.open (pages.restore (pages.origin ()));
+            if (this.opened) return;
+            if ("TRANSPORT".equals (pages.visibleAlias ())) this.open (pages.restore (pages.origin ()));
             else
             {
                 final String project = snapshot.bridge ().project ().projectIdentity ();
                 this.then (latest -> MetronomeControlView.this.advanceToggles (latest, project.equals (latest.bridge ().project ().projectIdentity ()), false));
             }
-            return List.of ();
         }
     }
 

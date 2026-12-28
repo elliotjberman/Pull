@@ -132,8 +132,7 @@ complete view presentations and debugger integration remain future work in this 
 
 Keep representative fixtures with their production consumers. Test observable requests, later
 host read-back and feedback through the existing routed tests; avoid snapshot hashes that merely
-freeze a renderer's command list. Follow [TESTING](../TESTING.md) for live checks. The
-[display cutover audit](migrations/ui-library-completion.md) lists the page observation bounds.
+freeze a renderer's command list. Follow [TESTING](../TESTING.md) for live checks.
 See [ARCH](../ARCH.md) for the current ownership and activation contract.
 
 ## Next migration boundary

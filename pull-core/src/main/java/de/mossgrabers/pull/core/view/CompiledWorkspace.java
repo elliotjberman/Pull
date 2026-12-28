@@ -71,12 +71,13 @@ public final class CompiledWorkspace
     private final Map<ControlId, List<ControllerView>> directInputOwners;
     private final Map<RouteKey, List<ControllerView>>  exclusiveInputOwners;
     private final Map<RouteKey, ActionOwner>           actionOwners;
+    private final Map<RouteKey, List<ShortcutOwner>>   shortcuts;
     private final Map<ControlId, ParameterSlot>        parameterBindings;
     private final List<ControllerView>                 eventObservers;
 
 
 
-    private CompiledWorkspace (final String name, final List<CompiledView> views, final DesiredInputRoutes desiredInputRoutes, final DesiredBridgeSubscriptions desiredBridgeSubscriptions, final DesiredControllerWorkspace desiredControllerWorkspace, final DesiredControllerActions desiredControllerActions, final DesiredParameterBanks desiredParameterBanks, final Map<RouteKey, List<ControllerView>> inputOwners, final Map<ControlId, List<ControllerView>> directInputOwners, final Map<RouteKey, ActionOwner> actionOwners, final Map<ControlId, ParameterSlot> parameterBindings)
+    private CompiledWorkspace (final String name, final List<CompiledView> views, final DesiredInputRoutes desiredInputRoutes, final DesiredBridgeSubscriptions desiredBridgeSubscriptions, final DesiredControllerWorkspace desiredControllerWorkspace, final DesiredControllerActions desiredControllerActions, final DesiredParameterBanks desiredParameterBanks, final Map<RouteKey, List<ControllerView>> inputOwners, final Map<ControlId, List<ControllerView>> directInputOwners, final Map<RouteKey, ActionOwner> actionOwners, final Map<RouteKey, List<ShortcutOwner>> shortcuts, final Map<ControlId, ParameterSlot> parameterBindings)
     {
         this.name = name;
         this.views = views;
@@ -89,6 +90,7 @@ public final class CompiledWorkspace
         this.exclusiveInputOwners = compileInputOwners (views, true);
         this.directInputOwners = directInputOwners;
         this.actionOwners = actionOwners;
+        this.shortcuts = shortcuts;
         this.parameterBindings = parameterBindings;
         this.eventObservers = views.stream ().map (CompiledView::view).toList ();
     }
@@ -128,10 +130,11 @@ public final class CompiledWorkspace
         validateViews (orderedViews);
         final DesiredControllerWorkspace controllerWorkspace = compileControllerWorkspace (checkedName, Objects.requireNonNull (sessionBankShape, "sessionBankShape"), orderedViews);
         final Map<RouteKey, ActionOwner> actionOwners = compileActionOwners (orderedViews);
+        final Map<RouteKey, List<ShortcutOwner>> shortcuts = compileShortcuts (orderedViews);
         return new CompiledWorkspace (
             checkedName,
             List.copyOf (orderedViews),
-            compileInputRoutes (orderedViews, actionOwners),
+            compileInputRoutes (orderedViews, actionOwners, !shortcuts.isEmpty ()),
             compileBridgeSubscriptions (orderedViews),
             controllerWorkspace,
             compileControllerActions (actionOwners),
@@ -139,6 +142,7 @@ public final class CompiledWorkspace
             compileInputOwners (orderedViews, false),
             compileDirectInputOwners (orderedViews),
             actionOwners,
+            shortcuts,
             compileParameterBindings (orderedViews));
     }
 
@@ -187,6 +191,13 @@ public final class CompiledWorkspace
     ActionOwner actionOwner (final ControllerInputEvent input)
     {
         return this.actionOwners.get (new RouteKey (input.controlId (), input.kind ()));
+    }
+
+
+    /** Every shortcut this control can complete. */
+    List<ShortcutOwner> shortcuts (final ControlId pressed, final InputKind kind)
+    {
+        return this.shortcuts.getOrDefault (new RouteKey (pressed, kind), List.of ());
     }
 
 
@@ -521,7 +532,7 @@ public final class CompiledWorkspace
     }
 
 
-    private static DesiredInputRoutes compileInputRoutes (final List<CompiledView> views, final Map<RouteKey, ActionOwner> actionOwners)
+    private static DesiredInputRoutes compileInputRoutes (final List<CompiledView> views, final Map<RouteKey, ActionOwner> actionOwners, final boolean hasShortcuts)
     {
         final Map<RouteKey, InputRouteMode> routes = new LinkedHashMap<> ();
         for (final CompiledView view: views)
@@ -549,6 +560,12 @@ public final class CompiledWorkspace
 
         actionOwners.keySet ().forEach (key -> routes.merge (key, InputRouteMode.OBSERVE, (left, right) -> left == InputRouteMode.EXCLUSIVE ? left : right));
 
+        // A held button must notice every other button, including those the shell still acts on.
+        if (hasShortcuts)
+            for (final SurfaceArea area: SurfaceArea.values ())
+                if (area.inputKinds ().contains (InputKind.BUTTON))
+                    area.controls ().forEach (control -> routes.putIfAbsent (new RouteKey (control, InputKind.BUTTON), InputRouteMode.OBSERVE));
+
         final Set<InputRoute> inputRoutes = new LinkedHashSet<> ();
         routes.forEach ( (key, mode) -> inputRoutes.add (new InputRoute (key.control (), key.kind (), mode)));
         return new DesiredInputRoutes (inputRoutes);
@@ -570,6 +587,26 @@ public final class CompiledWorkspace
             }
         }
         return Map.copyOf (owners);
+    }
+
+
+    private static Map<RouteKey, List<ShortcutOwner>> compileShortcuts (final List<CompiledView> views)
+    {
+        final Map<RouteKey, List<ShortcutOwner>> shortcuts = new LinkedHashMap<> ();
+        for (final CompiledView view: views)
+            for (final Shortcut shortcut: view.view ().shortcuts ())
+                for (final ControlId pressed: shortcut.pressed ())
+                {
+                    final RouteKey key = new RouteKey (pressed, shortcut.kind ());
+                    if (!claimsInput (view, key))
+                        throw new IllegalArgumentException ("view " + view.id () + " has a shortcut outside its input claims: " + pressed);
+                    final List<ShortcutOwner> others = shortcuts.computeIfAbsent (key, ignored -> new ArrayList<> ());
+                    if (others.stream ().anyMatch (other -> other.shortcut ().held ().equals (shortcut.held ())))
+                        throw new IllegalArgumentException ("two shortcuts share " + shortcut.held () + " and " + pressed);
+                    others.add (new ShortcutOwner (shortcut, view.view ()));
+                }
+        shortcuts.replaceAll ( (key, owners) -> List.copyOf (owners));
+        return Map.copyOf (shortcuts);
     }
 
 
@@ -704,6 +741,11 @@ public final class CompiledWorkspace
 
 
     private record RouteKey (ControlId control, InputKind kind)
+    {
+    }
+
+
+    record ShortcutOwner (Shortcut shortcut, ControllerView view)
     {
     }
 

@@ -15,7 +15,7 @@ import java.util.Arrays;
  *
  * Separate int-array passes with matching indices let HotSpot generate four-lane NEON arithmetic.
  * Fusing calibration, packing and short stores prevented vectorization in measured prototypes.
- * Keep narrowing separate; see benchmarks/push-display for compatibility and performance evidence.
+ * Keep narrowing separate.
  */
 final class PushFrameEncoder
 {

@@ -97,6 +97,13 @@ public interface ControllerView
     }
 
 
+    /** Combinations of held buttons and one of this view's own controls. Held buttons need no claim. */
+    default List<Shortcut> shortcuts ()
+    {
+        return List.of ();
+    }
+
+
     /**
      * Declare physical continuous controls mapped to bounded parameter slots by this view.
      *

@@ -89,8 +89,9 @@ class SessionViewTest
     {
         final Fixture f = new Fixture (8);
         f.modifier (modifier, true);
-        final var effects = f.edge (PAD, true);
-        assertEquals (new ConsumeControllerButtonEffect (PushControlIds.button (modifier)), effects.getFirst ());
+        final List<CoreEffect> effects = new ArrayList<> (f.edge (PAD, true));
+        // Stop belongs to the core, so there is no shell release to suppress.
+        assertEquals (!modifier.equals ("STOP_CLIP"), effects.remove (new ConsumeControllerButtonEffect (PushControlIds.button (modifier))));
         final CoreEffect expected = switch (modifier)
         {
             case "SELECT" -> new SessionActionEffect (f.target (0, 0), Action.SELECT);
@@ -99,8 +100,7 @@ class SessionViewTest
             case "STOP_CLIP" -> new TrackEffect ("track-0", TrackEffect.Action.STOP);
             default -> null;
         };
-        assertEquals (expected == null ? 1 : 2, effects.size ());
-        if (expected != null) assertEquals (expected, effects.getLast ());
+        assertEquals (expected == null ? List.of () : List.of (expected), effects);
         assertTrue (f.edge (PAD, false).isEmpty ());
         if (modifier.equals ("STOP_CLIP")) assertTrue (f.edge (PushControlIds.button (modifier), false).isEmpty ());
     }
@@ -121,7 +121,7 @@ class SessionViewTest
         f.sceneOffset = 8;
         f.generation++;
         f.tick ();
-        assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button ("DUPLICATE"))), f.edge (PushControlIds.pad (58), true));
+        assertTrue (f.edge (PushControlIds.pad (58), true).isEmpty ());
     }
 
     @ParameterizedTest
@@ -136,8 +136,9 @@ class SessionViewTest
             assertEquals (List.of (new ConsumeControllerButtonEffect (PushControlIds.button (modifier)), new SessionActionEffect (target, modifier.equals ("DELETE") ? Action.REMOVE : Action.DUPLICATE)), down);
         else
         {
-            assertEquals (new SessionActionEffect (target, Action.SELECT), down.getFirst ());
-            assertEquals (new ShowHostNotificationEffect ("Scene 0"), down.get (1));
+            final var action = modifier.equals ("SELECT") ? new ConsumeControllerButtonEffect (PushControlIds.button (modifier)) : new SessionActionEffect (target, modifier.equals ("SHIFT") ? Action.LAUNCH_ALT : Action.LAUNCH);
+            assertEquals (Set.of (new SessionActionEffect (target, Action.SELECT), new ShowHostNotificationEffect ("Scene 0"), action), Set.copyOf (down));
+            assertEquals (3, down.size ());
         }
         f.modifier ("SHIFT", !modifier.equals ("SHIFT"));
         assertEquals (modifier.isEmpty () || modifier.equals ("SHIFT") ? List.of (new SessionActionEffect (target, modifier.equals ("SHIFT") ? Action.RELEASE_ALT : Action.RELEASE)) : List.of (), f.edge (SCENE, false));
@@ -261,7 +262,7 @@ class SessionViewTest
         f.modifier ("SHIFT", shift);
         final var routes = f.workspace.activate (f.snapshot ()).desiredInputRoutes ();
         assertEquals (Optional.of (InputRouteMode.EXCLUSIVE), routes.mode (PushControlIds.button ("ARROW_DOWN"), InputKind.BUTTON));
-        assertEquals (Optional.empty (), routes.mode (PushControlIds.button ("ARROW_LEFT"), InputKind.BUTTON));
+        assertEquals (Optional.of (InputRouteMode.OBSERVE), routes.mode (PushControlIds.button ("ARROW_LEFT"), InputKind.BUTTON));
         assertEquals (List.of (new SetSessionBankPositionEffect (f.generation, f.shape, -1, shift ? 8 : 1)), f.edge (PushControlIds.button ("ARROW_DOWN"), true));
         assertTrue (f.edge (PushControlIds.button ("ARROW_DOWN"), false).isEmpty ());
         f.sceneOffset = shift ? 8 : 1;

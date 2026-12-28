@@ -83,18 +83,16 @@ public final class AccentControlView implements ControllerView
         private Press () { super (AccentControlView.this.pages, null); }
 
         @Override
-        List<CoreEffect> onLong (final ControllerSnapshot snapshot)
+        void onLong (final ControllerSnapshot snapshot)
         {
             this.open (AccentControlView.this.pages.temporary (this.origin, "ACCENT"));
-            return List.of ();
         }
 
         @Override
-        List<CoreEffect> onRelease (final ControllerSnapshot snapshot)
+        void onRelease (final ControllerSnapshot snapshot)
         {
             if (this.longSeen ()) this.close ();
             else this.then (latest -> AccentControlView.this.toggle (latest, true));
-            return List.of ();
         }
     }
 }

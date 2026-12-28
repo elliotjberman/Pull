@@ -98,8 +98,7 @@ Ribbon behavior and Shift-strip entry remain partly in frozen handlers.
 state. `ControllerPageDisplaySnapshot` fences that state by observed mode; core owns formatting
 and full-page assembly. Missing or mismatched observations clear the owned display. Browser
 selection and note values come from host read-back; note observation is separate from the legacy
-editor's optimistic working copy. See the
-[display cutover audit](docs/migrations/ui-library-completion.md) for bounds and the piano-roll deferral.
+editor's optimistic working copy.
 
 Track Details renders and controls the private selected track. Unavailable selection clears track
 action lights and disarms track edits. The track Color picker owns the full grid, waits for native
@@ -145,7 +144,17 @@ Every Session, VS, Drum and Note page that shows the track footer uses the same
 monitoring, both without selecting it; held Shift lights observed monitoring in green. Groups,
 returns and Master have no monitor chord and keep their existing Shift behavior.
 
-Any button except a pad can be held as a modifier; which chords exist is the core's decision alone.
+Button combinations work like hotkeys. A view lists each one in `shortcuts ()`: the held buttons, the
+control that completes it and an action. `InputGestureRouter` checks the list in one place on every
+press. On a match the action runs instead of the ordinary press, and no button involved also does its
+own thing on release, whichever is released first. A new combination is one list entry; views never
+mark buttons as used and need no claim for the held ones. Any button except a pad can be held.
+
+- Select, Delete, Duplicate and Stop drop their own action as soon as any other button is pressed,
+  listed or not. Every other button keeps its action unless a listed combination uses it.
+- With several matches the button pressed last decides, then the larger combination.
+- Shift only changes meanings, so pressing it cancels nothing and nothing cancels it.
+- Frozen shell pages keep handling their own combinations until they migrate.
 
 Selected-track Mute/Solo is page-independent. Stop normally targets the private selected track;
 its supported chords target the exact Session bank/track and consume the plain release action.

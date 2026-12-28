@@ -46,7 +46,7 @@ class UndoRedoViewTest
 
 
     @Test
-    void releaseUsesCurrentShiftAndAllOtherEdgesAreInert ()
+    void releaseUndoesAndShiftAtThePressRedoesWhicheverIsReleasedFirst ()
     {
         final Fixture fixture = new Fixture ();
         assertEquals (InputRouteMode.EXCLUSIVE, fixture.initial.desiredInputRoutes ().modeOrNull (UNDO, InputKind.BUTTON));
@@ -56,10 +56,12 @@ class UndoRedoViewTest
         assertEquals (List.of (new ProjectHistoryEffect ("project-a", ProjectHistoryAction.UNDO)), fixture.edge (InputPhase.END).effects ());
         fixture.edge (InputPhase.BEGIN);
         fixture.pressed.add (SHIFT);
-        assertEquals (List.of (new ProjectHistoryEffect ("project-a", ProjectHistoryAction.REDO)), fixture.edge (InputPhase.END).effects ());
+        assertEquals (List.of (new ProjectHistoryEffect ("project-a", ProjectHistoryAction.UNDO)), fixture.edge (InputPhase.END).effects (), "Shift after the press changes nothing");
+        assertEquals (List.of (new ProjectHistoryEffect ("project-a", ProjectHistoryAction.REDO)), fixture.edge (InputPhase.BEGIN).effects ());
+        assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
         fixture.edge (InputPhase.BEGIN);
         fixture.pressed.remove (SHIFT);
-        assertEquals (List.of (new ProjectHistoryEffect ("project-a", ProjectHistoryAction.UNDO)), fixture.edge (InputPhase.END).effects ());
+        assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
     }
 
 
@@ -75,8 +77,9 @@ class UndoRedoViewTest
         assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
         fixture.pressed.add (SHIFT);
         assertEquals (new RgbColor (255, 255, 255), fixture.edge (InputPhase.BEGIN).desiredOutput ().lights ().get (UNDO));
+        fixture.edge (InputPhase.END);
         fixture.canRedo = false;
-        assertTrue (fixture.edge (InputPhase.END).effects ().isEmpty ());
+        assertTrue (fixture.edge (InputPhase.BEGIN).effects ().isEmpty ());
     }
 
 

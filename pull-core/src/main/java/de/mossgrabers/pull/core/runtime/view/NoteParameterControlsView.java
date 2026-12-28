@@ -82,18 +82,31 @@ public final class NoteParameterControlsView implements ControllerView
             for (final var slot: this.parameterGroup (input.controlId (), snapshot)) this.intents.remove (ParameterAlignment.target (snapshot, slot).target ());
             return List.of ();
         }
-        final boolean reset = input.kind () == InputKind.TOUCH && input.phase () == InputPhase.BEGIN && snapshot.pressedControls ().contains (PushControlIds.button ("DELETE"));
-        if (!reset && input.kind () != InputKind.RELATIVE) return List.of ();
-        if (!reset && !snapshot.bridge ().encoderConfiguration ().available ()) return List.of ();
-        final List<CoreEffect> effects = new ArrayList<> ();
-        if (reset) effects.add (new ConsumeControllerButtonEffect (PushControlIds.button ("DELETE")));
+        if (input.kind () != InputKind.RELATIVE || !snapshot.bridge ().encoderConfiguration ().available ()) return List.of ();
         final var role = roles (snapshot)[column];
-        for (final var slot: this.parameterGroup (input.controlId (), snapshot))
+        return this.set (input.controlId (), snapshot, value -> {
+            double changed = value;
+            for (final long sample: input.relativeSamples ()) changed = change (role, changed, sample, this.shift, snapshot.bridge ().encoderConfiguration ());
+            return changed;
+        });
+    }
+
+    @Override
+    public List<Shortcut> shortcuts ()
+    {
+        return List.of (new Shortcut (Set.of (PushControlIds.button ("DELETE")), InputKind.TOUCH, SurfaceArea.ENCODER_TOUCHES.controls (), (knob, snapshot) -> {
+            final var role = roles (snapshot)[column (knob)];
+            return this.set (knob, snapshot, value -> reset (role));
+        }));
+    }
+
+    private List<CoreEffect> set (final ControlId knob, final ControllerSnapshot snapshot, final java.util.function.DoubleUnaryOperator change)
+    {
+        final List<CoreEffect> effects = new ArrayList<> ();
+        for (final var slot: this.parameterGroup (knob, snapshot))
         {
             final var target = ParameterAlignment.target (snapshot, slot);
-            double value = this.intents.getOrDefault (target.target (), target.value ());
-            if (reset) value = reset (role);
-            else for (final long sample: input.relativeSamples ()) value = change (role, value, sample, this.shift, snapshot.bridge ().encoderConfiguration ());
+            final double value = change.applyAsDouble (this.intents.getOrDefault (target.target (), target.value ()));
             this.intents.put (target.target (), value);
             effects.add (new SetCurrentParameterValueEffect (target.target (), value));
         }

@@ -33,6 +33,61 @@ public final class InputGestureRouter
     /** Capture all physical events before page admission and before Snapback sees motion. */
     public Dispatch capture (final CoreEvent event, final CompiledWorkspace current, final ControllerSnapshot snapshot)
     {
+        final Dispatch dispatch = this.admit (event, current, snapshot);
+        // The shell reports a press of some buttons it still owns only as the action it runs.
+        if (event instanceof ControllerActionEvent || dispatch.edge != null && dispatch.edge.phase == InputPhase.BEGIN)
+            this.checkShortcuts (dispatch, current, snapshot);
+        return dispatch;
+    }
+
+    /** The one place which decides what a press means together with the buttons held at that moment. */
+    private void checkShortcuts (final Dispatch dispatch, final CompiledWorkspace current, final ControllerSnapshot snapshot)
+    {
+        final Gesture gesture = dispatch.gesture;
+        final Key pressed = dispatch.edge == null ? null : dispatch.edge.key;
+        final Set<ControlId> down = this.viewSnapshot (snapshot).pressedControls ();
+        final Set<ControlId> used = new LinkedHashSet<> ();
+        if (gesture != null)
+        {
+            gesture.shortcut = this.shortcut (current, pressed, down);
+            gesture.resetting = gesture.shortcut == null && gesture.binding.parameterTouch && down.contains (Shortcut.DELETE);
+            if (gesture.shortcut != null) used.addAll (gesture.shortcut.shortcut ().held ());
+            if (gesture.resetting) used.add (Shortcut.DELETE);
+        }
+        final boolean button = pressed == null || pressed.kind == InputKind.BUTTON && !pressed.control.equals (Shortcut.SHIFT);
+        if (button || !used.isEmpty ()) used.addAll (Shortcut.MODIFIERS);
+        used.retainAll (down);
+        used.remove (Shortcut.SHIFT);
+        if (pressed != null) used.remove (pressed.control);
+        used.forEach (control -> this.use (control, dispatch.immediateEffects));
+        if (gesture == null || gesture.shortcut == null || pressed.kind == InputKind.TOUCH) return;
+        gesture.receivers = dispatch.receivers = List.of ();
+        if (pressed.kind == InputKind.BUTTON) this.use (pressed.control, dispatch.immediateEffects);
+    }
+
+    private CompiledWorkspace.ShortcutOwner shortcut (final CompiledWorkspace current, final Key pressed, final Set<ControlId> down)
+    {
+        final List<ControlId> pressOrder = this.held.keySet ().stream ().map (Key::control).toList ();
+        return current.shortcuts (pressed.control, pressed.kind).stream ().filter (owner -> down.containsAll (owner.shortcut ().held ()))
+            .max (Comparator.<CompiledWorkspace.ShortcutOwner> comparingInt (owner -> owner.shortcut ().held ().stream ().mapToInt (pressOrder::indexOf).max ().orElseThrow ())
+                .thenComparingInt (owner -> owner.shortcut ().held ().size ())).orElse (null);
+    }
+
+    /** Drop what a held button would do on its own. It still counts as held for the next press. */
+    private void use (final ControlId control, final List<CoreEffect> effects)
+    {
+        final Gesture gesture = this.held.get (new Key (control, InputKind.BUTTON));
+        if (gesture != null)
+        {
+            if (gesture.used) return;
+            gesture.used = true;
+            if (gesture.coreOwned) return;
+        }
+        effects.add (new ConsumeControllerButtonEffect (control));
+    }
+
+    private Dispatch admit (final CoreEvent event, final CompiledWorkspace current, final ControllerSnapshot snapshot)
+    {
         final Edge edge = edge (event);
         if (edge == null)
         {
@@ -56,14 +111,14 @@ public final class InputGestureRouter
                 previous.binding.target.equals (binding.target) || binding.target instanceof InputTarget.Clip &&
                 previous.key.equals (edge.key) && previous.finishRevision >= 0 && previous.binding.target instanceof InputTarget.Clip);
             if (binding == null || busy || this.gestures.size () >= CAPACITY) return new Dispatch (event, List.of (), null, edge, true);
-            gesture = new Gesture (edge.key, binding);
+            gesture = new Gesture (edge.key, binding, !current.exclusiveOwners (press (edge.key)).isEmpty ());
             this.held.put (edge.key, gesture);
             this.gestures.add (gesture);
         }
         else
         {
             gesture = this.current (edge.key);
-            if (gesture == null || edge.phase == InputPhase.LONG && gesture.longDelivered)
+            if (gesture == null || gesture.used || edge.phase == InputPhase.LONG && gesture.longDelivered)
                 return new Dispatch (event, List.of (), null, edge, true);
             if (edge.phase == InputPhase.LONG) gesture.longDelivered = true;
         }
@@ -73,12 +128,14 @@ public final class InputGestureRouter
     public ResolvedControllerAction resolveAction (final Dispatch dispatch, final ControllerSnapshot snapshot)
     {
         final Gesture gesture = dispatch.gesture;
-        if (gesture == null || dispatch.edge == null || dispatch.edge.phase != InputPhase.BEGIN || gesture.binding.action == null)
-            return null;
+        if (gesture == null || dispatch.edge == null || dispatch.edge.phase != InputPhase.BEGIN) return null;
+        final CompiledWorkspace.ShortcutOwner shortcut = gesture.shortcut;
+        if (shortcut == null ? gesture.binding.action == null : !shortcut.shortcut ().changesParameters ()) return null;
         if (this.actions.size () >= DesiredParameterInteraction.PENDING_ACTION_CAPACITY)
             throw new IllegalStateException ("Pending input actions exceed their bounded capacity");
-        final ResolvedControllerAction action = gesture.binding.action.resolve ((ControllerInputEvent) dispatch.event, this.viewSnapshot (snapshot));
-        this.actions.put (action, new PendingAction (gesture.key, gesture.binding));
+        final ResolvedControllerAction action = shortcut == null ? gesture.binding.action.resolve ((ControllerInputEvent) dispatch.event, this.viewSnapshot (snapshot)) :
+            ResolvedControllerAction.ofLatest (Shortcut.CHANGES_PARAMETERS, latest -> shortcut.shortcut ().action ().run (gesture.key.control, latest));
+        this.actions.put (action, new PendingAction (gesture.key, gesture.binding, shortcut == null ? gesture.binding.action.view () : shortcut.view ()));
         return action;
     }
 
@@ -90,16 +147,11 @@ public final class InputGestureRouter
         final Gesture gesture = dispatch.gesture;
         if (gesture != null && dispatch.edge != null && gesture.binding.parameterTouch && dispatch.edge.phase == InputPhase.BEGIN)
         {
-            final boolean resetting = this.viewSnapshot (snapshot).pressedControls ().contains (PushControlIds.button ("DELETE"));
-            gesture.touchAdmitted = !resetting || gesture.binding.touchAfterReset;
+            gesture.touchAdmitted = !gesture.resetting || gesture.binding.touchAfterReset;
             gesture.automationCleanup = gesture.binding.stopAutomation;
             gesture.project = snapshot.bridge ().automation ().projectIdentity ();
-            if (resetting)
-            {
-                effects.add (new ConsumeControllerButtonEffect (PushControlIds.button ("DELETE")));
-                if (gesture.binding.target instanceof final InputTarget.Parameter parameter)
-                    effects.add (new ResetParameterEffect (parameter.reference ()));
-            }
+            if (gesture.resetting && gesture.binding.target instanceof final InputTarget.Parameter parameter)
+                effects.add (new ResetParameterEffect (parameter.reference ()));
         }
         for (final ControllerView view: dispatch.receivers)
         {
@@ -107,6 +159,12 @@ public final class InputGestureRouter
             final ControllerSnapshot inputs = dispatch.event instanceof ControllerInputEvent input && input.kind () == InputKind.CHANNEL_PRESSURE ? this.groupInputSnapshot (view, snapshot) : this.viewSnapshot (snapshot);
             final List<CoreEffect> emitted = view.handle (dispatch.event, inputs);
             if (!emitted.isEmpty ()) this.retainEffectRequirements (view);
+            effects.addAll (emitted);
+        }
+        if (gesture != null && gesture.shortcut != null && dispatch.edge != null && dispatch.edge.phase == InputPhase.BEGIN)
+        {
+            final List<CoreEffect> emitted = gesture.shortcut.shortcut ().action ().run (gesture.key.control, this.viewSnapshot (snapshot));
+            if (!emitted.isEmpty ()) this.retainEffectRequirements (gesture.shortcut.view ());
             effects.addAll (emitted);
         }
         return List.copyOf (effects);
@@ -118,7 +176,7 @@ public final class InputGestureRouter
         final PendingAction pending = this.actions.remove (action);
         if (pending != null && pending.cancelled) return List.of ();
         final List<CoreEffect> effects = action.dispatch (this.viewSnapshot (snapshot));
-        if (pending != null && !effects.isEmpty ()) this.retainEffectRequirements (pending.binding.action.view ());
+        if (pending != null && !effects.isEmpty ()) this.retainEffectRequirements (pending.view);
         return effects;
     }
 
@@ -165,7 +223,7 @@ public final class InputGestureRouter
                         if (!effects.isEmpty ()) this.retainEffectRequirements (view);
                     }
                 gesture.receivers = intersection (binding.receivers, gesture.receivers);
-                if (gesture.receivers.isEmpty () && gesture.binding.action == null) gesture.cancelled = true;
+                if (gesture.receivers.isEmpty () && gesture.binding.action == null && gesture.shortcut == null && gesture.key.kind != InputKind.BUTTON) gesture.cancelled = true;
             }
         }
         for (final var pending: this.actions.entrySet ())
@@ -175,7 +233,7 @@ public final class InputGestureRouter
             action.cancelled = true;
             final List<CoreEffect> effects = pending.getKey ().cancel ();
             this.cleanup.addAll (effects);
-            if (!effects.isEmpty ()) this.retainEffectRequirements (action.binding.action.view ());
+            if (!effects.isEmpty ()) this.retainEffectRequirements (action.view);
         }
         this.finalizeReady (snapshot);
     }
@@ -187,7 +245,7 @@ public final class InputGestureRouter
             if (gesture.finishRevision >= 0 || !gesture.cancelled && this.held.get (gesture.key) == gesture) continue;
             gesture.finishRevision = snapshot.revision ();
             this.held.replace (gesture.key, gesture, null);
-            if (gesture.cancelled)
+            if (gesture.cancelled || gesture.used)
                 for (final ControllerView view: gesture.receivers)
                 {
                     final List<CoreEffect> effects = view.cancel (gesture.key.control, gesture.key.kind, gesture.binding.targets.get (view), snapshot);
@@ -243,10 +301,11 @@ public final class InputGestureRouter
 
     private static Binding binding (final CompiledWorkspace current, final Key key, final Map<ControlId, ParameterSlot> slots, final ControllerSnapshot snapshot)
     {
-        final var input = new ControllerInputEvent (0, 0, key.control, key.kind, InputPhase.BEGIN, 1);
+        final var input = press (key);
         final List<ControllerView> receivers = current.receivers (input);
         final CompiledWorkspace.ActionOwner action = current.actionOwner (input);
-        if (receivers.isEmpty () && action == null) return null;
+        // Any button can be held for a shortcut, also one no view asked for.
+        if (receivers.isEmpty () && action == null && key.kind != InputKind.BUTTON) return null;
         final List<ControllerView> owners = action != null ? List.of (action.view ()) : current.exclusiveOwners (input);
         final Map<ControllerView, InputTarget> targets = new LinkedHashMap<> ();
         final Set<ControllerView> participants = new LinkedHashSet<> (receivers);
@@ -263,7 +322,8 @@ public final class InputGestureRouter
             }
             targets.put (view, target);
         }
-        if (targets.isEmpty () || owners.stream ().anyMatch (owner -> !targets.containsKey (owner))) return null;
+        if (owners.stream ().anyMatch (owner -> !targets.containsKey (owner))) return null;
+        if (targets.isEmpty ()) return key.kind != InputKind.BUTTON ? null : new Binding (List.of (), List.of (), null, new InputTarget.Local (key.control), Map.of (), false, true, true);
         final ControllerView principal = owners.isEmpty () ? targets.keySet ().iterator ().next () : owners.get (0);
         final boolean parameterTouch = key.kind == InputKind.TOUCH && principal.parameterTouchControls (snapshot).contains (key.control);
         return new Binding (receivers.stream ().filter (targets::containsKey).toList (), owners, action, targets.get (principal), Map.copyOf (targets), parameterTouch, principal.touchAfterReset (), principal.stopAutomationOnTouchRelease ());
@@ -316,6 +376,7 @@ public final class InputGestureRouter
     }
     private void retainEffectRequirements (final ControllerView view) { this.emittedSubscriptions.addAll (view.bridgeSubscriptions ()); this.emittedBanks.addAll (view.parameterBanks ()); }
     private static List<ControllerView> intersection (final List<ControllerView> current, final List<ControllerView> original) { return original.stream ().filter (current::contains).toList (); }
+    private static ControllerInputEvent press (final Key key) { return new ControllerInputEvent (0, 0, key.control, key.kind, InputPhase.BEGIN, 1); }
     private static Key companion (final CoreEvent event)
     {
         final ControlId control;
@@ -353,33 +414,42 @@ public final class InputGestureRouter
     public static final class Dispatch
     {
         private final CoreEvent event;
-        private final List<ControllerView> receivers;
+        private List<ControllerView> receivers;
         private final Gesture gesture;
         private final Edge edge;
         private final boolean suppressed;
+        private final List<CoreEffect> immediateEffects = new ArrayList<> ();
         private boolean delivered;
         private Dispatch (final CoreEvent event, final List<ControllerView> receivers, final Gesture gesture, final Edge edge, final boolean suppressed)
         { this.event = event; this.receivers = receivers; this.gesture = gesture; this.edge = edge; this.suppressed = suppressed; }
         public boolean suppressed () { return this.suppressed; }
+        /** What this press does to the buttons held with it, even if its own action waits. */
+        public List<CoreEffect> immediateEffects () { return List.copyOf (this.immediateEffects); }
     }
     private static final class Gesture
     {
         private final Key key;
         private final Binding binding;
+        private final boolean coreOwned;
         private List<ControllerView> receivers;
+        private CompiledWorkspace.ShortcutOwner shortcut;
+        private boolean resetting;
+        // A shortcut took this press over, so its release does nothing.
+        private boolean used;
         private boolean cancelled;
         private boolean longDelivered;
         private boolean touchAdmitted;
         private boolean automationCleanup;
         private String project = "";
         private long finishRevision = -1;
-        private Gesture (final Key key, final Binding binding) { this.key = key; this.binding = binding; this.receivers = binding.receivers; }
+        private Gesture (final Key key, final Binding binding, final boolean coreOwned) { this.key = key; this.binding = binding; this.coreOwned = coreOwned; this.receivers = binding.receivers; }
     }
     private static final class PendingAction
     {
         private final Key key;
         private final Binding binding;
+        private final ControllerView view;
         private boolean cancelled;
-        private PendingAction (final Key key, final Binding binding) { this.key = key; this.binding = binding; }
+        private PendingAction (final Key key, final Binding binding, final ControllerView view) { this.key = key; this.binding = binding; this.view = view; }
     }
 }
