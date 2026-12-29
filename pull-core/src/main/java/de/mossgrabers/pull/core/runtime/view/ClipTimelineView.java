@@ -39,6 +39,9 @@ final class ClipTimelineView implements ControllerView
     private boolean extended;
     private Optional<LauncherClipSnapshot.Target> editing = Optional.empty ();
     private LauncherClipSnapshot previous = LauncherClipSnapshot.empty ();
+    private enum Wrap { ALIGNED, COUNT_FIRST, POSITION_FIRST }
+
+    private Wrap wrap = Wrap.ALIGNED;
     private boolean moving;
 
     @Override public String id () { return "clip-timeline"; }
@@ -91,15 +94,42 @@ final class ClipTimelineView implements ControllerView
             return;
         }
         if (!clip.target ().equals (this.previous.target ()) || clip.loopStart () != this.previous.loopStart () || clip.loopLength () != this.previous.loopLength ())
+        {
             this.moving = false;
+            this.wrap = Wrap.ALIGNED;
+        }
+        else
+            this.observeMotion (this.previous.progress ().orElseThrow (), clip.progress ().orElseThrow ());
+        this.previous = clip;
+    }
+
+    // The two host values are independent. The count can increment even before the
+    // final position step. Keep drawing the reported step until the position wraps.
+    private void observeMotion (final LauncherClipSnapshot.Progress before, final LauncherClipSnapshot.Progress now)
+    {
+        if (now.equals (before)) return;
+        final int count = now.loops () - before.loops ();
+        if (count < 0 || count > 1)
+        {
+            this.moving = false;
+            this.wrap = Wrap.ALIGNED;
+        }
+        else if (now.step () < before.step ())
+        {
+            this.moving = count == 1 || this.wrap == Wrap.COUNT_FIRST;
+            this.wrap = this.moving ? Wrap.ALIGNED : Wrap.POSITION_FIRST;
+        }
+        else if (count == 1 && this.wrap == Wrap.POSITION_FIRST)
+        {
+            this.moving = true;
+            this.wrap = Wrap.ALIGNED;
+        }
         else
         {
-            final var before = this.previous.progress ().orElseThrow ();
-            final var now = clip.progress ().orElseThrow ();
-            if (!now.equals (before))
-                this.moving = now.loops () == before.loops () ? now.step () > before.step () : now.loops () == before.loops () + 1 && now.step () < before.step ();
+            if (now.step () > before.step ()) this.moving = true;
+            if (count == 1) this.wrap = Wrap.COUNT_FIRST;
+            else if (this.wrap == Wrap.POSITION_FIRST) this.wrap = Wrap.ALIGNED;
         }
-        this.previous = clip;
     }
 
     @Override

@@ -97,18 +97,21 @@ class ClipTimelineTest
         // Progress wraps before the counter catches up. A repeated sample isn't a new step.
         host.bridge (bridge (clip (A, 16, 0, 0)));
         assertEquals (0, changedPads (host));
-        host.bridge (bridge (clip (A, 16, 0, 1)));
         host.controllerTick ();
         assertEquals (0, changedPads (host));
+        host.bridge (bridge (clip (A, 16, 0, 1)));
+        assertNotEquals (TEAL, light (host, FIRST));
         host.bridge (bridge (clip (A, 16, 1, 1)));
         assertNotEquals (TEAL, light (host, SECOND));
 
         // The counter arrives first on the next wrap.
-        host.bridge (bridge (clip (A, 16, 63, 1)));
+        host.bridge (bridge (clip (A, 16, 62, 1)));
+        host.bridge (bridge (clip (A, 16, 62, 2)));
+        assertNotEquals (TEAL, light (host, PushControlIds.pad (7)));
         host.bridge (bridge (clip (A, 16, 63, 2)));
-        assertEquals (0, changedPads (host));
+        assertNotEquals (TEAL, light (host, PushControlIds.pad (8)));
         host.bridge (bridge (clip (A, 16, 0, 2)));
-        assertEquals (0, changedPads (host));
+        assertNotEquals (TEAL, light (host, FIRST));
         host.bridge (bridge (clip (A, 16, 2, 2)));
         assertEquals (1, changedPads (host));
 
