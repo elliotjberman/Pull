@@ -183,6 +183,21 @@ class SessionViewTest
         assertEquals (action == 2 ? List.of () : List.of (new ClipEffect (target, Action.RELEASE)), f.edge (PAD, false));
     }
 
+    /** While playback is stopped Bitwig only queues the recording: the launch is what starts both. */
+    @Test
+    void aQueuedRecordingIsLaunchedWithoutWaitingForPlayback ()
+    {
+        final Fixture f = new Fixture (8);
+        f.armed = true;
+        f.content = false;
+        f.edge (PAD, true);
+        f.edge (PAD, false);
+        assertTrue (f.tick ().isEmpty ());
+        f.recordingQueued = true;
+        assertEquals (List.of (new ClipEffect (f.clip (0, 0), Action.LAUNCH), new ClipEffect (f.clip (0, 0), Action.RELEASE)), f.tick ());
+        assertTrue (f.tick ().isEmpty ());
+    }
+
     /** Recording below the last scene makes Bitwig add scenes, which must not look like the slot moved. */
     @ParameterizedTest
     @ValueSource (ints = { 0, 1 })

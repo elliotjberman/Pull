@@ -255,7 +255,8 @@ public final class SessionView implements ControllerView
                 continue;
             }
             final var slot = slot (entry.getKey (), snapshot);
-            if (intent.created () ? !slot.hasContent () : !slot.recording ()) continue;
+            // While playback is stopped Bitwig only queues the recording; launching it starts both.
+            if (intent.created () ? !slot.hasContent () : !slot.recording () && !slot.recordingQueued ()) continue;
             iterator.remove ();
             if (intent.created ()) effects.add (new ClipEffect (clip, ClipEffect.Action.SELECT));
             effects.add (this.launch (entry.getKey (), clip, false));
