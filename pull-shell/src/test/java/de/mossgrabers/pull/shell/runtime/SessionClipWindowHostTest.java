@@ -598,15 +598,15 @@ class SessionClipWindowHostTest
                 final int sceneIndex = row;
                 final SceneImpl nativeScene = new SceneImpl (nativeHost, proxy (Scene.class, (ignored, method, args) -> switch (method.getName ())
                 {
-                    case "deleteObject", "selectInEditor" -> {
-                        this.requests.add ("scene:" + sceneIndex + ":" + ("deleteObject".equals (method.getName ()) ? "remove" : "select"));
+                    case "deleteObject", "duplicateObject", "selectInEditor" -> {
+                        this.requests.add ("scene:" + sceneIndex + ":" + switch (method.getName ())
+                        {
+                            case "deleteObject" -> "remove";
+                            case "duplicateObject" -> "duplicate";
+                            default -> "select";
+                        });
                         yield null;
                     }
-                    case "nextSceneInsertionPoint" -> proxy (InsertionPoint.class, (point, action, arguments) -> {
-                        if ("copySlotsOrScenes".equals (action.getName ()))
-                            this.requests.add ("scene:" + sceneIndex + ":duplicate");
-                        return nativeValue (action.getReturnType ());
-                    });
                     default -> nativeValue (method.getReturnType ());
                 }), row);
                 scenes[row] = proxy (IScene.class, (ignored, method, args) -> switch (method.getName ())

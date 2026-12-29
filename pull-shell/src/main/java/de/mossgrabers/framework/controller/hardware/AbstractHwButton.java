@@ -103,6 +103,8 @@ public abstract class AbstractHwButton extends AbstractHwInputControl implements
         synchronized (this.buttonStateLock)
         {
             this.physicalState = ButtonEvent.DOWN;
+            // Reset here since the command may run later, after this press was already consumed
+            this.isConsumed = false;
             this.scheduleCounter++;
             this.host.scheduleTask (this::checkButtonState, this.optimizer.getTimeout ());
         }
@@ -279,7 +281,6 @@ public abstract class AbstractHwButton extends AbstractHwInputControl implements
         synchronized (this.buttonStateLock)
         {
             this.legacyState = ButtonEvent.DOWN;
-            this.isConsumed = false;
         }
 
         this.pressedVelocity = velocity;

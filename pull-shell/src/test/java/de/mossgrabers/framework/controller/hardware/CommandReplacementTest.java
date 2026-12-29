@@ -95,6 +95,29 @@ class CommandReplacementTest
 
 
     @Test
+    void aButtonConsumedWhileItsCommandWaitsStaysConsumedUntilTheNextPress ()
+    {
+        final FakeButton button = new FakeButton ();
+        final List<ButtonEvent> commandEvents = new ArrayList<> ();
+        final List<Runnable> waiting = new ArrayList<> ();
+        button.bind ( (event, velocity) -> commandEvents.add (event));
+        button.installEventArbitrator ( (event, velocity, command) -> waiting.add (command));
+
+        button.trigger (ButtonEvent.DOWN, 1.0);
+        button.setConsumed ();
+        button.trigger (ButtonEvent.UP, 0.0);
+        waiting.forEach (Runnable::run);
+        assertEquals (List.of (ButtonEvent.DOWN), commandEvents);
+
+        waiting.clear ();
+        button.trigger (ButtonEvent.DOWN, 1.0);
+        button.trigger (ButtonEvent.UP, 0.0);
+        waiting.forEach (Runnable::run);
+        assertEquals (List.of (ButtonEvent.DOWN, ButtonEvent.DOWN, ButtonEvent.UP), commandEvents);
+    }
+
+
+    @Test
     void consumedLegacyGestureClearsItsLeaseBeforeNextExclusiveGesture ()
     {
         final FakeButton button = new FakeButton ();
