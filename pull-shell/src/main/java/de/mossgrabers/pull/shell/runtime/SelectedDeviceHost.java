@@ -2,10 +2,10 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.shell.runtime;
 
+import com.bitwig.extension.controller.api.BooleanValue;
 import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.Device;
 import com.bitwig.extension.controller.api.DeviceBank;
-import com.bitwig.extension.controller.api.InsertionPoint;
 import com.bitwig.extension.controller.api.PinnableCursorDevice;
 import com.bitwig.extension.controller.api.SettableBooleanValue;
 import de.mossgrabers.framework.daw.data.bank.ILayerBank;
@@ -31,6 +31,7 @@ final class SelectedDeviceHost
     private final CursorRemoteControlsPage pages;
     private final ILayerBank layers;
     private final DeviceBank chain;
+    private final List<BooleanValue> isSelected = new ArrayList<> ();
 
 
     /** Only during initialization: this creates the device bank and all observers. */
@@ -45,10 +46,11 @@ final class SelectedDeviceHost
             final Device device = this.chain.getItemAt (index);
             device.exists ().markInterested ();
             device.name ().markInterested ();
-            device.position ().markInterested ();
+            final BooleanValue same = device.createEqualsValue (selected);
+            same.markInterested ();
+            this.isSelected.add (same);
         }
         selected.exists ().markInterested ();
-        selected.position ().markInterested ();
         selected.channel ().channelId ().markInterested ();
         selected.isEnabled ().markInterested ();
         selected.isExpanded ().markInterested ();
@@ -103,12 +105,11 @@ final class SelectedDeviceHost
     }
 
 
-    /** A bank slot can hold another device by now, so the position decides which one is selected. */
+    /** Asks Bitwig which slot holds the selected device: its own position is not updated when it is moved. */
     private DeviceLocation location ()
     {
         final String trackId = this.selected.channel ().channelId ().get ();
         final boolean exists = this.selected.exists ().get ();
-        final int position = this.selected.position ().get ();
         final List<String> names = new ArrayList<> ();
         int index = -1;
         for (int slot = 0; slot < DeviceLocation.MAX_DEVICES; slot++)
@@ -116,7 +117,7 @@ final class SelectedDeviceHost
             final Device device = this.chain.getItemAt (slot);
             if (!device.exists ().get ())
                 break;
-            if (exists && device.position ().get () == position)
+            if (exists && this.isSelected.get (slot).get ())
                 index = slot;
             names.add (device.name ().get ());
         }
@@ -157,15 +158,16 @@ final class SelectedDeviceHost
             case SELECT -> device.selectInEditor ();
             case DUPLICATE -> device.afterDeviceInsertionPoint ().copyDevices (device);
             case REMOVE -> device.deleteObject ();
+            // Bitwig selects whatever was moved.
             case MOVE_LEFT ->
             {
                 if (target.index () > 0)
-                    move (device, this.chain.getItemAt (target.index () - 1).beforeDeviceInsertionPoint ());
+                    this.chain.getItemAt (target.index () - 1).beforeDeviceInsertionPoint ().moveDevices (device);
             }
             case MOVE_RIGHT ->
             {
                 if (target.index () + 1 < target.chain ().size ())
-                    move (device, this.chain.getItemAt (target.index () + 1).afterDeviceInsertionPoint ());
+                    this.chain.getItemAt (target.index () + 1).afterDeviceInsertionPoint ().moveDevices (device);
             }
             case SELECT_PARENT -> this.selected.selectParent ();
             case SELECT_LAYER ->
@@ -174,13 +176,5 @@ final class SelectedDeviceHost
                     this.layers.getItem (0).select ();
             }
         }
-    }
-
-
-    /** Bitwig selects whatever was moved, so this moves the device itself and not its neighbour. */
-    private static void move (final Device device, final InsertionPoint destination)
-    {
-        destination.moveDevices (device);
-        device.selectInEditor ();
     }
 }

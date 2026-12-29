@@ -69,8 +69,8 @@ class SelectedDeviceHostTest
         assertRequests (0, Action.SELECT, "Synth.selectInEditor");
         assertRequests (2, Action.REMOVE, "Tool.deleteObject");
         assertRequests (0, Action.DUPLICATE, "after Synth: copy Synth");
-        assertRequests (1, Action.MOVE_LEFT, "before Synth: move EQ", "EQ.selectInEditor");
-        assertRequests (1, Action.MOVE_RIGHT, "after Tool: move EQ", "EQ.selectInEditor");
+        assertRequests (1, Action.MOVE_LEFT, "before Synth: move EQ");
+        assertRequests (1, Action.MOVE_RIGHT, "after Tool: move EQ");
         assertRequests (0, Action.MOVE_LEFT);
         assertRequests (2, Action.MOVE_RIGHT);
         assertRequests (0, new Switch (Property.ENABLED, false), "Synth.isEnabled=false");
@@ -141,7 +141,6 @@ class SelectedDeviceHostTest
                 case "createSiblingsDeviceBank" -> bank;
                 case "channel" -> channel;
                 case "exists" -> value (BooleanValue.class, () -> this.selected >= 0);
-                case "position" -> value (IntegerValue.class, () -> this.selected);
                 case "slotNames" -> value (StringArrayValue.class, () -> new String [] { "Pre FX", "Post FX" });
                 case "isNested", "hasLayers" -> value (BooleanValue.class, () -> this.on.contains (method));
                 case "selectParent" -> this.request ("selected.selectParent");
@@ -166,7 +165,7 @@ class SelectedDeviceHostTest
             return proxy (Device.class, (method, args) -> switch (method)
             {
                 case "exists" -> value (BooleanValue.class, () -> this.position (slot) < this.chain.size ());
-                case "position" -> value (IntegerValue.class, () -> this.position (slot));
+                case "createEqualsValue" -> value (BooleanValue.class, () -> this.position (slot) == this.selected);
                 case "name" -> value (StringValue.class, () -> this.name (slot));
                 case "selectInEditor", "deleteObject" -> this.request (this.name (slot) + "." + method);
                 case "afterDeviceInsertionPoint" -> this.insertion ("after " + this.name (slot));
