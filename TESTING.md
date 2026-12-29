@@ -183,8 +183,22 @@ tools/with-pull-live --owner my-feature
 exit
 ```
 
-Acquisition fails immediately when another agent owns the environment. Continue offline work and
-retry when the current owner finishes. The wrapper is the sole OS-lock owner; commands and detached
+Acquisition fails immediately when another agent owns the environment. Continue offline work, or
+pass `--wait` to queue; waiting sessions take turns, oldest first.
+
+`tools/studio in` gives Bitwig to Elliot and `tools/studio out` gives it back to the agents;
+`tools/studio page` serves the same switch at `http://studio.localhost/`, or at port 8766 when another
+program has port 80. While Elliot is in, a background process holds this lease, so every checkout's
+copy of the wrapper is kept out. An agent that already holds it finishes first, and
+`tools/require-pull-live` tells it that Elliot is back. After a computer restart, run `tools/studio`
+once to resume Elliot's hold.
+
+Agent sessions wait for a turn with `tools/studio use` and release it with `tools/studio done`; see
+`tools/studio --help`. The line pauses while the Mac's screen is locked, because Bitwig stalls there,
+and the display stays on while the lease is held. State lives beside the lock in
+`~/.drivenbymoss/pull/locks`.
+
+The wrapper is the sole OS-lock owner; commands and detached
 descendants cannot keep the lock alive after their supervising wrapper exits, and a per-acquisition
 token prevents those descendants from retaining live authorization. The OS releases the lease if
 the wrapper exits or crashes. `tools/capture-push2-display --stats` remains available without the

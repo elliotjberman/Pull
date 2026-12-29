@@ -17,3 +17,9 @@ supervisor_pid="$(sed -n 's/^pid=//p' "$owner_file")"
 actual_token="$(sed -n 's/^token=//p' "$owner_file")"
 [[ "$supervisor_pid" =~ ^[0-9]+$ && "$supervisor_pid" -gt 1 && "$actual_token" == "$expected_token" ]] || deny
 kill -0 "$supervisor_pid" 2>/dev/null || deny
+
+# The holder may finish, but should know that Elliot wants Bitwig back.
+if grep -qx 'mode=in' "$(dirname "$owner_file")/studio" 2>/dev/null && ! grep -qx 'elliot_asked=true' "$owner_file"
+then
+    echo "Elliot is back in the studio: reach a safe stopping point, then release the live lease." >&2
+fi

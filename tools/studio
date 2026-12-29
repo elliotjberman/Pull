@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""One switch for whether Elliot or the agents have Bitwig, and one line for the agents.
+
+For Elliot:
+  studio                    show who has Bitwig and who is waiting
+  studio in                 Elliot is using Bitwig: agents finish up and stay out
+  studio out                agents may use Bitwig, one at a time
+  studio page               open the same switch in a browser
+
+For Claude and Codex sessions:
+  studio use "WHAT" -- CMD  wait your turn, then run CMD with Bitwig held
+  studio use "WHAT"         wait your turn, then keep Bitwig until "studio done", or
+                            for an hour. Until then "use ... -- CMD" runs CMD at once
+  studio done               release Bitwig, or leave the line
+
+"studio use --elliot-asked" works while Elliot is in, only when Elliot asked for it
+in that session. Flip in or out only when Elliot says so.
+
+The line pauses while the Mac's screen is locked, because Bitwig stalls there. If that
+happens during your turn, "studio use" returns once it is unlocked; you keep your turn.
+"""
+import argparse
+from datetime import datetime, timezone
+import fcntl
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import signal
+import socket
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+LOCKS = Path(os.environ.get("PULL_LIVE_LOCK_DIR") or Path.home() / ".drivenbymoss/pull/locks")
+STUDIO = LOCKS / "studio"
+OWNER = LOCKS / "live.owner"
+REQUESTS = LOCKS / "requests"
+PORT = int(os.environ.get("STUDIO_PORT", "8766"))
+# Port 80 lets the address go without a number. It is optional: another program may be using it.
+SHORT_PORT = int(os.environ.get("STUDIO_SHORT_PORT", "80"))
+# Browsers send every name ending in .localhost to this computer, so this needs no hosts entry.
+HOSTNAME = "studio.localhost"
+WITH_LEASE = Path(__file__).resolve().parent / "with-pull-live"
+PAGE = Path(__file__).resolve().parent / "studio.html"
+ELLIOT = "Elliot (in the studio)"
+HOLD_SECONDS = int(os.environ.get("STUDIO_HOLD_SECONDS", 60 * 60))
+POLL_SECONDS = 0.5
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def read(path):
+    try:
+        return dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line)
+    except OSError:
+        return {}
+
+
+def write(path, values):
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+    temporary.write_text("".join(f"{key}={value}\n" for key, value in values.items()))
+    temporary.replace(path)
+
+
+def alive(record):
+    try:
+        pid = int(record.get("pid", ""))
+        if pid <= 1:
+            return False
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except (OSError, ValueError):
+        return False
+    # After a crash or reboot the recorded process ID can belong to something else.
+    command = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout
+    return not command or "with-pull-live" in command or "tools/studio" in command
+
+
+def elliot_is_in():
+    return read(STUDIO).get("mode") == "in"
+
+
+def screen_is_locked():
+    try:
+        output = subprocess.run(["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True).stdout
+    except OSError:
+        return False
+    return re.search(rb"<key>IOConsoleLocked</key>\s*<true/>", output) is not None
+
+
+def waiters():
+    return [record for path in sorted(REQUESTS.glob("*.waiting")) for record in [read(path)] if alive(record)]
+
+
+def invited_agent_waiting():
+    return any(record.get("elliot_asked") == "true" for record in waiters())
+
+
+# The studio switch's hold on the live lease
+
+def hold():
+    """Hold the live lease while Elliot is in, stepping aside for agents Elliot asked for."""
+    LOCKS.mkdir(parents=True, exist_ok=True)
+    with (LOCKS / "studio.lock").open("w") as only_one:
+        # A holder that is just leaving gives way within a poll; one that is staying keeps this.
+        for _ in range(10):
+            if try_lock(only_one):
+                break
+            time.sleep(0.2)
+        else:
+            return
+        while elliot_is_in():
+            if not invited_agent_waiting():
+                with (LOCKS / "live.lock").open("w") as lease:
+                    if try_lock(lease):
+                        keep_lease()
+            time.sleep(POLL_SECONDS)
+
+
+def try_lock(file):
+    try:
+        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+
+
+def keep_lease():
+    write(OWNER, {"owner": ELLIOT, "pid": os.getpid(), "token": secrets.token_hex(16), "started": now()})
+    try:
+        while elliot_is_in() and not invited_agent_waiting():
+            time.sleep(POLL_SECONDS)
+    finally:
+        OWNER.unlink(missing_ok=True)
+
+
+def start(command):
+    subprocess.Popen([sys.executable, str(Path(__file__).resolve()), command], cwd="/", start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def flip(mode):
+    LOCKS.mkdir(parents=True, exist_ok=True)
+    write(STUDIO, {"mode": mode})
+    if mode == "in":
+        start("hold")
+    # Give the lease a moment to change hands so the answer describes the result.
+    for _ in range(15):
+        owner = read(OWNER).get("owner")
+        if (owner == ELLIOT) == (mode == "in") or (mode == "in" and owner):
+            break
+        time.sleep(0.2)
+
+
+# What agent sessions do for themselves
+
+def mine(record):
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CODEX_THREAD_ID") or ""
+    return record.get("session") == session
+
+
+def use(what, command, elliot_asked):
+    take = [str(WITH_LEASE), "--wait", "--owner", what] + (["--elliot-asked"] if elliot_asked else [])
+    owner = read(OWNER)
+    if mine(owner) and alive(owner):
+        if not command:
+            while screen_is_locked():
+                time.sleep(POLL_SECONDS)
+            print("Bitwig is already yours. Run 'studio done' as soon as you finish.")
+            return
+        os.environ.update(PULL_LIVE_LOCK_OWNER_FILE=str(OWNER), PULL_LIVE_LOCK_TOKEN=owner["token"])
+    if command:
+        os.execv(WITH_LEASE, [*take, "--", *command])
+
+    # Agents run each command in a new shell, so the lease has to outlast this one.
+    keeper = subprocess.Popen([*take, "--", sys.executable, str(Path(__file__).resolve()), "keep"],
+                              start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL)
+    for stop in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(stop, lambda number, _frame: sys.exit(128 + number))
+    print(f"In line for Bitwig: {what}", flush=True)
+    if screen_is_locked():
+        print("The Mac's screen is locked, so the line is paused. You keep your place.", flush=True)
+    try:
+        while read(OWNER).get("pid") != str(keeper.pid):
+            if keeper.poll() is not None:
+                sys.exit("Left the line without getting Bitwig.")
+            time.sleep(0.2)
+    except BaseException:
+        keeper.terminate()
+        raise
+    until = datetime.fromtimestamp(time.time() + HOLD_SECONDS).strftime("%H:%M")
+    print(f"Bitwig is yours until {until}. Run 'studio done' as soon as you finish.")
+
+
+def keep():
+    """Last for one session's turn, not counting time when the screen was locked."""
+    left = HOLD_SECONDS
+    while left > 0:
+        step = min(5, left)
+        time.sleep(step)
+        if not screen_is_locked():
+            left -= step
+
+
+def done():
+    held = [r for r in [*waiters(), read(OWNER)] if mine(r) and alive(r)]
+    for record in held:
+        os.kill(int(record["pid"]), signal.SIGTERM)
+    for _ in range(25):
+        if not any(alive(r) for r in held):
+            print("Done. This session is not in line and does not hold Bitwig.")
+            return
+        time.sleep(0.2)
+    sys.exit("This session's hold on Bitwig did not stop. Check 'studio'.")
+
+
+# What Elliot sees
+
+def known_sessions():
+    """Map each session ID to its title and the link that opens it in its app."""
+    sessions = {}
+    for path in (Path.home() / ".claude/sessions").glob("*.json"):
+        try:
+            record = json.loads(path.read_text())
+            host = record.get("hostSessionId")
+            sessions[record["sessionId"]] = (record.get("name"), f"claude://claude.ai/epitaxy/{host}" if host else "")
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    try:
+        for line in (Path.home() / ".codex/session_index.jsonl").read_text().splitlines():
+            try:
+                record = json.loads(line)
+                sessions[record["id"]] = (record.get("thread_name"), f"codex://threads/{record['id']}")
+            except (ValueError, KeyError, TypeError):
+                continue
+    except OSError:
+        pass
+    return sessions
+
+
+def describe(record, sessions):
+    title, link = sessions.get(record.get("session"), ("", ""))
+    folder = record.get("directory") or record.get("worktree") or ""
+    home = str(Path.home())
+    return {
+        "doing": record.get("owner", ""),
+        "app": {"claude": "Claude", "codex": "Codex"}.get(record.get("app"), ""),
+        "session": title or "",
+        "link": link,
+        "folder": "~" + folder[len(home):] if folder.startswith(home) else folder,
+        "since": record.get("started", ""),
+        "asked": record.get("elliot_asked") == "true",
+    }
+
+
+def state():
+    owner = read(OWNER)
+    holder = owner if owner and alive(owner) else None
+    waiting = waiters()
+    sessions = known_sessions() if holder or waiting else {}
+    return {
+        "mode": "in" if elliot_is_in() else "out",
+        "bitwig_open": subprocess.run(["pgrep", "-x", "BitwigStudio"], capture_output=True).returncode == 0,
+        "agent": describe(holder, sessions) if holder and holder.get("owner") != ELLIOT else None,
+        "protected": bool(holder and holder.get("owner") == ELLIOT),
+        "waiting": [describe(r, sessions) for r in waiting],
+        "screen_locked": screen_is_locked(),
+    }
+
+
+def ago(timestamp):
+    try:
+        then = datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return "unknown time"
+    minutes = (datetime.now(timezone.utc) - then).total_seconds() / 60
+    if minutes < 1:
+        return "just now"
+    return f"{minutes:.0f} min ago" if minutes < 90 else f"{minutes / 60:.0f} h ago"
+
+
+def line(entry):
+    who = " · ".join(filter(None, [entry["app"], entry["session"], entry["folder"]]))
+    return f"{entry['doing']}  ({who}, {ago(entry['since'])})"
+
+
+def show(current):
+    agent = current["agent"]
+    if current["mode"] == "in":
+        print("You're IN the studio. Agents stay out of Bitwig.")
+        if agent and agent["asked"]:
+            print(f"  Using it because you asked: {line(agent)}")
+        elif agent:
+            print(f"  Still finishing: {line(agent)}")
+            print("  Nobody else can start. Bitwig is yours when it lets go.")
+        elif not current["protected"]:
+            print("  Not holding the lease yet. Run 'studio' again in a moment.")
+    else:
+        print("You're OUT of the studio. Agents take turns with Bitwig.")
+        print(f"  Using it: {line(agent)}" if agent else "  No agent has the lease.")
+        if current["screen_locked"]:
+            print("  The Mac's screen is locked, so the line is paused until it is unlocked.")
+    if current["waiting"]:
+        print("Waiting for a turn:")
+        for entry in current["waiting"]:
+            print(f"  {line(entry)}")
+    print(f"Bitwig is {'open' if current['bitwig_open'] else 'closed'}.")
+
+
+# The page
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802 - stdlib handler API
+        if not self.trusted():
+            self.reply(HTTPStatus.FORBIDDEN, {"error": "Unexpected host"})
+        elif self.path == "/":
+            self.reply(HTTPStatus.OK, PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/api/state":
+            self.reply(HTTPStatus.OK, state())
+        else:
+            self.reply(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def do_POST(self):  # noqa: N802 - stdlib handler API
+        # Another website open in the browser must not be able to flip the switch.
+        if not self.trusted() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
+            self.reply(HTTPStatus.FORBIDDEN, {"error": "Unexpected origin"})
+        elif self.path in ("/api/in", "/api/out"):
+            flip(self.path.rsplit("/", 1)[1])
+            self.reply(HTTPStatus.OK, state())
+        else:
+            self.reply(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def trusted(self):
+        port = self.server.server_address[1]
+        return self.headers.get("Host") in [address(name, port) for name in (HOSTNAME, "localhost", "127.0.0.1")]
+
+    def reply(self, status, body, content_type="application/json"):
+        body = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
+
+class ShortAddressServer(ThreadingHTTPServer):
+    """Serve port 80 without admin rights and without letting the network in.
+
+    macOS allows that port only on every interface at once, so tie the socket to loopback and also
+    drop any connection that does not come from this computer.
+    """
+    IP_BOUND_IF = 25  # From macOS netinet/in.h; Python does not name it.
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IP, self.IP_BOUND_IF, socket.if_nametoindex("lo0"))
+        socketserver.TCPServer.server_bind(self)
+
+    def verify_request(self, _request, client_address):
+        return client_address[0] == "127.0.0.1"
+
+
+def address(name, port):
+    return name if port == 80 else f"{name}:{port}"
+
+
+def serve():
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    if sys.platform == "darwin":
+        try:
+            short = ShortAddressServer(("", SHORT_PORT), Handler)
+            threading.Thread(target=short.serve_forever, daemon=True).start()
+        except OSError:
+            pass
+    if elliot_is_in():
+        start("hold")
+    server.serve_forever()
+
+
+def page_is_up(port=PORT):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/state", timeout=2) as response:
+            return "mode" in json.load(response)
+    except (OSError, ValueError):
+        return False
+
+
+def open_page():
+    if not page_is_up():
+        start("serve")
+        for _ in range(25):
+            if page_is_up():
+                break
+            time.sleep(0.2)
+        else:
+            sys.exit(f"The page did not start. Is something else using port {PORT}?")
+    url = f"http://{address(HOSTNAME, SHORT_PORT if page_is_up(SHORT_PORT) else PORT)}/"
+    print(url)
+    if sys.platform == "darwin":
+        subprocess.run(["open", url])
+
+
+def main():
+    words, command = sys.argv[1:], []
+    if "--" in words:
+        split = words.index("--")
+        words, command = words[:split], words[split + 1:]
+    parser = argparse.ArgumentParser(prog="studio", usage="studio [--json] [COMMAND]", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--json", action="store_true", help="print the state for scripts")
+    actions = parser.add_subparsers(dest="action", metavar="COMMAND")
+    for name in ("in", "out", "page", "done", "serve", "hold", "keep"):
+        actions.add_parser(name)
+    use_parser = actions.add_parser("use")
+    use_parser.add_argument("what")
+    use_parser.add_argument("--elliot-asked", action="store_true")
+    arguments = parser.parse_args(words)
+    if command and arguments.action != "use":
+        parser.error("only 'studio use' takes a command after --")
+
+    if arguments.action == "use":
+        return use(arguments.what, command, arguments.elliot_asked)
+    simple = {"done": done, "page": open_page, "serve": serve, "hold": hold, "keep": keep}
+    if arguments.action in simple:
+        return simple[arguments.action]()
+    if arguments.action:
+        flip(arguments.action)
+    current = state()
+    if current["mode"] == "in" and not current["protected"] and not current["agent"]:
+        flip("in")
+        current = state()
+    if arguments.json:
+        print(json.dumps(current, indent=2))
+    else:
+        show(current)
+
+
+if __name__ == "__main__":
+    main()
