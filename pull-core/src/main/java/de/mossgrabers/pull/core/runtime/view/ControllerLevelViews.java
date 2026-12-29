@@ -45,6 +45,7 @@ public final class ControllerLevelViews
             new AutomationControlView (automationState, pages),
             new UndoRedoView (),
             new TrackMixControlView (navigation),
+            new DeviceButtonView (navigation),
             new MasterButtonView (pages),
             new AccentControlView (pages),
             new PageButtonView (SurfaceArea.SETUP_BUTTON, "SETUP", Set.of ("SETUP", "INFO"), navigation),

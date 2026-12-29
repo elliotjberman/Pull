@@ -309,7 +309,7 @@ class ControllerRuntimeEnvironmentTest
 
 
     @Test
-    void realCoreSessionDevicePagePassesTheInstalledNavigationBoundary () throws Exception
+    void realCoreSessionLayerPagePassesTheInstalledNavigationBoundary () throws Exception
     {
         final var classes = java.nio.file.Path.of ("../pull-core/target/classes").toAbsolutePath ().normalize ();
         try (final var loader = new java.net.URLClassLoader (new java.net.URL[] {classes.toUri ().toURL ()}, getClass ().getClassLoader ()))
@@ -321,9 +321,9 @@ class ControllerRuntimeEnvironmentTest
             core.start (pageCaptureSnapshot (capabilities, 1, Set.of (), empty), Optional.empty ());
             final var session = PushControlIds.button ("SESSION");
             final var selected = core.handle (new ControllerInputEvent (2, 2, session, InputKind.BUTTON, InputPhase.BEGIN, 127), pageCaptureSnapshot (capabilities, 2, Set.of (session), empty));
-            final var request = new de.mossgrabers.pull.core.api.LegacyControllerPageRequest (1, selected.desiredControllerState ().page ().revision (), 0, de.mossgrabers.pull.core.api.LegacyControllerPageRequest.Operation.SELECT, "DEVICE_PARAMS");
+            final var request = new de.mossgrabers.pull.core.api.LegacyControllerPageRequest (1, selected.desiredControllerState ().page ().revision (), 0, de.mossgrabers.pull.core.api.LegacyControllerPageRequest.Operation.SELECT, "DEVICE_LAYER");
             final var result = core.handle (new SnapshotChangedEvent (3, 3), pageCaptureSnapshot (capabilities, 3, Set.of (), new de.mossgrabers.pull.core.api.LegacyControllerPageRequests (List.of (request))));
-            assertEquals ("DEVICE_PARAMS", result.desiredControllerState ().page ().effectivePage ().legacyAlias ());
+            assertEquals ("DEVICE_LAYER", result.desiredControllerState ().page ().effectivePage ().legacyAlias ());
             assertTrue (result.desiredControllerState ().workspace ().facets ().contains (ControllerViewFacet.SESSION_GRID_FULL));
             assertEquals (Optional.of (InputRouteMode.EXCLUSIVE), result.desiredInputRoutes ().mode (PushControlIds.button ("ARROW_UP"), InputKind.BUTTON));
             final var environment = new ControllerRuntimeEnvironment (host (1), new PassthroughControllerBridge (), new RecordingLog (), () -> 0);
@@ -1748,7 +1748,7 @@ class ControllerRuntimeEnvironmentTest
         {
             return de.mossgrabers.controller.ableton.push.mode.CorePageMode.containsInput (control, kind) &&
                 (page.effectivePage ().kind () == de.mossgrabers.pull.core.api.ControllerPageRef.Kind.CORE ||
-                    "DEVICE_PARAMS".equals (page.effectivePage ().legacyAlias ()) && (kind == InputKind.RELATIVE || kind == InputKind.TOUCH));
+                    "DEVICE_LAYER".equals (page.effectivePage ().legacyAlias ()) && (kind == InputKind.RELATIVE || kind == InputKind.TOUCH));
         }
 
         @Override

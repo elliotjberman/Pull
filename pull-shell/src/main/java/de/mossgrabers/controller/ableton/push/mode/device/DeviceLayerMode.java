@@ -100,9 +100,7 @@ public class DeviceLayerMode extends BaseMode<ILayer>
             if (!layer.hasDevices ())
                 return;
             layer.enter ();
-            final ModeManager modeManager = this.surface.getModeManager ();
             this.setMode (Modes.DEVICE_PARAMS);
-            ((DeviceParamsMode) modeManager.get (Modes.DEVICE_PARAMS)).setShowDevices (true);
             return;
         }
 
@@ -126,8 +124,6 @@ public class DeviceLayerMode extends BaseMode<ILayer>
 
         this.setMode (Modes.DEVICE_PARAMS);
         this.cursorDevice.selectChannel ();
-        final ModeManager modeManager = this.surface.getModeManager ();
-        ((DeviceParamsMode) modeManager.get (Modes.DEVICE_PARAMS)).setShowDevices (true);
     }
 
 
@@ -201,8 +197,6 @@ public class DeviceLayerMode extends BaseMode<ILayer>
     private void setMode (final Modes layerMode)
     {
         this.surface.getModeManager ().setActive (layerMode);
-        if (Modes.isLayerMode (layerMode))
-            this.surface.getConfiguration ().setLayerMixMode (layerMode);
     }
 
 

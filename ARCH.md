@@ -1,10 +1,10 @@
 # Pull architecture
 
-Working source: Core API 70, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 71, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
-API 70 publishes whether each parameter has automation data and whether anything in the project
+API 71 publishes whether each parameter has automation data and whether anything in the project
 overrides its automation. Bitwig does not say which parameter is overridden, so a parameter counts as
 overridden only after the Push changed it during playback and a later snapshot reports an override.
 Overrides made elsewhere, and restoring a single parameter while others stay overridden, are not visible.
@@ -97,7 +97,7 @@ Core owns Info, Setup, Ribbon and Scales settings-page interactions and feedback
 shows the pad layouts. Settings writes wait for read-back; page departure retires unsent intent. Physical
 Ribbon behavior and Shift-strip entry remain partly in frozen handlers.
 
-`CONTROLLER_PAGE_DISPLAY` samples only the active page's bounded raw Device, Option or Editing
+`CONTROLLER_PAGE_DISPLAY` samples only the active page's bounded raw Layer, Option or Editing
 state. `ControllerPageDisplaySnapshot` fences that state by observed mode; core owns formatting
 and full-page assembly. Missing or mismatched observations clear the owned display. Browser
 selection and note values come from host read-back; note observation is separate from the legacy
@@ -121,7 +121,8 @@ are separate paths. The shared lifecycle does not make unmigrated shell handlers
 | Transport/global pages | Core Play/Record, Mute/Solo, Tap, Undo/Redo, Track/Mix, Master/Frame, Accent/Info/Setup, Ribbon settings, Scales, Metronome/Automation and migrated arrows, including feedback. |
 | Drum / selected Note | Core applicability, Note/Layout, playable-pad pressure/lights, rates/roll, fills, octave/native maps and raw strip policy within installed geometry. |
 | Session | Core grid, scene keys, bank/page/octave navigation, Stop chords, modifiers, create/record/copy/browse and observed blinking lights. Within the Session navigation slice, legacy parameter pages retain horizontal parameter navigation. |
-| Device/Chains, layers/drum-pad mix, Crossfade, Note and Groove parameters | Core owns encoder actions, modifiers, reset and parameter feedback through named targets and the shared gesture/Snapback lifecycle. Distinct menu rows, navigation, feature toggles and their lights remain frozen. |
+| Device list, parameter pages and Chains | Core page controls, touches/reset, menus, arrows, Device button, display and lights. |
+| Layers/drum-pad mix, Crossfade, Note and Groove parameters | Core owns encoder actions, modifiers, reset and parameter feedback through named targets and the shared gesture/Snapback lifecycle. Distinct menu rows, navigation, feature toggles and their lights remain frozen. |
 | Browser, Repeat, Fixed Length, Add Track, Layer Details, Clip/Quantize | Core components render ordinary displays from raw observations; remaining actions and hardware lights are frozen stable behavior. |
 | Track Details | Core selected-track switches, lights, display and track Color. Cursor pin and MIDI Edit Channel retain their existing controller-setting bindings. |
 | Layer and Clip Color | Physical pad drawing, target selection and click/return remain frozen. |
@@ -140,7 +141,7 @@ track is one `TrackEffect`: a permanent channel ID plus a switch, a color or an 
 works on any track. The shell looks the track up when it applies the change, in the installed bank
 windows, then at the track cursor, then in the private selected track, and does nothing when none
 shows it. A new combination of button, change and track therefore needs only core code.
-Core views flip switches through the shared `TrackToggles`.
+Core views flip switches through the shared `Toggles`. `DeviceEffect` works the same way for devices.
 
 Every Session, VS, Drum and Note page that shows the track footer uses the same
 `CurrentTrackFooterView`. Record + track toggles that track's arm and Shift + track toggles its
@@ -171,6 +172,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Session | 8×8 and 8×4. `ClipEffect` and `SceneEffect` are looked up when applied, by track ID, scene position and scene count. At most 72 acquired launch presses; cleanup precedes controller bank rebind and external loss fails closed. |
 | Current-track banks | Two main windows and one effect bank, eight tracks each; one is published with its meters. Navigation compares bank and track identity; track changes need only the channel ID. |
 | Named parameters | Named project/device remotes, selected/visible channel roles, layer/pad roles, Groove, Master/Cue and globals. Note exposes 17 attributes for at most 128 selected cells; only requested banks are sampled. |
+| Selected device | The device the controller follows and the first 64 devices of its chain. Bitwig has no device IDs, so a `DeviceEffect` names the track, all device names in the chain and a place in it, and does nothing once any of them differs. Two chains with the same names on one track cannot be told apart. |
 | Retained track cursors | 64 slots: 52 mix, two device/page, one note editor, one eight-slot clip scanner, eight one-slot launch actuators. Private flat 64-track discovery; explicit overflow, project/UUID/assignment fences, later host readiness, exact retirement. Unrequested pool sampling is idle after its initial catalog. |
 | Retained Device pages | Two pinned child devices, each with a named independent eight-remote page. Opaque child generations, later device equality, unfiltered page/slot addresses and coherent property observations, invalidation revisions; retiring cleanup keeps its own resource. |
 | Retained note editor | One pooled track with a pinned 128-step × 128-key clip window; at most 128 selected cells. Project/clip/grid/selection revisions, independent readback, per-note Snapback values. API 25 has no grid ACK or stable note ID; observed deletion permanently retires the captured generation. |
@@ -180,7 +182,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Note copying | Four private pinned track/clip windows per editor shape, at most 128 pending cells each. Frozen project/track/scene/grid targets, per-note observed completion, generation-fenced callbacks and a bounded batch deadline. |
 | Native maps | Complete 128-entry key/velocity tables; enabled notes restricted to claimed physical Push pads 36–99. |
 | Output | 960×160 display, claimed regions, explicit temporary overlays, button/grid lights and touch strip. |
-| Page presentation | Active mode only: Device/Editing windows of at most eight slots; Browser seven filters and 48 visible items. No new actuator authority. |
+| Page presentation | Active mode only: Layer/Editing windows of at most eight slots; Browser seven filters and 48 visible items. No new actuator authority. |
 | Learned controls | 128 banks of four permanent semantic endpoints, allocated per document to track UUIDs. All 64 physical PAD actions remain ordinary-dispatch-only. |
 
 For ordinary native roles without persistent controller overrides, parameter references fence

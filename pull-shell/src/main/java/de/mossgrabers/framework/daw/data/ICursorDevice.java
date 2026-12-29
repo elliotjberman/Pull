@@ -4,20 +4,13 @@
 
 package de.mossgrabers.framework.daw.data;
 
-import de.mossgrabers.framework.daw.data.bank.IDeviceBank;
-
-
 /**
  * Interface to the Cursor device.
  *
  * @author Jürgen Moßgraber
  */
-public interface ICursorDevice extends ISpecificDevice, ICursor
+public interface ICursorDevice extends ISpecificDevice
 {
-    /**
-     * Select the parent of the device.
-     */
-    void selectParent ();
 
 
     /**
@@ -27,25 +20,7 @@ public interface ICursorDevice extends ISpecificDevice, ICursor
 
 
     /**
-     * Get the device sibling bank.
-     *
-     * @return The bank
+     * Select the parent of the device.
      */
-    IDeviceBank getDeviceBank ();
-
-
-    /**
-     * Get the names of slot chains of a device.
-     *
-     * @return The names or an empty array
-     */
-    String [] getSlotChains ();
-
-
-    /**
-     * Select the first device of a slot chain.
-     *
-     * @param slotChainName One of the slot chain names retrieved with {@link #getSlotChains()}.
-     */
-    void selectSlotChain (String slotChainName);
+    void selectParent ();
 }

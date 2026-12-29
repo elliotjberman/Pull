@@ -175,7 +175,7 @@ public final class CurrentTrackFooterView implements ControllerView
             case DEVICE ->
             {
                 if (track.selected () && !track.group () && this.pages.matches (origin))
-                    this.pages.select (origin, this.pages.resolve ("DEVICE_PARAMS"));
+                    this.pages.select (origin, DevicePages.latest (this.pages));
                 yield List.of ();
             }
         };

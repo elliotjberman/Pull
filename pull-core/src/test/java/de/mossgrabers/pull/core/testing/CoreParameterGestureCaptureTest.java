@@ -27,7 +27,6 @@ class CoreParameterGestureCaptureTest
         f.leases = Set.of (TARGET); // A later shell observation, not the emitted request.
         f.tick ();
         f.page ("DEVICE_PARAMS");
-        assertEquals (ControllerPageRef.Kind.LEGACY, f.result.desiredControllerState ().page ().effectivePage ().kind ());
         assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty ());
         assertEquals (List.of (new SetAutomationWriteEffect ("project-a", false)), f.result.effects ());
         assertTrue (f.automation.writingEnabled (), "submitting cleanup is not host read-back");

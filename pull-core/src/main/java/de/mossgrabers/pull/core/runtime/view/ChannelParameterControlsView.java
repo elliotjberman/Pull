@@ -144,7 +144,7 @@ public final class ChannelParameterControlsView implements ControllerView
 
     private static DevicePageState.Selection selection (final DevicePageState.Selection observed, final boolean touched)
     {
-        return new DevicePageState.Selection (observed.showDevices (), observed.drumPadBank (), observed.bankHasItems (), observed.bankAligned (), observed.bankOffset (), observed.sendIndex (), observed.mixSendOffset (), observed.shift (), touched, observed.trackPinned (), observed.midiEditChannel ());
+        return new DevicePageState.Selection (observed.drumPadBank (), observed.bankHasItems (), observed.bankAligned (), observed.bankOffset (), observed.sendIndex (), observed.mixSendOffset (), observed.shift (), touched, observed.trackPinned (), observed.midiEditChannel ());
     }
 
     private DevicePageState state (final ControllerSnapshot snapshot)

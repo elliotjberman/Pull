@@ -20,7 +20,6 @@ import static de.mossgrabers.pull.core.ui.PageStyle.*;
 /** Chooses labels, parameter roles and menu state from bounded observations of frozen handlers. */
 public final class DevicePageProjector
 {
-    private static final List<String> DEVICE_MENU = List.of ("On", "Parameters", "Expanded", "Chains", "Banks", "Pin Device", "Window", "Up");
     private DevicePageProjector () { }
 
     public static DevicePagePresentation project (final DevicePageState state)
@@ -74,23 +73,6 @@ public final class DevicePageProjector
         {
             switch (state.kind ())
             {
-                case PARAMETERS, CHAINS ->
-                {
-                    if (state.kind () == Kind.PARAMETERS && selection.showDevices ())
-                    {
-                        for (int index = 0; index < device.siblings ().size (); index++) upper.set (index, choice (device.siblings ().get (index), index == device.selectedSibling ()));
-                        footer.addAll (footer (state));
-                    }
-                    else
-                    {
-                        final List<Boolean> flags = List.of (device.enabled (), device.parameterSectionVisible (), device.expanded (), state.kind () == Kind.CHAINS,
-                            state.kind () != Kind.CHAINS && !selection.showDevices (), device.pinned (), device.windowOpen (), true);
-                        for (int index = 0; index < 8; index++) upper.set (index, choice (DEVICE_MENU.get (index), flags.get (index)));
-                        final List<String> labels = state.kind () == Kind.CHAINS ? device.chains () : device.parameterPages ();
-                        for (int index = 0; index < labels.size (); index++) lower.set (index, choice (labels.get (index), state.kind () == Kind.CHAINS || index == device.selectedPage ()));
-                    }
-                    if (!device.exists () && state.kind () == Kind.CHAINS) message = "Please select a device or press 'Add Device'...";
-                }
                 case LAYER, LAYER_VOLUME, LAYER_PAN, LAYER_SEND ->
                 {
                     if (!device.exists ()) message = "Please select a device or press 'Add Device'...";
@@ -111,7 +93,7 @@ public final class DevicePageProjector
                 }
                 default -> { }
             }
-            if (message.isEmpty () && state.kind () != Kind.CHAINS)
+            if (message.isEmpty ())
                 for (int index = 0; index < state.parameters ().size (); index++)
                 {
                     final Parameter parameter = state.parameters ().get (index);

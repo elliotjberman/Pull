@@ -10,7 +10,6 @@ import de.mossgrabers.pull.core.api.ControllerActionBinding;
 import de.mossgrabers.pull.core.api.ControllerActionId;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.ControllerStateScope;
-import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect;
@@ -68,51 +67,62 @@ public class NavigationView implements ControllerView
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
-        final List<CoreEffect> effects = this.request (input.controlId (), snapshot);
+        final List<CoreEffect> effects = this.horizontal (RIGHT.equals (input.controlId ()), snapshot.pressedControls ().contains (SHIFT), snapshot);
         return ResolvedControllerAction.of (binding.intent (), () -> effects);
     }
 
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        if (event instanceof final ControllerInputEvent input && input.kind () == InputKind.BUTTON && input.phase () == InputPhase.BEGIN && (UP.equals (input.controlId ()) || DOWN.equals (input.controlId ())))
-            return this.request (input.controlId (), snapshot);
+        if (!(event instanceof final ControllerInputEvent input) || input.kind () != InputKind.BUTTON || input.phase () != InputPhase.BEGIN)
+            return List.of ();
+        final boolean shift = snapshot.pressedControls ().contains (SHIFT);
+        if (UP.equals (input.controlId ()))
+            return scroll (shift ? Operation.SCENE_PAGE_PREVIOUS : Operation.SCENE_SCROLL_PREVIOUS, snapshot);
+        if (DOWN.equals (input.controlId ()))
+            return scroll (shift ? Operation.SCENE_PAGE_NEXT : Operation.SCENE_SCROLL_NEXT, snapshot);
         return List.of ();
     }
 
-    private List<CoreEffect> request (final ControlId control, final ControllerSnapshot snapshot)
+
+    /** What left or right does on this page. */
+    List<CoreEffect> horizontal (final boolean right, final boolean shift, final ControllerSnapshot snapshot)
     {
-        final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
-        if (bank.bankId ().isEmpty ())
+        if (this.horizontal == Horizontal.INERT)
             return List.of ();
-        final boolean shift = snapshot.pressedControls ().contains (SHIFT);
-        final Operation operation;
-        if (UP.equals (control))
-            operation = shift ? Operation.SCENE_PAGE_PREVIOUS : Operation.SCENE_SCROLL_PREVIOUS;
-        else if (DOWN.equals (control))
-            operation = shift ? Operation.SCENE_PAGE_NEXT : Operation.SCENE_SCROLL_NEXT;
-        else if (this.horizontal == Horizontal.INERT)
-            return List.of ();
-        else if (shift)
-            operation = LEFT.equals (control) ? Operation.TRACK_PAGE_PREVIOUS : Operation.TRACK_PAGE_NEXT;
-        else
-            operation = LEFT.equals (control) ? Operation.TRACK_SCROLL_PREVIOUS : Operation.TRACK_SCROLL_NEXT;
-        return List.of (new CurrentTrackNavigationEffect (bank.bankId (), operation));
+        if (shift)
+            return scroll (right ? Operation.TRACK_PAGE_NEXT : Operation.TRACK_PAGE_PREVIOUS, snapshot);
+        return scroll (right ? Operation.TRACK_SCROLL_NEXT : Operation.TRACK_SCROLL_PREVIOUS, snapshot);
     }
+
+
+    /** Whether left or right leads anywhere. */
+    boolean canGo (final boolean right, final boolean shift, final ControllerSnapshot snapshot)
+    {
+        final BankNavigationSnapshot tracks = snapshot.bridge ().currentTrackBank ().trackNavigation ();
+        return this.horizontal != Horizontal.INERT && (right ? shift ? tracks.nextPage () : tracks.nextItem () : shift ? tracks.previousPage () : tracks.previousItem ());
+    }
+
+
+    private static List<CoreEffect> scroll (final Operation operation, final ControllerSnapshot snapshot)
+    {
+        final String bank = snapshot.bridge ().currentTrackBank ().bankId ();
+        return bank.isEmpty () ? List.of () : List.of (new CurrentTrackNavigationEffect (bank, operation));
+    }
+
 
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)
     {
-        final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
         final boolean shift = snapshot.pressedControls ().contains (SHIFT);
-        final BankNavigationSnapshot tracks = bank.trackNavigation ();
-        final BankNavigationSnapshot scenes = bank.sceneNavigation ();
+        final BankNavigationSnapshot scenes = snapshot.bridge ().currentTrackBank ().sceneNavigation ();
         return new ViewOutput (Map.of (
-            LEFT, color (this.horizontal != Horizontal.INERT && (shift ? tracks.previousPage () : tracks.previousItem ())),
-            RIGHT, color (this.horizontal != Horizontal.INERT && (shift ? tracks.nextPage () : tracks.nextItem ())),
+            LEFT, color (this.canGo (false, shift, snapshot)),
+            RIGHT, color (this.canGo (true, shift, snapshot)),
             UP, color (shift ? scenes.previousPage () : scenes.previousItem ()),
             DOWN, color (shift ? scenes.nextPage () : scenes.nextItem ())), Map.of ());
     }
+
 
     private static RgbColor color (final boolean enabled) { return enabled ? ON : OFF; }
 }

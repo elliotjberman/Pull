@@ -23,6 +23,8 @@ public final class PageNavigation
     private long admissionEpoch;
     private LegacyBatch lastBatch;
     private final java.util.Map<Long, Long> legacyTemporaryOwners = new java.util.HashMap<> ();
+    /** Every page that was open before, the latest last. */
+    private final java.util.SequencedSet<ControllerPageRef> left = new java.util.LinkedHashSet<> ();
 
     public PageNavigation (final ControllerPageRef defaultPage, final Function<String, ControllerPageRef> resolveLegacy)
     {
@@ -43,6 +45,13 @@ public final class PageNavigation
     public long revision () { return this.state.revision (); }
     public Origin origin () { return new Origin (this.revision (), this.workspaceEpoch); }
     public boolean matches (final Origin origin) { return this.origin ().equals (origin); }
+    /** Whichever of these pages is open or was open last; otherwise the first of them. */
+    public ControllerPageRef latestOf (final List<ControllerPageRef> pages)
+    {
+        if (pages.contains (this.visible ())) return this.visible ();
+        return this.left.reversed ().stream ().filter (pages::contains).findFirst ().orElse (pages.getFirst ());
+    }
+
     public ControllerPageRef resolve (final String legacyAlias) { return Objects.requireNonNull (this.resolveLegacy.apply (legacyAlias), "resolved page"); }
 
     /** Hydration invalidates queued closures; temporary tokens never regress within this core. */
@@ -126,6 +135,7 @@ public final class PageNavigation
 
     private void replace (final ControllerPageRef selected, final ControllerPageRef previous, final Optional<ControllerTemporaryPage> temporary)
     {
+        this.left.addLast (this.visible ());
         this.state = new DesiredControllerPageState (Math.addExact (this.revision (), 1), selected, previous, temporary, this.state.acknowledgedRequestSequence ());
     }
 

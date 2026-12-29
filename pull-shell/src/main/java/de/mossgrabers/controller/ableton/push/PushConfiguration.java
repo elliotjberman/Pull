@@ -96,7 +96,6 @@ public class PushConfiguration extends AbstractConfiguration implements IGraphic
     private boolean               stopAutomationOnKnobRelease  = false;
     private Modes                 globalMixMode                = Modes.VOLUME;
     private int                   mixSendOffset;
-    private Modes                 layerMode                    = null;
 
     private int                   displayBrightness            = 255;
     private int                   ledBrightness                = 127;
@@ -436,30 +435,6 @@ public class PushConfiguration extends AbstractConfiguration implements IGraphic
     public void setMixSendOffset (final int offset)
     {
         this.mixSendOffset = Math.max (0, Math.min (4, offset));
-    }
-
-
-    /**
-     * Set the current mode which is selected for layer mixing.
-     *
-     * @param layerMode The ID of a layer mode
-     */
-    public void setLayerMixMode (final Modes layerMode)
-    {
-        this.layerMode = layerMode;
-    }
-
-
-    /**
-     * Get the current mode which is selected for layer mixing.
-     *
-     * @return The ID of the current mode which is selected for layer mixing.
-     */
-    public Modes getCurrentLayerMixMode ()
-    {
-        if (this.layerMode == null)
-            this.layerMode = Modes.DEVICE_LAYER;
-        return this.layerMode;
     }
 
 

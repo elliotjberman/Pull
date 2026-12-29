@@ -11,7 +11,7 @@ public record DevicePageState (Kind kind, Device device, List<Channel> channels,
                                List<Parameter> parameters, List<Send> sends, Selection selection, String parameterOwnerId)
     implements ControllerPageDisplayState
 {
-    public enum Kind { NONE, PARAMETERS, CHAINS, LAYER, LAYER_VOLUME, LAYER_PAN, LAYER_SEND, TRACK_DETAILS, LAYER_DETAILS, CROSSFADE }
+    public enum Kind { NONE, LAYER, LAYER_VOLUME, LAYER_PAN, LAYER_SEND, TRACK_DETAILS, LAYER_DETAILS, CROSSFADE }
 
     public DevicePageState
     {
@@ -38,7 +38,7 @@ public record DevicePageState (Kind kind, Device device, List<Channel> channels,
     }
 
     /** Legacy local selection and physical observations, not successful host writes. */
-    public record Selection (boolean showDevices, boolean drumPadBank,
+    public record Selection (boolean drumPadBank,
                              boolean bankHasItems, boolean bankAligned, int bankOffset, int sendIndex,
                              int mixSendOffset, boolean shift, boolean knobEightTouched,
                              boolean trackPinned, int midiEditChannel)
@@ -49,22 +49,13 @@ public record DevicePageState (Kind kind, Device device, List<Channel> channels,
                 mixSendOffset < 0 || mixSendOffset > 4 || midiEditChannel < 0 || midiEditChannel > 15)
                 throw new IllegalArgumentException ("Invalid observed selection");
         }
-        public static Selection empty () { return new Selection (false, false, false, true, 0, 0, 0, false, false, false, 0); }
+        public static Selection empty () { return new Selection (false, false, true, 0, 0, 0, false, false, false, 0); }
     }
 
-    public record Device (boolean exists, String name, boolean enabled, boolean expanded,
-                          boolean parameterSectionVisible, boolean pinned, boolean windowOpen,
-                          boolean hasLayers, boolean hasDrumPads, int selectedSibling,
-                          List<String> siblings, List<String> parameterPages, int selectedPage, List<String> chains)
+    /** What a layer page has to know about the device around the layers. */
+    public record Device (boolean exists, boolean hasLayers, boolean hasDrumPads)
     {
-        public Device
-        {
-            name = text (name);
-            siblings = names (siblings);
-            parameterPages = names (parameterPages);
-            chains = names (chains);
-        }
-        public static Device empty () { return new Device (false, "", false, false, false, false, false, false, false, -1, List.of (), List.of (), -1, List.of ()); }
+        public static Device empty () { return new Device (false, false, false); }
     }
 
     public record Channel (boolean exists, String id, String name, String type, RgbColor color,
@@ -112,7 +103,6 @@ public record DevicePageState (Kind kind, Device device, List<Channel> channels,
         return result;
     }
 
-    private static List<String> names (final List<String> values) { return window (values).stream ().map (DevicePageState::text).toList (); }
     private static String text (final String value)
     {
         Objects.requireNonNull (value, "text");

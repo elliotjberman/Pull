@@ -12,7 +12,6 @@ import de.mossgrabers.controller.ableton.push.command.continuous.MastertrackTouc
 import de.mossgrabers.controller.ableton.push.command.continuous.PushMasterVolumeCommand;
 import de.mossgrabers.controller.ableton.push.command.pitchbend.TouchstripCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.ClipCommand;
-import de.mossgrabers.controller.ableton.push.command.trigger.DeviceCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.FixedLengthCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.OctaveCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.PageLeftCommand;
@@ -34,10 +33,8 @@ import de.mossgrabers.controller.ableton.push.mode.NoteMode;
 import de.mossgrabers.controller.ableton.push.mode.NoteRepeatMode;
 import de.mossgrabers.controller.ableton.push.mode.QuantizeMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceBrowserMode;
-import de.mossgrabers.controller.ableton.push.mode.device.DeviceChainsMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceLayerDetailsMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceLayerMode;
-import de.mossgrabers.controller.ableton.push.mode.device.DeviceParamsMode;
 import de.mossgrabers.controller.ableton.push.mode.track.AddTrackMode;
 import de.mossgrabers.controller.ableton.push.mode.track.ClipMode;
 import de.mossgrabers.controller.ableton.push.mode.track.CrossfadeMode;
@@ -263,8 +260,8 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
         modeManager.register (Modes.MASTER, corePageAdapter);
         modeManager.register (Modes.MASTER_TEMP, corePageAdapter);
 
-        modeManager.register (Modes.DEVICE_PARAMS, new DeviceParamsMode (surface, this.model));
-        modeManager.register (Modes.DEVICE_CHAINS, new DeviceChainsMode (surface, this.model));
+        modeManager.register (Modes.DEVICE_PARAMS, corePageAdapter);
+        modeManager.register (Modes.DEVICE_CHAINS, corePageAdapter);
         modeManager.register (Modes.DEVICE_LAYER, new DeviceLayerMode (surface, this.model));
         modeManager.register (Modes.DEVICE_LAYER_VOLUME, new DeviceLayerMode (Modes.NAME_LAYER_VOLUME, surface, this.model));
         modeManager.register (Modes.DEVICE_LAYER_PAN, new DeviceLayerMode (Modes.NAME_LAYER_PANNING, surface, this.model));
@@ -394,7 +391,7 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
         this.addButton (ButtonID.AUTOMATION, "Automate", CORE_OWNED_BUTTON_COMMAND, PushControlSurface.PUSH_BUTTON_AUTOMATION, () -> PushColorManager.resolveCoreButtonColor (this.colorManager, ButtonID.AUTOMATION, this.reloadableRuntime.lightColor (PushControlIds.button ("AUTOMATION"))));
 
         this.addButton (ButtonID.TRACK, "Mix", CORE_OWNED_BUTTON_COMMAND, PushControlSurface.PUSH_BUTTON_TRACK, () -> PushColorManager.resolveCoreButtonColor (this.colorManager, ButtonID.TRACK, this.reloadableRuntime.lightColor (PushControlIds.button ("TRACK"))));
-        this.addButton (ButtonID.DEVICE, "Device", new DeviceCommand (this.model, surface), PushControlSurface.PUSH_BUTTON_DEVICE, () -> Modes.isDeviceMode (modeManager.getActiveID ()));
+        this.addButton (ButtonID.DEVICE, "Device", CORE_OWNED_BUTTON_COMMAND, PushControlSurface.PUSH_BUTTON_DEVICE, () -> PushColorManager.resolveCoreButtonColor (this.colorManager, ButtonID.DEVICE, this.reloadableRuntime.lightColor (PushControlIds.button ("DEVICE"))));
 
         this.addButton (ButtonID.CLIP, "Clip", new ClipCommand (this.model, surface), PushControlSurface.PUSH_BUTTON_CLIP, () -> modeManager.isActive (Modes.CLIP));
 

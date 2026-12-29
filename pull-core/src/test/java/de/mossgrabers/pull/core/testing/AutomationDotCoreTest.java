@@ -48,7 +48,7 @@ class AutomationDotCoreTest
     }
 
     @ParameterizedTest
-    @ValueSource (strings = { "USER", "TRACK", "VOLUME", "PAN", "SEND1", "MASTER", "DEVICE_PARAMS", "DEVICE_LAYER_VOLUME" })
+    @ValueSource (strings = { "USER", "TRACK", "VOLUME", "PAN", "SEND1", "MASTER", "DEVICE_PARAMS", "DEVICE_CHAINS", "DEVICE_LAYER_VOLUME" })
     void everyPageShowsWhichParameterWasTakenOver (final String page)
     {
         this.open (page);
@@ -202,14 +202,13 @@ class AutomationDotCoreTest
         final var parameters = new ParameterBridgeSnapshot (slots, Map.of (), this.touched ? Set.of (slots.get (ParameterSlot.projectRemote (0)).target ()) : Set.of ());
         final List<TrackSnapshot> tracks = List.of (TestTrack.track ("track-0").selected (true).build (), TestTrack.track ("track-1").position (1).build ());
         final var channels = List.of (channel (0), channel (1));
-        final boolean layers = this.page.startsWith ("DEVICE_LAYER");
-        final var device = new DevicePageState.Device (true, "Device", true, true, true, false, false, layers, false, 0, List.of ("Device"), List.of ("Page"), 0, List.of ());
-        final var display = new DevicePageState (layers ? DevicePageState.Kind.LAYER_VOLUME : DevicePageState.Kind.PARAMETERS, device, channels, channels.get (0), List.of (), List.of (), new DevicePageState.Selection (true, false, true, true, 0, 0, 0, false, false, false, 0), "device");
+        final var layers = new DevicePageState (DevicePageState.Kind.LAYER_VOLUME, new DevicePageState.Device (true, true, false), channels, channels.get (0), List.of (), List.of (), new DevicePageState.Selection (false, true, true, 0, 0, 0, false, false, false, 0), "device");
+        final var device = new SelectedDeviceSnapshot (new DeviceLocation ("track-0", List.of ("Device"), 0), Set.of (), false, true, List.of ("Page"), 0, List.of ("Chain"), "device");
         final var e = ControllerBridgeSnapshot.empty ();
         this.host.bridge (new ControllerBridgeSnapshot (new TransportSnapshot (true, true, this.playing, false, false, false, false, false, false, 120, 0, 4, 4), tracks.get (0), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), parameters, e.controllerMappingFeedback (),
             new MasterSnapshot (true, this.project, "Project", true, false, false, false, false, "Master", new RgbColor (0, 100, 200), true, true, false, 0, 0), e.project (),
             new AutomationSnapshot (this.project, this.writing, false, AutomationWriteMode.TOUCH, this.overridden), new EncoderConfigurationSnapshot (true, 1024, 10, 0, -90), TestTrack.bank ("main", 0, tracks, "track-0", false, false),
-            e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), this.page.startsWith ("DEVICE") ? new ControllerPageDisplaySnapshot (this.page, display) : e.pageDisplay ()));
+            e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), this.page.startsWith ("DEVICE_LAYER") ? new ControllerPageDisplaySnapshot (this.page, layers) : e.pageDisplay (), device));
     }
 
     private void add (final Map<ParameterSlot, ParameterTargetSnapshot> slots, final ParameterSlot slot, final String domain, final String owner, final int index) { slots.put (slot, this.parameter (slot, domain, owner, index)); }

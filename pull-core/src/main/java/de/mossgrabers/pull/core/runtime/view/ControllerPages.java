@@ -72,6 +72,11 @@ public final class ControllerPages
         shared.add (new Page (PageId.PAN, List.of (new GlobalMixerControlsView (GlobalMixerControlsView.Role.PAN, navigation, overrides), footer), mixerNavigation));
         for (int index = 0; index < ParameterSlot.BANK_SIZE; index++)
             shared.add (new Page (PageId.send (index), List.of (GlobalMixerControlsView.send (index, navigation, overrides), footer), mixerNavigation));
+        final ControllerView deviceKnobs = new DeviceRemoteControlsView ();
+        final ControllerView parameterPages = new DeviceNavigationView (false);
+        shared.add (new Page (PageId.DEVICES, List.of (deviceKnobs, new DeviceListView (navigation, overrides), footer), new DeviceNavigationView (true)));
+        shared.add (new Page (PageId.DEVICE_BANKS, List.of (deviceKnobs, DeviceMenuView.banks (navigation, overrides)), parameterPages));
+        shared.add (new Page (PageId.DEVICE_CHAINS, List.of (deviceKnobs, DeviceMenuView.chains (navigation, overrides)), parameterPages));
         final List<Page> normal = new ArrayList<> (shared);
         normal.add (normalTrack);
         for (final var background: List.of (this.note, this.drum, this.drumLegacy, this.session, this.sessionPending))

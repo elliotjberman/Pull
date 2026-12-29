@@ -13,6 +13,8 @@ import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
 import de.mossgrabers.pull.core.api.TrackMeterSnapshot;
 import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.output.DisplayIcon;
+import de.mossgrabers.pull.core.ui.PageStyle;
+import de.mossgrabers.pull.core.ui.component.TextContent;
 import de.mossgrabers.pull.core.ui.page.GlobalMixerPagePresentation;
 import de.mossgrabers.pull.core.ui.page.MacroPagePresentation;
 import de.mossgrabers.pull.core.ui.page.MasterPagePresentation;
@@ -84,6 +86,27 @@ final class MixerPageProjections
         }
         return new TrackMixerPagePresentation (io, left, right, normalProfile && selected.exists () ? Optional.of (selected.color ()) : Optional.empty (), metadata, controls);
     }
+
+    /** The knobs of the selected device, in the color of its track. */
+    static List<MixerControlSnapshot> device (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
+    {
+        final double range = snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0;
+        final TrackSnapshot track = snapshot.bridge ().selectedTrack ();
+        final Map<ParameterSlot, ParameterTargetSnapshot> parameters = snapshot.bridge ().encoderConfiguration ().available () ? ParameterAlignment.targets (snapshot) : Map.of ();
+        final List<MixerControlSnapshot> controls = new ArrayList<> (ParameterSlot.BANK_SIZE);
+        for (int index = 0; index < ParameterSlot.BANK_SIZE; index++)
+        {
+            final ParameterTargetSnapshot parameter = parameters.get (ParameterSlot.selectedDeviceRemote (index));
+            if (parameter == null) continue;
+            final String label = TextContent.candidate (parameter.name (), 24);
+            controls.add (new MixerControlSnapshot (index, MixerControlKind.KNOB, label.isBlank () ? "Parameter" : label,
+                ratio (parameter.value () / range), parameter.modulatedValue () < 0 ? -1 : ratio (parameter.modulatedValue () / range),
+                TextContent.candidate (parameter.displayedValue (), 48), MixerControlRole.HOST_COLORED, parameter.enabled ().orElse (Boolean.TRUE).booleanValue (),
+                touched (snapshot, parameter), overrides.of (parameter, snapshot), Optional.of (track.exists () ? track.color () : PageStyle.WHITE), 0, 0));
+        }
+        return controls;
+    }
+
 
     static MasterPagePresentation master (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
     {
