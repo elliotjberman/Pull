@@ -173,9 +173,9 @@ catalog fixture is visual evidence, not host/hardware or gesture validation.
 For startup light-refresh changes, verify button/pad output before the separate ten-second macOS
 resend, then check that shutdown leaves the lights off. Offline tests cannot prove physical replay.
 
-Bitwig, its loaded Pull shell/core, and the physical Push form one shared live environment. Acquire
-its machine-wide lease before installing, reloading, restarting, or driving debug input, and keep
-the lease through the complete smoke test:
+Bitwig, its loaded Pull shell/core, Ableton Live and the physical Push form one shared live
+environment. Acquire its machine-wide lease before installing, reloading, restarting, or driving
+debug input, and keep the lease through the complete smoke test:
 
 ```bash
 tools/with-pull-live --owner my-feature
@@ -195,7 +195,9 @@ once to resume Elliot's hold.
 
 Agent sessions wait for a turn with `tools/studio use` and release it with `tools/studio done`; see
 `tools/studio --help`. The line pauses while the Mac's screen is locked, because Bitwig stalls there,
-and the display stays on while the lease is held. State lives beside the lock in
+and the display stays on while the lease is held. Pull cannot start while another app, usually Ableton
+Live, has the Push. A turn taken with `--push` waits for that to end without holding up turns that
+don't need the Push. State lives beside the lock in
 `~/.drivenbymoss/pull/locks`.
 
 The wrapper is the sole OS-lock owner; commands and detached
