@@ -105,22 +105,6 @@ public class CursorTrackImpl extends TrackImpl implements ICursorTrack
 
     /** {@inheritDoc} */
     @Override
-    public boolean canSelectPrevious ()
-    {
-        return this.cursorTrack.hasPrevious ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean canSelectNext ()
-    {
-        return this.cursorTrack.hasNext ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void selectNext ()
     {
         this.cursorTrack.selectNext ();
@@ -174,21 +158,5 @@ public class CursorTrackImpl extends TrackImpl implements ICursorTrack
     public void togglePinned ()
     {
         this.isPinnedAttr.toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPinned (final boolean isPinned)
-    {
-        this.isPinnedAttr.set (isPinned);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IParameterBank getParameterBank ()
-    {
-        return this.parameterBank;
     }
 }

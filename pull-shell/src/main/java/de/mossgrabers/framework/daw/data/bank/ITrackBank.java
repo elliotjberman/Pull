@@ -8,7 +8,6 @@ import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.daw.data.IDeviceMetadata;
 import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.resource.ChannelType;
-import de.mossgrabers.framework.observer.IIndexedValueObserver;
 import de.mossgrabers.framework.observer.INoteObserver;
 
 import java.util.List;
@@ -21,12 +20,6 @@ import java.util.List;
  */
 public interface ITrackBank extends IChannelBank<ITrack>
 {
-    /**
-     * Toggles record arm on all tracks of the current bank page.
-     */
-    void toggleRecArm ();
-
-
     /**
      * Stop all playing clips. Alternative function to stop the playback of all clips, e.g. not
      * quantized, if true.
@@ -43,27 +36,11 @@ public interface ITrackBank extends IChannelBank<ITrack>
 
 
     /**
-     * Returns true if there is a parent track.
-     *
-     * @return True if there is a parent track
-     */
-    boolean hasParent ();
-
-
-    /**
      * Returns true if one of the clips of the current bank page is recording.
      *
      * @return True if one of the clips of the current bank page is recording
      */
     boolean isClipRecording ();
-
-
-    /**
-     * Add an observer for the items name.
-     *
-     * @param observer The observer to notify on a name change
-     */
-    void addNameObserver (IIndexedValueObserver<String> observer);
 
 
     /**

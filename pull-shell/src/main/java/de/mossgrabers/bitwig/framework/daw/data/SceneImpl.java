@@ -136,7 +136,7 @@ public class SceneImpl extends AbstractItemImpl implements IScene
     public void duplicate ()
     {
         this.host.beforeProjectStructureMutation ();
-        this.scene.nextSceneInsertionPoint ().copySlotsOrScenes (this.scene);
+        this.scene.duplicateObject ();
     }
 
 

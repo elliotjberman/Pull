@@ -1,11 +1,8 @@
 # Pull architecture
 
-Working source: Core API 69, checkpoint schema 6, Bitwig API 26. Migration is incomplete:
+Working source: Core API 70, checkpoint schema 6, Bitwig API 26. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
-
-API 62 publishes each visible current-bank track's configured monitor mode and effective monitoring,
-and adds one target-fenced monitor-mode write. It requires a matched shell installation and restart.
 
 Drum Machines are read from fixed bank positions on the pads track: the instruments of the first
 eight layers of its Instrument Layer or FX Layer, or else the first Drum Machine in its chain.
@@ -166,7 +163,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 
 | Capability | Capacity / identity |
 | --- | --- |
-| Session | 8×8 and 8×4; exact project/channel/scene locations, at most 72 acquired launch presses. Cleanup precedes controller bank rebind; external loss fails closed. |
+| Session | 8×8 and 8×4. `ClipEffect` and `SceneEffect` are looked up when applied, by track ID, scene position and scene count. At most 72 acquired launch presses; cleanup precedes controller bank rebind and external loss fails closed. |
 | Current-track banks | Two main windows and one effect bank, eight tracks each; one is published with its meters. Navigation compares bank and track identity; track changes need only the channel ID. |
 | Named parameters | Named project/device remotes, selected/visible channel roles, layer/pad roles, Groove, Master/Cue and globals. Note exposes 17 attributes for at most 128 selected cells; only requested banks are sampled. |
 | Retained track cursors | 64 slots: 52 mix, two device/page, one note editor, one eight-slot clip scanner, eight one-slot launch actuators. Private flat 64-track discovery; explicit overflow, project/UUID/assignment fences, later host readiness, exact retirement. Unrequested pool sampling is idle after its initial catalog. |

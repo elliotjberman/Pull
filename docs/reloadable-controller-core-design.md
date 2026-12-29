@@ -71,7 +71,7 @@ before any semantic-action barrier can queue a stable callback. Native `NoteInpu
 from this command arbitration.
 
 The [interaction lifecycle](interaction-lifecycle.md) specifies migrated core cancellation and
-resource retirement. [Session](migrations/session-launcher-location-design.md) captures launcher
+resource retirement. [Session](session-launcher.md) captures launcher
 locations independently of selected-track changes; shared host mutation guards release outstanding
 presses before controller-driven rebinding. Native musical routing below has separate ownership.
 
@@ -135,7 +135,7 @@ Core renders active-fill feedback only from the acquired owner's observed playba
 
 Shell-owned catalog/actuator/session state survives child replacement; a candidate hydrates from
 read-back without synthesizing presses. External structural edits can still defeat scene-addressed
-proxies because API 25 has no durable clip ID. [Session launcher cleanup](migrations/session-launcher-location-design.md)
+proxies because API 25 has no durable clip ID. [Session launcher cleanup](session-launcher.md)
 preserves matching release submission within its addressable window; it does not inherit the fill
 playback barrier merely by using the same lifecycle primitive.
 

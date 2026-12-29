@@ -69,15 +69,6 @@ public class EffectTrackBankImpl extends AbstractTrackBankImpl
 
     /** {@inheritDoc} */
     @Override
-    public boolean hasParent ()
-    {
-        // Effect bank is flat
-        return false;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void addNoteObserver (final INoteObserver observer)
     {
         // No notes on FX tracks

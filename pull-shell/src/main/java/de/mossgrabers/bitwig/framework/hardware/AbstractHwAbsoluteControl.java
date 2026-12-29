@@ -161,14 +161,6 @@ public abstract class AbstractHwAbsoluteControl<T extends AbsoluteHardwareContro
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void bindHiRes (final IMidiInput input, final int channel, final int control)
-    {
-        this.bind (input, BindType.CC, channel, control, true);
-    }
-
-
     private void bind (final IMidiInput input, final BindType type, final int channel, final int control, final boolean isHiRes)
     {
         this.input = input;

@@ -4,7 +4,6 @@ package de.mossgrabers.bitwig.framework.daw;
 
 import com.bitwig.extension.controller.api.*;
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
-import de.mossgrabers.framework.daw.IApplication;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -133,7 +132,7 @@ class TransportRewindAcknowledgementTest
                 case "errorln" -> { this.errors.add ((String) args[0]); yield null; }
                 default -> empty (method.getReturnType ());
             });
-            this.adapter = new TransportImpl (host, (IApplication) empty (IApplication.class), (Arranger) empty (Arranger.class), (IValueChanger) empty (IValueChanger.class), () -> this.project);
+            this.adapter = new TransportImpl (host, (Arranger) empty (Arranger.class), (IValueChanger) empty (IValueChanger.class), () -> this.project);
         }
 
         private void poll () { this.scheduled.remove ().run (); }

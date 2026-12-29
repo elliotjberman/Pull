@@ -46,16 +46,6 @@ public interface IGraphicsInfo
     /**
      * Clones this object and replaces the bounds object with the given bounds parameters.
      *
-     * @param top The top bound of the drawing area
-     * @param height The height of the drawing area
-     * @return The new instance
-     */
-    IGraphicsInfo withBounds (final double top, final double height);
-
-
-    /**
-     * Clones this object and replaces the bounds object with the given bounds parameters.
-     *
      * @param left The left bound of the drawing area
      * @param top The top bound of the drawing area
      * @param width The width of the drawing area

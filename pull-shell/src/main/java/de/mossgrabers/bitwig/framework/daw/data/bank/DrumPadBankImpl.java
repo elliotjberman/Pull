@@ -108,29 +108,10 @@ public class DrumPadBankImpl extends AbstractChannelBankImpl<DrumPadBank, ILayer
 
     /** {@inheritDoc} */
     @Override
-    public boolean hasMutedPads ()
-    {
-        return this.bank.isPresent () && this.bank.get ().hasMutedPads ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void setIndication (final boolean enable)
     {
         if (this.bank.isPresent ())
             this.bank.get ().setIndication (enable);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean canEditSend (final int sendIndex)
-    {
-        if (this.items.isEmpty () || sendIndex < 0 || sendIndex >= this.numSends)
-            return false;
-
-        return this.getItem (0).getSendBank ().getItem (sendIndex).doesExist ();
     }
 
 

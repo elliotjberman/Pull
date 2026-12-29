@@ -53,14 +53,6 @@ public class TrackBankImpl extends AbstractTrackBankImpl
 
     /** {@inheritDoc} */
     @Override
-    public boolean hasParent ()
-    {
-        return this.getItem (0).hasParent ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void addNoteObserver (final INoteObserver observer)
     {
         for (int i = 0; i < this.getPageSize (); i++)

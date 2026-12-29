@@ -41,33 +41,6 @@ public class ModeCursorCommand<S extends IControlSurface<C>, C extends Configura
      * @param direction The direction of the pushed cursor arrow
      * @param model The model
      * @param surface The surface
-     */
-    public ModeCursorCommand (final Direction direction, final IModel model, final S surface)
-    {
-        this (direction, model, surface, true);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param direction The direction of the pushed cursor arrow
-     * @param model The model
-     * @param surface The surface
-     * @param notifySelection Set to true to show a notification message if an item is selected
-     */
-    public ModeCursorCommand (final Direction direction, final IModel model, final S surface, final boolean notifySelection)
-    {
-        this (direction, model, surface, notifySelection, null);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param direction The direction of the pushed cursor arrow
-     * @param model The model
-     * @param surface The surface
      * @param notifySelection Set to true to show a notification message if an item is selected
      * @param isFlipped If true selecting items or pages is flipped
      */

@@ -4,8 +4,6 @@
 
 package de.mossgrabers.framework.daw.data;
 
-import de.mossgrabers.framework.controller.color.ColorEx;
-
 
 /**
  * The interface to a marker (on a timeline).
@@ -14,24 +12,4 @@ import de.mossgrabers.framework.controller.color.ColorEx;
  */
 public interface IMarker extends IItem
 {
-    /**
-     * Get the color of the marker.
-     *
-     * @return The color in RGB
-     */
-    ColorEx getColor ();
-
-
-    /**
-     * Launches the marker.
-     *
-     * @param quantized Specified if the marker should be launched quantized or immediately
-     */
-    void launch (boolean quantized);
-
-
-    /**
-     * Removes the marker.
-     */
-    void removeMarker ();
 }

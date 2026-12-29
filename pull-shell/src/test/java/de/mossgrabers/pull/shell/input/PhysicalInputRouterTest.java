@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -206,6 +207,25 @@ class PhysicalInputRouterTest
 
         assertEquals (2, stableCalls.get ());
         assertEquals (0, router.deferredStableDispatchCount ());
+        assertTrue (router.isIdle ());
+    }
+
+
+    @Test
+    void aWatchedButtonReportsItsPressAndItsActionAndThenItsRelease ()
+    {
+        final ControllerActionIntent action = new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS));
+        final AtomicInteger stableCalls = new AtomicInteger ();
+        final List<PhysicalInputEvent<String>> events = new ArrayList<> ();
+        final PhysicalInputRouter<String> router = router (InputRoute.OBSERVE, events);
+
+        router.route (BUTTON, InputKind.BUTTON, InputPhase.BEGIN, 127, action, stableCalls::incrementAndGet);
+        router.route (BUTTON, InputKind.BUTTON, InputPhase.LONG, 127, stableCalls::incrementAndGet);
+        router.route (BUTTON, InputKind.BUTTON, InputPhase.END, 0, stableCalls::incrementAndGet);
+
+        assertEquals (3, stableCalls.get ());
+        assertEquals (List.of (InputPhase.BEGIN, InputPhase.BEGIN, InputPhase.LONG, InputPhase.END), events.stream ().map (PhysicalInputEvent::phase).toList ());
+        assertEquals (List.of (Optional.empty (), Optional.of (action), Optional.empty (), Optional.empty ()), events.stream ().map (PhysicalInputEvent::stableAction).toList ());
         assertTrue (router.isIdle ());
     }
 

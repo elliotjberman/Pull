@@ -48,8 +48,6 @@ public abstract class AbstractConfiguration implements Configuration
     public static final Integer      SCALES_LAYOUT                   = Integer.valueOf (3);
     /** ID for the type of VU meters setting. */
     public static final Integer      VU_METER_TYPE                   = Integer.valueOf (4);
-    /** ID for enabling VU meters setting. */
-    public static final Integer      ENABLE_VU_METERS                = Integer.valueOf (5);
     /** ID for selecting the clip on launch setting. */
     public static final Integer      SELECT_CLIP_ON_LAUNCH           = Integer.valueOf (9);
     /** ID for drawing record stripes setting. */
@@ -72,22 +70,6 @@ public abstract class AbstractConfiguration implements Configuration
     public static final Integer      TURN_OFF_SCALE_PADS             = Integer.valueOf (19);
     /** Setting for action for record armed pad. */
     public static final Integer      ACTION_FOR_REC_ARMED_PAD        = Integer.valueOf (21);
-    /** Setting for displaying browser column 1. */
-    public static final Integer      BROWSER_DISPLAY_FILTER1         = Integer.valueOf (22);
-    /** Setting for displaying browser column 2. */
-    public static final Integer      BROWSER_DISPLAY_FILTER2         = Integer.valueOf (23);
-    /** Setting for displaying browser column 3. */
-    public static final Integer      BROWSER_DISPLAY_FILTER3         = Integer.valueOf (24);
-    /** Setting for displaying browser column 4. */
-    public static final Integer      BROWSER_DISPLAY_FILTER4         = Integer.valueOf (25);
-    /** Setting for displaying browser column 5. */
-    public static final Integer      BROWSER_DISPLAY_FILTER5         = Integer.valueOf (26);
-    /** Setting for displaying browser column 6. */
-    public static final Integer      BROWSER_DISPLAY_FILTER6         = Integer.valueOf (27);
-    /** Setting for displaying browser column 7. */
-    public static final Integer      BROWSER_DISPLAY_FILTER7         = Integer.valueOf (28);
-    /** Setting for displaying browser column 8. */
-    public static final Integer      BROWSER_DISPLAY_FILTER8         = Integer.valueOf (29);
     /** The speed of a knob. */
     public static final Integer      KNOB_SENSITIVITY_DEFAULT        = Integer.valueOf (30);
     /** The speed of a knob in slow mode. */
@@ -106,16 +88,8 @@ public abstract class AbstractConfiguration implements Configuration
     public static final Integer      MIDI_EDIT_CHANNEL               = Integer.valueOf (37);
     /** Setting for excluding deactivated tracks. */
     public static final Integer      EXCLUDE_DEACTIVATED_ITEMS       = Integer.valueOf (38);
-    /** Show tracks hierarchical (instead of flat) if enabled. */
-    public static final Integer      HIERARCHICAL_TRACKS             = Integer.valueOf (41);
     /** Setting for the foot-switch functionality. */
     public static final Integer      FOOTSWITCH_1                    = Integer.valueOf (42);
-    /** Setting for the foot-switch functionality. */
-    public static final Integer      FOOTSWITCH_2                    = Integer.valueOf (43);
-    /** Setting for the foot-switch functionality. */
-    public static final Integer      FOOTSWITCH_3                    = Integer.valueOf (44);
-    /** Setting for the foot-switch functionality. */
-    public static final Integer      FOOTSWITCH_4                    = Integer.valueOf (45);
 
     // Implementation IDs start at 100
     protected static final int       NEXT_SETTING_ID                 = 100;
@@ -1316,18 +1290,6 @@ public abstract class AbstractConfiguration implements Configuration
     public static int lookupIndex (final List<String> options, final String value)
     {
         return Math.max (0, options.indexOf (value));
-    }
-
-
-    /**
-     * Get a new clip length value string.
-     *
-     * @param index The index
-     * @return The text
-     */
-    public static String getNewClipLengthValue (final int index)
-    {
-        return NEW_CLIP_LENGTH_VALUES[index];
     }
 
 

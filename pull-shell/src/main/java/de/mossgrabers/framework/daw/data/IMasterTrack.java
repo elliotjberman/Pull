@@ -4,8 +4,6 @@
 
 package de.mossgrabers.framework.daw.data;
 
-import de.mossgrabers.framework.observer.IItemSelectionObserver;
-
 
 /**
  * Interface to the master track.
@@ -14,10 +12,4 @@ import de.mossgrabers.framework.observer.IItemSelectionObserver;
  */
 public interface IMasterTrack extends ITrack
 {
-    /**
-     * Register an observer to get notified when the master track gets de-/selected.
-     *
-     * @param observer The observer to register
-     */
-    void addSelectionObserver (IItemSelectionObserver observer);
 }

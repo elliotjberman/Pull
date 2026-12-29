@@ -89,29 +89,6 @@ public enum ArpeggiatorMode
 
 
     /**
-     * Get the names of all commands.
-     *
-     * @return The names
-     */
-    public static String [] getNames ()
-    {
-        return NAMES;
-    }
-
-
-    /**
-     * Lookup an arpeggiator mode.
-     *
-     * @param value The value of the mode
-     * @return The mode
-     */
-    public static ArpeggiatorMode lookup (final String value)
-    {
-        return ArpeggiatorMode.valueOf (value);
-    }
-
-
-    /**
      * Lookup an arpeggiator mode.
      *
      * @param name The name of the mode

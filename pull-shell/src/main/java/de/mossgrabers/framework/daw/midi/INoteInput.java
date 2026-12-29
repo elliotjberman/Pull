@@ -48,20 +48,4 @@ public interface INoteInput
      * @return The note repeat object
      */
     INoteRepeat getNoteRepeat ();
-
-
-    /**
-     * Enable MPE (MIDI Polyphonic Expression) on the note input.
-     *
-     * @param enable True to enable MPE zone 1
-     */
-    void enableMPE (boolean enable);
-
-
-    /**
-     * Disable MPE on the note input.
-     *
-     * @param pitchBendRange The range of the pitch bend messages (1-96)
-     */
-    void setMPEPitchBendSensitivity (int pitchBendRange);
 }

@@ -86,16 +86,4 @@ public class RasteredKnobCommand extends TempoCommand<PushControlSurface, PushCo
     }
 
 
-    /**
-     * Display the mode and value.
-     */
-    public void notifyMode ()
-    {
-        if (this.model.getBrowser ().isActive ())
-            return;
-
-        this.mvHelper.notifyTempo ();
-    }
-
-
 }

@@ -90,22 +90,6 @@ public class CursorDeviceImpl extends SpecificDeviceImpl implements ICursorDevic
 
     /** {@inheritDoc} */
     @Override
-    public boolean canSelectPrevious ()
-    {
-        return this.cursorDevice.hasPrevious ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean canSelectNext ()
-    {
-        return this.cursorDevice.hasNext ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void selectPrevious ()
     {
         final boolean moveBank = this.getIndex () == 0;
@@ -131,14 +115,6 @@ public class CursorDeviceImpl extends SpecificDeviceImpl implements ICursorDevic
     public void togglePinned ()
     {
         this.cursorDevice.isPinned ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPinned (final boolean isPinned)
-    {
-        this.cursorDevice.isPinned ().set (isPinned);
     }
 
 

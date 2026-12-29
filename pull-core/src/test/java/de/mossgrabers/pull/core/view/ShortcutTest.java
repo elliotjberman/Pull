@@ -4,8 +4,6 @@ package de.mossgrabers.pull.core.view;
 
 import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
 import de.mossgrabers.pull.core.api.ControlId;
-import de.mossgrabers.pull.core.api.ControllerActionId;
-import de.mossgrabers.pull.core.api.ControllerActionIntent;
 import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.InputRouteMode;
@@ -13,7 +11,6 @@ import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.effect.ConsumeControllerButtonEffect;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.ShowHostNotificationEffect;
-import de.mossgrabers.pull.core.api.event.ControllerActionEvent;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
@@ -92,10 +89,17 @@ class ShortcutTest
         assertTrue (this.down ("SHIFT").isEmpty (), "Shift only changes what the modifier means");
         assertEquals (List.of (consumed), this.down ("NEW"));
         assertTrue (this.down ("UNDO").isEmpty ());
-        this.up (modifier);
-        this.down (modifier);
-        final var action = new ControllerActionEvent (++this.sequence, this.sequence, new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of ()));
-        assertEquals (List.of (consumed), this.handle (action), "some shell buttons arrive only as their action");
+    }
+
+    @Test
+    void aCombinationNeedsAPressTheCoreOwnsSinceTheShellWouldActOnItToo ()
+    {
+        this.page.shortcuts.add (new Shortcut (Set.of (PushControlIds.button ("MUTE")), InputKind.BUTTON, Set.of (PushControlIds.button ("ROW1_1")), (button, snapshot) -> List.of (MUTE_PLAY)));
+        final var watching = new RoutedWorkspace (CompiledWorkspace.compile ("watching", List.of (this.page)));
+        this.pressed.add (PushControlIds.button ("MUTE"));
+        watching.handle (press ("MUTE"), this.snapshot ());
+        this.pressed.add (PushControlIds.button ("ROW1_1"));
+        assertTrue (watching.handle (press ("ROW1_1"), this.snapshot ()).effects ().isEmpty ());
     }
 
     @Test
@@ -152,6 +156,8 @@ class ShortcutTest
         return this.handle (new ControllerInputEvent (this.sequence, this.sequence, control, kind, down ? InputPhase.BEGIN : InputPhase.END, down ? 127 : 0));
     }
 
+    private static ControllerInputEvent press (final String button) { return new ControllerInputEvent (1, 1, PushControlIds.button (button), InputKind.BUTTON, InputPhase.BEGIN, 127); }
+
     private List<CoreEffect> handle (final CoreEvent event) { return this.workspace.handle (event, this.snapshot ()).effects (); }
 
     private ControllerSnapshot snapshot ()
@@ -174,7 +180,7 @@ class ShortcutTest
         }
 
         @Override public String id () { return "page"; }
-        @Override public ViewProfile profile () { return ViewProfile.fixed ("default", Set.of (new SurfaceClaim (SurfaceArea.MUTE_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT), new SurfaceClaim (SurfaceArea.PLAY_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT)), Set.of ()); }
+        @Override public ViewProfile profile () { return ViewProfile.fixed ("default", Set.of (new SurfaceClaim (SurfaceArea.MUTE_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT), new SurfaceClaim (SurfaceArea.PLAY_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT), new SurfaceClaim (SurfaceArea.SOFT_KEYS_LOWER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ()); }
         @Override public List<Shortcut> shortcuts () { return this.shortcuts; }
 
         @Override

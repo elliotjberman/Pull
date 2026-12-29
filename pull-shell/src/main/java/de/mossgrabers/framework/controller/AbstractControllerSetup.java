@@ -15,13 +15,11 @@ import de.mossgrabers.framework.configuration.Configuration;
 import de.mossgrabers.framework.configuration.ISettingsUI;
 import de.mossgrabers.framework.controller.color.ColorManager;
 import de.mossgrabers.framework.controller.hardware.BindType;
-import de.mossgrabers.framework.controller.hardware.IHwAbsoluteKnob;
 import de.mossgrabers.framework.controller.hardware.IHwButton;
 import de.mossgrabers.framework.controller.hardware.IHwFader;
 import de.mossgrabers.framework.controller.hardware.IHwRelativeKnob;
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.controller.valuechanger.RelativeEncoding;
-import de.mossgrabers.framework.daw.IBrowser;
 import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.framework.daw.midi.IMidiInput;
@@ -59,7 +57,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
     protected ColorManager        colorManager;
     protected IValueChanger       valueChanger;
     protected S                   surface;
-    protected Modes               currentMode = null;
 
 
     /**
@@ -133,52 +130,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
         {
             this.host.error ("Error during flush.", ex);
         }
-    }
-
-
-    /**
-     * De-/Activate the browser mode depending on the browsers' active state.
-     *
-     * @param browserMode The mode to hide/show when the browser becomes de-/active
-     */
-    protected void activateBrowserObserver (final Modes browserMode)
-    {
-        final IBrowser browser = this.model.getBrowser ();
-        if (browser == null)
-            return;
-        browser.addActiveObserver (isActive -> {
-
-            final ModeManager modeManager = this.getSurface ().getModeManager ();
-            if (isActive.booleanValue ())
-                modeManager.setTemporary (browserMode);
-            else if (modeManager.isActive (browserMode))
-                modeManager.restore ();
-
-        });
-    }
-
-
-    /**
-     * De-/Activate the browser view depending on the browsers' active state.
-     *
-     * @param browserView The view to hide/show when the browser becomes de-/active
-     */
-    protected void activateBrowserObserver (final Views browserView)
-    {
-        this.model.getBrowser ().addActiveObserver (isActive -> {
-
-            final ViewManager viewManager = this.getSurface ().getViewManager ();
-            if (isActive.booleanValue ())
-            {
-                final Views previousViewId = viewManager.getPreviousID ();
-                viewManager.setTemporary (browserView);
-                if (viewManager.getPreviousID () == Views.SHIFT)
-                    viewManager.setPreviousID (previousViewId);
-            }
-            else if (viewManager.isActive (browserView))
-                viewManager.restore ();
-
-        });
     }
 
 
@@ -306,24 +257,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
 
 
     /**
-     * Create a hardware button proxy on controller device 1, bind a trigger command to it and bind
-     * it to a MIDI CC on MIDI channel 1. The button has an on/off state.
-     *
-     * @param surface The control surface
-     * @param buttonID The ID of the button (for later access)
-     * @param label The label of the button
-     * @param command The command to bind
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @param supplier Callback for retrieving the on/off state of the light
-     */
-    protected void addButton (final S surface, final ButtonID buttonID, final String label, final TriggerCommand command, final int midiChannel, final int midiControl, final BooleanSupplier supplier)
-    {
-        this.addButton (surface, buttonID, label, command, midiChannel, midiControl, () -> supplier.getAsBoolean () ? 1 : 0, ColorManager.BUTTON_STATE_ON, ColorManager.BUTTON_STATE_HI);
-    }
-
-
-    /**
      * Create a hardware button on/off proxy on controller device 1, bind a trigger command to it
      * and bind it to a MIDI CC on MIDI channel 1.
      *
@@ -353,39 +286,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
     protected void addButton (final ButtonID buttonID, final String label, final TriggerCommand command, final int midiControl)
     {
         this.addButton (buttonID, label, command, 0, midiControl);
-    }
-
-
-    /**
-     * Create a hardware button proxy on controller device 1, bind a trigger command to it and bind
-     * it to a MIDI CC on MIDI channel 1. The button has an on/off state.
-     *
-     * @param surface The control surface
-     * @param buttonID The ID of the button (for later access)
-     * @param label The label of the button
-     * @param midiControl The MIDI CC or note
-     * @param command The command to bind
-     */
-    protected void addButton (final S surface, final ButtonID buttonID, final String label, final TriggerCommand command, final int midiControl)
-    {
-        this.addButton (surface, buttonID, label, command, 0, midiControl, (IntSupplier) null, ColorManager.BUTTON_STATE_ON, ColorManager.BUTTON_STATE_HI);
-    }
-
-
-    /**
-     * Create a hardware button proxy on controller device 1, bind a trigger command to it and bind
-     * it to a MIDI CC on MIDI channel 1. The button has an on/off state.
-     *
-     * @param surface The control surface
-     * @param buttonID The ID of the button (for later access)
-     * @param label The label of the button
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @param command The command to bind
-     */
-    protected void addButton (final S surface, final ButtonID buttonID, final String label, final TriggerCommand command, final int midiChannel, final int midiControl)
-    {
-        this.addButton (surface, buttonID, label, command, midiChannel, midiControl, (IntSupplier) null, ColorManager.BUTTON_STATE_ON, ColorManager.BUTTON_STATE_HI);
     }
 
 
@@ -460,23 +360,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
      * Create a hardware button proxy on controller device 1, bind a trigger command to it and bind
      * it to a MIDI CC on MIDI channel 1.
      *
-     * @param buttonID The ID of the button (for later access)
-     * @param label The label of the button
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @param command The command to bind
-     * @param supplier Callback for retrieving the state of the light
-     */
-    protected void addButton (final ButtonID buttonID, final String label, final TriggerCommand command, final int midiChannel, final int midiControl, final IntSupplier supplier)
-    {
-        this.addButton (this.surface, buttonID, label, command, midiChannel, midiControl, supplier);
-    }
-
-
-    /**
-     * Create a hardware button proxy on controller device 1, bind a trigger command to it and bind
-     * it to a MIDI CC on MIDI channel 1.
-     *
      * @param surface The control surface
      * @param buttonID The ID of the button (for later access)
      * @param label The label of the button
@@ -488,26 +371,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
     protected void addButton (final S surface, final ButtonID buttonID, final String label, final TriggerCommand command, final int midiControl, final IntSupplier supplier, final String... colorIds)
     {
         this.addButton (surface, buttonID, label, command, 0, midiControl, supplier, colorIds);
-    }
-
-
-    /**
-     * Create a hardware button proxy, bind a trigger command to it and bind it to the trigger bind
-     * type retrieved from {@link #getTriggerBindType(ButtonID)}.
-     *
-     * @param surface The control surface
-     * @param buttonID The ID of the button (for later access)
-     * @param label The label of the button
-     * @param supplier Callback for retrieving the state of the light
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @param value The specific value of the control to bind to
-     * @param command The command to bind
-     * @param colorIds The color IDs to map to the states
-     */
-    protected void addButton (final S surface, final ButtonID buttonID, final String label, final TriggerCommand command, final int midiChannel, final int midiControl, final int value, final IntSupplier supplier, final String... colorIds)
-    {
-        this.addButton (surface, buttonID, label, command, midiChannel, midiControl, value, true, supplier, colorIds);
     }
 
 
@@ -588,22 +451,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
 
 
     /**
-     * Creates a light.
-     *
-     * @param surface The control surface
-     * @param outputID The ID of the light (for later access)
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @param supplier The supplier for the color state of the light
-     * @param colorIds The color IDs to map to the states
-     */
-    protected void addLight (final S surface, final OutputID outputID, final int midiChannel, final int midiControl, final IntSupplier supplier, final String... colorIds)
-    {
-        this.addLight (surface, outputID, null, null, null, midiChannel, midiControl, supplier, colorIds);
-    }
-
-
-    /**
      * Creates a light and adds it to the given button.
      *
      * @param surface The control surface
@@ -659,22 +506,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
      * Create a hardware fader proxy on controller device 1, bind a continuous command to it and
      * bind it to a MIDI pitchbend.
      *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param midiChannel The MIDI channel
-     * @return The created fader
-     */
-    protected IHwFader addFader (final ContinuousID continuousID, final String label, final PitchbendCommand command, final int midiChannel)
-    {
-        return this.addFader (this.getSurface (), continuousID, label, command, midiChannel);
-    }
-
-
-    /**
-     * Create a hardware fader proxy on controller device 1, bind a continuous command to it and
-     * bind it to a MIDI pitchbend.
-     *
      * @param surface The control surface
      * @param continuousID The ID of the control (for later access)
      * @param label The label of the fader
@@ -693,177 +524,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
 
 
     /**
-     * Create a hardware fader proxy on controller device 1, bind a continuous command to it and
-     * bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiControl The MIDI CC or note
-     * @return The created fader
-     */
-    protected IHwFader addFader (final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiControl)
-    {
-        return this.addFader (continuousID, label, command, bindType, 0, midiControl, true);
-    }
-
-
-    /**
-     * Create a hardware fader proxy on controller device 1, bind a continuous command to it and
-     * bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiControl The MIDI CC or note
-     * @param isVertical True if the fader is vertical, otherwise horizontal
-     * @return The created fader
-     */
-    protected IHwFader addFader (final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiControl, final boolean isVertical)
-    {
-        return this.addFader (continuousID, label, command, bindType, 0, midiControl, isVertical);
-    }
-
-
-    /**
-     * Create a hardware fader proxy on a controller, bind a continuous command to it and bind it to
-     * a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @return The created fader
-     */
-    protected IHwFader addFader (final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiChannel, final int midiControl)
-    {
-        return this.addFader (this.getSurface (), continuousID, label, command, bindType, midiChannel, midiControl, true);
-    }
-
-
-    /**
-     * Create a hardware fader proxy on a controller, bind a continuous command to it and bind it to
-     * a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @param isVertical True if the fader is vertical, otherwise horizontal
-     * @return The created fader
-     */
-    protected IHwFader addFader (final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiChannel, final int midiControl, final boolean isVertical)
-    {
-        return this.addFader (this.getSurface (), continuousID, label, command, bindType, midiChannel, midiControl, isVertical);
-    }
-
-
-    /**
-     * Create a hardware fader proxy on a controller, bind a continuous command to it and bind it to
-     * a MIDI CC.
-     *
-     * @param surface The control surface
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @return The created fader
-     */
-    protected IHwFader addFader (final S surface, final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiChannel, final int midiControl)
-    {
-        return this.addFader (surface, continuousID, label, command, bindType, midiChannel, midiControl, true);
-    }
-
-
-    /**
-     * Create a hardware fader proxy on a controller, bind a continuous command to it and bind it to
-     * a MIDI CC.
-     *
-     * @param surface The control surface
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @param isVertical True if the fader is vertical, otherwise horizontal
-     * @return The created fader
-     */
-    protected IHwFader addFader (final S surface, final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiChannel, final int midiControl, final boolean isVertical)
-    {
-        final IHwFader fader = surface.createFader (continuousID, label, isVertical);
-        fader.bind (command);
-        fader.bind (surface.getMidiInput (), bindType, midiChannel, midiControl);
-        return fader;
-    }
-
-
-    /**
-     * Create a hardware knob proxy on a controller, which sends absolute values, bind a continuous
-     * command to it and bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param midiControl The MIDI CC or note
-     * @param command The command to bind
-     * @return The created knob
-     */
-    protected IHwAbsoluteKnob addAbsoluteKnob (final ContinuousID continuousID, final String label, final ContinuousCommand command, final int midiControl)
-    {
-        return this.addAbsoluteKnob (continuousID, label, command, BindType.CC, 0, midiControl);
-    }
-
-
-    /**
-     * Create a hardware knob proxy on a controller, which sends absolute values, bind a continuous
-     * command to it and bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @return The created knob
-     */
-    protected IHwAbsoluteKnob addAbsoluteKnob (final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiChannel, final int midiControl)
-    {
-        return this.addAbsoluteKnob (this.getSurface (), continuousID, label, command, bindType, midiChannel, midiControl);
-    }
-
-
-    /**
-     * Create a hardware knob proxy on a controller, which sends absolute values, bind a continuous
-     * command to it and bind it to a MIDI CC.
-     *
-     * @param surface The control surface
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @return The created knob
-     */
-    protected IHwAbsoluteKnob addAbsoluteKnob (final S surface, final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiChannel, final int midiControl)
-    {
-        final IHwAbsoluteKnob knob = surface.createAbsoluteKnob (continuousID, label);
-        if (command != null)
-            knob.bind (command);
-        knob.bind (surface.getMidiInput (), bindType, midiChannel, midiControl);
-        return knob;
-    }
-
-
-    /**
      * Create a hardware knob proxy on a controller, which sends relative values, bind a continuous
      * command to it and bind it to a MIDI CC on MIDI channel 1.
      *
@@ -876,76 +536,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
     protected IHwRelativeKnob addRelativeKnob (final ContinuousID continuousID, final String label, final ContinuousCommand command, final int midiControl)
     {
         return this.addRelativeKnob (continuousID, label, command, BindType.CC, 0, midiControl, RelativeEncoding.TWOS_COMPLEMENT);
-    }
-
-
-    /**
-     * Create a hardware knob proxy on a controller, which sends relative values, bind a continuous
-     * command to it and bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param midiControl The MIDI CC or note
-     * @param command The command to bind
-     * @param encoding The relative value encoding
-     * @return The created knob
-     */
-    protected IHwRelativeKnob addRelativeKnob (final ContinuousID continuousID, final String label, final ContinuousCommand command, final int midiControl, final RelativeEncoding encoding)
-    {
-        return this.addRelativeKnob (continuousID, label, command, BindType.CC, 0, midiControl, encoding);
-    }
-
-
-    /**
-     * Create a hardware knob proxy on a controller, which sends relative values, bind a continuous
-     * command to it and bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param surface The control surface
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param midiControl The MIDI CC or note
-     * @param command The command to bind
-     * @return The created knob
-     */
-    protected IHwRelativeKnob addRelativeKnob (final S surface, final ContinuousID continuousID, final String label, final ContinuousCommand command, final int midiControl)
-    {
-        return this.addRelativeKnob (surface, continuousID, label, command, BindType.CC, 0, midiControl, RelativeEncoding.TWOS_COMPLEMENT);
-    }
-
-
-    /**
-     * Create a hardware knob proxy on a controller, which sends relative values, bind a continuous
-     * command to it and bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param surface The control surface
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param midiControl The MIDI CC or note
-     * @param command The command to bind
-     * @param encoding The relative value encoding
-     * @return The created knob
-     */
-    protected IHwRelativeKnob addRelativeKnob (final S surface, final ContinuousID continuousID, final String label, final ContinuousCommand command, final int midiControl, final RelativeEncoding encoding)
-    {
-        return this.addRelativeKnob (surface, continuousID, label, command, BindType.CC, 0, midiControl, encoding);
-    }
-
-
-    /**
-     * Create a hardware knob proxy on a controller, which sends relative values, bind a continuous
-     * command to it and bind it to a MIDI CC on MIDI channel 1.
-     *
-     * @param continuousID The ID of the control (for later access)
-     * @param label The label of the fader
-     * @param command The command to bind
-     * @param bindType The MIDI bind type
-     * @param midiChannel The MIDI channel
-     * @param midiControl The MIDI CC or note
-     * @return The created knob
-     */
-    protected IHwRelativeKnob addRelativeKnob (final ContinuousID continuousID, final String label, final ContinuousCommand command, final BindType bindType, final int midiChannel, final int midiControl)
-    {
-        return this.addRelativeKnob (this.getSurface (), continuousID, label, command, bindType, midiChannel, midiControl, RelativeEncoding.TWOS_COMPLEMENT);
     }
 
 
@@ -1122,20 +712,6 @@ public abstract class AbstractControllerSetup<S extends IControlSurface<C>, C ex
             if (knob.shouldAdaptSensitivity ())
                 knob.setSensitivity (knobSensitivity);
         });
-    }
-
-
-    /**
-     * Get the button color index from the active mode. Returns 0 if there is no active mode.
-     *
-     * @param surface The surface
-     * @param buttonID The ID of the button for which to get the color
-     * @return The index of the color
-     */
-    protected int getButtonColor (final S surface, final ButtonID buttonID)
-    {
-        final IMode mode = surface.getModeManager ().getActive ();
-        return mode == null ? 0 : mode.getButtonColor (buttonID);
     }
 
 

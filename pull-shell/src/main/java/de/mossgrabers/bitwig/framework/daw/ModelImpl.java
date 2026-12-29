@@ -48,7 +48,6 @@ import de.mossgrabers.framework.daw.data.ICursorTrack;
 import de.mossgrabers.framework.daw.data.IDrumDevice;
 import de.mossgrabers.framework.daw.data.ISlot;
 import de.mossgrabers.framework.daw.data.ITrack;
-import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
 import de.mossgrabers.framework.parameter.IFocusedParameter;
 import de.mossgrabers.framework.scale.Scales;
@@ -74,7 +73,6 @@ public class ModelImpl extends AbstractModel
     private final CursorTrack              bwCursorTrack;
     private final Track                    rootTrackGroup;
     private final BooleanValue             masterTrackEqualsValue;
-    private final Map<Integer, ISceneBank> sceneBanks              = HashMap.newHashMap (1);
     private final Map<Integer, ISlotBank>  slotBanks               = HashMap.newHashMap (1);
     private final SceneBank                sceneBank;
     private final List<AbstractTrackBankImpl> pendingTrackBanks = new ArrayList<> ();
@@ -107,7 +105,7 @@ public class ModelImpl extends AbstractModel
         this.rootTrackGroup = proj.getRootTrackGroup ();
         this.project = new ProjectImpl (this.host, this.valueChanger, proj, bwApplication, numParamPages, numParams);
 
-        this.transport = new TransportImpl (controllerHost, this.application, bwArranger, this.valueChanger, this.project::getIdentity);
+        this.transport = new TransportImpl (controllerHost, bwArranger, this.valueChanger, this.project::getIdentity);
         this.arranger = new ArrangerImpl (bwArranger);
         final int numMarkers = modelSetup.getNumMarkers ();
         if (numMarkers > 0)
@@ -309,21 +307,6 @@ public class ModelImpl extends AbstractModel
     public boolean isCursorDeviceOnMasterTrack ()
     {
         return this.masterTrackEqualsValue.get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public ISceneBank getSceneBank (final int numScenes)
-    {
-        return this.sceneBanks.computeIfAbsent (Integer.valueOf (numScenes), key -> {
-            final TrackBank tb = this.controllerHost.createMainTrackBank (1, this.modelSetup.getNumSends (), numScenes);
-            tb.followCursorTrack (this.bwCursorTrack);
-            final TrackBankImpl sceneTracks = new TrackBankImpl (this.host, (ApplicationImpl) this.application, this.valueChanger, tb, (CursorTrackImpl) this.cursorTrack, this.rootTrackGroup, 1, numScenes, 0);
-            sceneTracks.configurePendingOperations (this.project::getIdentity, true, this.groupEntry (this.bwCursorTrack));
-            this.pendingTrackBanks.add (sceneTracks);
-            return sceneTracks.getSceneBank ();
-        });
     }
 
 

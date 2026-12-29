@@ -28,7 +28,6 @@ import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.resource.ChannelType;
-import de.mossgrabers.framework.observer.IIndexedValueObserver;
 
 
 /**
@@ -40,7 +39,6 @@ public abstract class AbstractTrackBankImpl extends AbstractChannelBankImpl<Trac
 {
     protected IApplication          application;
     protected final CursorTrackImpl cursorTrack;
-    protected final Track           rootGroup;
     private int                     currentPage = -1;
     private final PendingHostOperation pendingSelection;
     private Track parentTrack;
@@ -70,7 +68,6 @@ public abstract class AbstractTrackBankImpl extends AbstractChannelBankImpl<Trac
 
         this.application = application;
         this.cursorTrack = cursorTrack;
-        this.rootGroup = rootGroup;
         this.pendingSelection = new PendingHostOperation (host::scheduleTask);
 
         if (this.bank.isEmpty ())
@@ -304,18 +301,6 @@ public abstract class AbstractTrackBankImpl extends AbstractChannelBankImpl<Trac
 
     /** {@inheritDoc} */
     @Override
-    public void addNameObserver (final IIndexedValueObserver<String> observer)
-    {
-        for (int index = 0; index < this.getPageSize (); index++)
-        {
-            final int i = index;
-            this.getItem (index).addNameObserver (name -> observer.update (i, name));
-        }
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isClipRecording ()
     {
         for (int t = 0; t < this.getPageSize (); t++)
@@ -447,29 +432,8 @@ public abstract class AbstractTrackBankImpl extends AbstractChannelBankImpl<Trac
 
     /** {@inheritDoc} */
     @Override
-    public boolean canEditSend (final int sendIndex)
-    {
-        return this.getItem (0).getSendBank ().getItem (sendIndex).doesExist ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public String getEditSendName (final int sendIndex)
     {
         return this.getItem (0).getSendBank ().getItem (sendIndex).getName ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleRecArm ()
-    {
-        if (this.items.isEmpty ())
-            return;
-
-        final boolean state = !this.items.get (0).isRecArm ();
-        for (final ITrack track: this.items)
-            track.setRecArm (state);
     }
 }

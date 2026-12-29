@@ -80,20 +80,6 @@ public interface IGraphicsContext
 
 
     /**
-     * Draw a rounded rectangle filled with a gradient color.
-     *
-     * @param left The left position of the rectangle
-     * @param top The top position of the rectangle
-     * @param width The width of the rectangle
-     * @param height The height of the rectangle
-     * @param radius The radius of the rounded corners
-     * @param color1 The start color of the gradient
-     * @param color2 The end color of the gradient
-     */
-    void fillGradientRoundedRectangle (double left, double top, double width, double height, double radius, ColorEx color1, ColorEx color2);
-
-
-    /**
      * Draw a filled triangle.
      *
      * @param x1 The X position of the first corner of the triangle
@@ -190,14 +176,6 @@ public interface IGraphicsContext
      * @param fontSize The size of the font
      */
     void drawTextInBounds (String text, double x, double y, double width, double height, Align alignment, ColorEx color, ColorEx backgroundColor, double fontSize);
-    /**
-     * Draw an image.
-     *
-     * @param image The image to draw
-     * @param x The X position of where to draw the image
-     * @param y The Y position of where to draw the image
-     */
-    void drawImage (IImage image, double x, double y);
 
 
     /**

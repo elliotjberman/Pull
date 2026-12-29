@@ -130,20 +130,6 @@ public interface IHwButton extends IHwInputControl
 
 
     /**
-     * Test if the consumed state is set.
-     *
-     * @return True if set
-     */
-    boolean isConsumed ();
-
-
-    /**
-     * Resets the buttons state.
-     */
-    void clearState ();
-
-
-    /**
      * Get the velocity of the last (dynamic) button press.
      *
      * @return The velocity

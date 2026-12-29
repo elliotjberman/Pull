@@ -36,8 +36,10 @@ resolve complete executable intents at gesture `BEGIN`; deferred execution there
 reinterpret a released modifier or a replacement workspace. Existing stable-only commands remain
 frozen migration debt, but `StableControllerActionResolver` examines the actual installed command
 and its current mode path, publishes a typed `ControllerActionEvent`, and holds the same stable
-dispatch behind core's declared scope barrier. An absent physical route preserves only that
-unchanged legacy behavior; it is not an extension point for new semantics.
+dispatch behind core's declared scope barrier. Where core watches the button, that event follows the
+ordinary press instead of replacing it, so any shell button can be held in a combination. An absent
+physical route preserves only that unchanged legacy behavior; it is not an extension point for new
+semantics.
 
 This removes the core-side physical navigation table. It does not yet satisfy the final model:
 
@@ -85,9 +87,6 @@ This removes the core-side physical navigation table. It does not yet satisfy th
   parameter barrier and a bounded provisional gesture; END/LONG captures immutable intent even if
   dispatch is still delayed. Listed combinations are matched and fixed at BEGIN. The older
   compatibility commands still lack equivalent phase-aware contracts.
-- A shell button whose command carries a semantic action reaches the core as that action, without
-  its control. The core can tell that some button was pressed, but not that Browse is held, so the
-  listed Browse + pad combination cannot match on hardware until Browse migrates.
 - `ButtonRowModeCommand` delegates into an active mode that has no semantic-intent contract, so the
   compatibility adapter must conservatively classify the command.
 - Stable compatibility intent is still inferred from command types. It should disappear as those

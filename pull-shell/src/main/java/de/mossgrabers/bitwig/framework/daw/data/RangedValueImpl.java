@@ -34,19 +34,6 @@ public class RangedValueImpl extends AbstractParameterImpl
      * @param name The name of the value
      * @param valueChanger The value changer
      * @param rangedValue The ranged value
-     */
-    public RangedValueImpl (final String name, final IValueChanger valueChanger, final SettableRangedValue rangedValue)
-    {
-        this (name, valueChanger, rangedValue, 0);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param name The name of the value
-     * @param valueChanger The value changer
-     * @param rangedValue The ranged value
      * @param index The index of the item in a page
      */
     public RangedValueImpl (final String name, final IValueChanger valueChanger, final SettableRangedValue rangedValue, final int index)
@@ -101,14 +88,6 @@ public class RangedValueImpl extends AbstractParameterImpl
     public String getDisplayedValue ()
     {
         return this.targetDisplayedValue == null ? this.rangedValue.displayedValue ().get () : this.targetDisplayedValue.get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getDisplayedValue (final int limit)
-    {
-        return this.targetDisplayedValue == null ? this.rangedValue.displayedValue ().getLimited (limit) : this.targetDisplayedValue.getLimited (limit);
     }
 
 

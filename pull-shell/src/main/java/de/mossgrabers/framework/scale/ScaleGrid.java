@@ -97,17 +97,6 @@ class ScaleGrid
 
 
     /**
-     * Get the name of the scale.
-     *
-     * @return The name of the scale
-     */
-    public String getName ()
-    {
-        return this.scale.getName ();
-    }
-
-
-    /**
      * Get the matrix.
      *
      * @return The matrix

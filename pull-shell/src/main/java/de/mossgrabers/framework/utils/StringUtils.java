@@ -4,10 +4,6 @@
 
 package de.mossgrabers.framework.utils;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.Locale;
-
 import de.mossgrabers.framework.controller.color.ColorEx;
 
 
@@ -170,20 +166,6 @@ public class StringUtils
             result[i] = Integer.parseInt (data.substring (pos, pos + 2), 16);
         }
         return result;
-    }
-
-
-    /**
-     * Format a velocity percentage.
-     *
-     * @param noteVelocity The velocity in the range of 0..1.
-     * @return The formatted velocity
-     */
-    public static String formatPercentage (final double noteVelocity)
-    {
-        final DecimalFormat df = new DecimalFormat ("0", DecimalFormatSymbols.getInstance (Locale.ENGLISH));
-        df.setMaximumFractionDigits (1);
-        return df.format (Double.valueOf (noteVelocity * 100.0)) + "%";
     }
 
 

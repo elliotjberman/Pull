@@ -39,18 +39,6 @@ public class RelativeValueChangers
 
 
     /**
-     * Update the sensitivity on all value changers.
-     *
-     * @param sensitivity The sensitivity in the range [-100..100], 0 is the default, negative
-     *            values are slower, positive faster
-     */
-    public static void setSensitivity (final double sensitivity)
-    {
-        VALUE_CHANGERS.forEach ( (enc, valueChanger) -> valueChanger.setSensitivity (sensitivity));
-    }
-
-
-    /**
      * Constructor. Private since this is a helper class.
      */
     private RelativeValueChangers ()

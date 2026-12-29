@@ -6,7 +6,6 @@ package de.mossgrabers.controller.ableton.push.mode.device;
 
 import java.util.Optional;
 
-import de.mossgrabers.controller.ableton.push.PushConfiguration;
 import de.mossgrabers.controller.ableton.push.controller.PushColorManager;
 import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
 import de.mossgrabers.controller.ableton.push.mode.BaseMode;
@@ -29,7 +28,6 @@ import de.mossgrabers.framework.utils.ButtonEvent;
 public class DeviceLayerMode extends BaseMode<ILayer>
 {
     protected final ICursorDevice               cursorDevice;
-    protected final PushConfiguration           configuration;
 
 
     /**
@@ -57,7 +55,6 @@ public class DeviceLayerMode extends BaseMode<ILayer>
         super (name, surface, model, model.getCursorDevice ().getLayerBank ());
 
         this.setParameterProvider (new de.mossgrabers.framework.parameterprovider.special.EmptyParameterProvider (8));
-        this.configuration = this.surface.getConfiguration ();
         this.cursorDevice = this.model.getCursorDevice ();
         this.cursorDevice.addHasDrumPadsObserver (hasDrumPads -> this.switchBanks (this.cursorDevice.hasDrumPads () ? this.cursorDevice.getDrumPadBank () : this.cursorDevice.getLayerBank ()));
 

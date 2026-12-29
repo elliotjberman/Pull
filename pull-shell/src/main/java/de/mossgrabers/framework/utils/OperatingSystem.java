@@ -59,15 +59,4 @@ public enum OperatingSystem
     {
         return os == MAC || os == MAC_ARM;
     }
-
-
-    /**
-     * Get the OS we are running on.
-     *
-     * @return The OS enumeration
-     */
-    public static OperatingSystem get ()
-    {
-        return os;
-    }
 }

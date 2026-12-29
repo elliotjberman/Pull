@@ -3,7 +3,6 @@
 
 package de.mossgrabers.pull.shell.runtime;
 
-import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.daw.data.IChannel;
 
 import org.junit.jupiter.api.Test;
@@ -16,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class MixerMeterLevelsTest
 {
     @Test
-    void capturesAndNormalizesLiveChannelMetersWithoutAConfigurationGate ()
+    void capturesLiveChannelMetersWithoutAConfigurationGate ()
     {
         final IChannel channel = (IChannel) Proxy.newProxyInstance (
             IChannel.class.getClassLoader (),
@@ -27,17 +26,11 @@ class MixerMeterLevelsTest
                 case "getVuRight" -> Integer.valueOf (256);
                 default -> defaultValue (method.getReturnType ());
             });
-        final IValueChanger valueChanger = (IValueChanger) Proxy.newProxyInstance (
-            IValueChanger.class.getClassLoader (),
-            new Class<?> [] { IValueChanger.class },
-            (proxy, method, arguments) -> "toNormalizedValue".equals (method.getName ()) ? Double.valueOf (((Number) arguments[0]).doubleValue () / 1024.0) : defaultValue (method.getReturnType ()));
 
         final MixerMeterLevels levels = MixerMeterLevels.capture (channel);
 
         assertEquals (768, levels.left ());
         assertEquals (256, levels.right ());
-        assertEquals (0.75, levels.normalizedLeft (valueChanger));
-        assertEquals (0.25, levels.normalizedRight (valueChanger));
     }
 
 

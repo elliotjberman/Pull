@@ -36,13 +36,12 @@ import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.resource.ChannelType;
+import de.mossgrabers.pull.core.api.ClipLocation;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.SessionClipWindowSnapshot;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
-import de.mossgrabers.pull.core.api.SessionLocation;
-import de.mossgrabers.pull.core.api.effect.CopySessionClipEffect;
-import de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect;
-import de.mossgrabers.pull.core.api.effect.SessionActionEffect;
+import de.mossgrabers.pull.core.api.effect.ClipEffect;
+import de.mossgrabers.pull.core.api.effect.SceneEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
 
 import org.junit.jupiter.api.Test;
@@ -110,7 +109,7 @@ class SessionClipWindowHostTest
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
         final long generation = fixture.host.snapshot ().generation ();
-        fixture.act (fixture.location (0, 0), SessionActionEffect.Action.LAUNCH);
+        fixture.act (fixture.clip (0, 0), ClipEffect.Action.LAUNCH);
         assertEquals (1, fixture.launchRequests);
         assertFalse (fixture.host.refresh (true));
         assertFalse (fixture.host.snapshot ().clips ().slot (0, 0).playing ());
@@ -128,14 +127,13 @@ class SessionClipWindowHostTest
     {
         final Fixture fixture = new Fixture (rows);
         fixture.host.refresh (true);
-        final SessionLocation slot = fixture.location (7, rows - 1);
-        final SessionLocation scene = fixture.location (-1, rows - 1);
-        fixture.act (slot, SessionActionEffect.Action.LAUNCH_ALT);
-        fixture.act (scene, SessionActionEffect.Action.LAUNCH);
+        final ClipLocation slot = fixture.clip (7, rows - 1);
+        fixture.act (slot, ClipEffect.Action.LAUNCH_ALTERNATIVE);
+        fixture.act (rows - 1, SceneEffect.Action.LAUNCH);
         fixture.selectedTrack = 6;
         fixture.host.refresh (true);
-        fixture.act (slot, SessionActionEffect.Action.RELEASE_ALT);
-        fixture.act (scene, SessionActionEffect.Action.RELEASE);
+        fixture.act (slot, ClipEffect.Action.RELEASE);
+        fixture.act (rows - 1, SceneEffect.Action.RELEASE);
         fixture.host.releaseOutstanding ();
 
         assertEquals (List.of ("slot:7:" + (rows - 1) + ":launch:true:true", "scene:" + (rows - 1) + ":launch:true:false", "slot:7:" + (rows - 1) + ":launch:false:true", "scene:" + (rows - 1) + ":launch:false:false"), fixture.requests);
@@ -143,26 +141,47 @@ class SessionClipWindowHostTest
 
 
     @ParameterizedTest
-    @ValueSource (strings = { "project", "channel", "scene", "slot-bank", "slot" })
-    void staleLocationsAreInertAtPreparationAndApplication (final String change)
+    @ValueSource (strings = { "project", "channel", "scene count", "slot-bank", "slot" })
+    void aLocationThatNoLongerMatchesDoesNothing (final String change)
     {
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
-        final SessionActionEffect effect = new SessionActionEffect (fixture.location (0, 0), SessionActionEffect.Action.LAUNCH);
-        final SessionBankHost.PreparedLauncherAction prepared = fixture.host.prepare (effect);
+        final ClipEffect launch = new ClipEffect (fixture.clip (0, 0), ClipEffect.Action.LAUNCH);
         switch (change)
         {
             case "project" -> fixture.projectIdentity = "other-project";
             case "channel" -> fixture.firstChannelId = "replacement";
-            case "scene" -> fixture.sceneOffset++;
+            case "scene count" -> fixture.sceneCount++;
             case "slot-bank" -> fixture.slotBankOffset++;
             case "slot" -> fixture.proxySceneOffset++;
             default -> throw new AssertionError (change);
         }
-        fixture.host.apply (prepared);
-        fixture.host.apply (fixture.host.prepare (effect));
+        fixture.host.apply (launch);
         assertTrue (fixture.requests.isEmpty ());
         assertTrue (fixture.diagnostics.isEmpty ());
+    }
+
+
+    /** Bitwig gives scenes no ID: after adding or removing one, the held position shows another clip. */
+    @ParameterizedTest
+    @ValueSource (ints = { -1, 1 })
+    void aHeldLaunchIsNotReleasedOnTheClipThatTookItsPlace (final int addedScenes)
+    {
+        final Fixture fixture = new Fixture (4);
+        fixture.host.refresh (true);
+        final ClipLocation clip = fixture.clip (0, 0);
+        final SceneEffect scene = fixture.scene (1, SceneEffect.Action.RELEASE);
+        fixture.act (clip, ClipEffect.Action.LAUNCH);
+        fixture.act (1, SceneEffect.Action.LAUNCH_ALTERNATIVE);
+        fixture.requests.clear ();
+
+        fixture.sceneCount += addedScenes;
+        fixture.host.refresh (true);
+        fixture.act (clip, ClipEffect.Action.RELEASE);
+        fixture.host.apply (scene);
+        fixture.host.releaseOutstanding ();
+        assertTrue (fixture.requests.isEmpty ());
+        assertEquals (2, fixture.diagnostics.size ());
     }
 
 
@@ -171,10 +190,9 @@ class SessionClipWindowHostTest
     {
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
-        final SessionLocation location = fixture.location (0, 0);
-        fixture.act (location, SessionActionEffect.Action.LAUNCH_ALT);
-        final SessionBankHost.PreparedLauncherAction oldLaunch = fixture.host.prepare (new SessionActionEffect (location, SessionActionEffect.Action.LAUNCH));
-        fixture.host.apply (fixture.host.prepare (new SetSessionBankPositionEffect (location.generation (), location.shape (), -1, 9)));
+        final ClipEffect oldLaunch = new ClipEffect (fixture.clip (0, 0), ClipEffect.Action.LAUNCH);
+        fixture.act (oldLaunch.clip (), ClipEffect.Action.LAUNCH_ALTERNATIVE);
+        fixture.host.apply (new SetSessionBankPositionEffect (fixture.host.snapshot ().generation (), -1, 9));
         assertEquals (List.of ("slot:0:0:launch:true:true", "slot:0:0:launch:false:true", "scroll-scenes:9"), fixture.requests);
         assertEquals (SessionBankSnapshot.empty (), fixture.host.snapshot ());
         fixture.host.apply (oldLaunch);
@@ -197,7 +215,7 @@ class SessionClipWindowHostTest
     {
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
-        fixture.act (fixture.location (0, 0), SessionActionEffect.Action.LAUNCH);
+        fixture.act (fixture.clip (0, 0), ClipEffect.Action.LAUNCH);
         fixture.firstChannelId = "replacement";
         fixture.host.refresh (true);
         fixture.firstChannelId = "track-0";
@@ -220,10 +238,9 @@ class SessionClipWindowHostTest
             fixture.firstHasContent = false;
             fixture.host.refresh (true);
             fixture.currentTracks.refresh ();
-            final SessionLocation held = fixture.location (7, 0);
-            final var oldLaunch = fixture.host.prepare (new SessionActionEffect (held, SessionActionEffect.Action.LAUNCH));
-            final var oldCreate = fixture.host.prepare (new CreateSessionClipEffect (fixture.location (0, 0), 4));
-            fixture.act (held, SessionActionEffect.Action.LAUNCH_ALT);
+            final ClipLocation held = fixture.clip (7, 0);
+            final long generation = fixture.host.snapshot ().generation ();
+            fixture.act (held, ClipEffect.Action.LAUNCH_ALTERNATIVE);
             if (coreEffect)
                 fixture.trackChanges.apply (new TrackEffect ("track-0", TrackEffect.Action.valueOf (operation)));
             else if ("REMOVE".equals (operation))
@@ -234,14 +251,13 @@ class SessionClipWindowHostTest
             assertEquals (expected, fixture.requests);
             assertEquals (1, fixture.mutationGuards, "releasing a launcher must not re-enter the mutation guard");
             assertEquals (SessionBankSnapshot.empty (), fixture.host.snapshot ());
+            fixture.act (held, ClipEffect.Action.LAUNCH);
+            assertEquals (expected, fixture.requests, "submission itself revokes the window before host advancement");
             fixture.host.refresh (true);
-            assertTrue (fixture.host.snapshot ().generation () > held.generation (), "submission itself revokes old locations before host advancement");
-            fixture.host.apply (oldLaunch);
-            fixture.host.apply (oldCreate);
-            assertEquals (expected, fixture.requests);
+            assertTrue (fixture.host.snapshot ().generation () > generation);
             fixture.advanceHost ();
             fixture.host.refresh (true);
-            fixture.act (held, SessionActionEffect.Action.RELEASE_ALT);
+            fixture.act (held, ClipEffect.Action.RELEASE);
             assertEquals (expected, fixture.requests);
             assertTrue (fixture.diagnostics.isEmpty ());
         }
@@ -273,7 +289,7 @@ class SessionClipWindowHostTest
             default -> throw new AssertionError (kind);
         };
         fixture.host.refresh (true);
-        fixture.act (fixture.location (7, 3), SessionActionEffect.Action.LAUNCH_ALT);
+        fixture.act (fixture.clip (7, 3), ClipEffect.Action.LAUNCH_ALTERNATIVE);
         bank.scrollTo (-1, false);
         assertEquals (1, fixture.requests.size (), "rejected writes leave a held launcher alone");
         bank.scrollTo (9, false);
@@ -290,7 +306,7 @@ class SessionClipWindowHostTest
         fixture.nativeTracks[0].setSelected (selected);
         fixture.nativeCursorId = selected ? "track-0" : "other-track";
         fixture.host.refresh (true);
-        fixture.act (fixture.location (7, 3), SessionActionEffect.Action.LAUNCH);
+        fixture.act (fixture.clip (7, 3), ClipEffect.Action.LAUNCH);
         fixture.nativeTracks[0].enter ();
         if (!selected)
         {
@@ -312,7 +328,7 @@ class SessionClipWindowHostTest
         final Fixture fixture = new Fixture (4);
         assertThrows (IllegalStateException.class, () -> fixture.nativeHost.setProjectStructureMutationGuard (() -> { }));
         fixture.host.refresh (true);
-        fixture.act (fixture.location (7, 3), SessionActionEffect.Action.LAUNCH);
+        fixture.act (fixture.clip (7, 3), ClipEffect.Action.LAUNCH);
         fixture.nativeTracks[0].remove ();
         assertEquals (List.of ("slot:7:3:launch:true:false", "slot:7:3:launch:false:false", "track:0:remove"), fixture.requests);
     }
@@ -325,21 +341,16 @@ class SessionClipWindowHostTest
         final Fixture fixture = new Fixture (4);
         fixture.firstHasContent = false;
         fixture.host.refresh (true);
-        final SessionLocation held = fixture.location (7, 3);
-        final int originalOffset = fixture.host.snapshot ().sceneOffset ();
-        final var oldLaunch = fixture.host.prepare (new SessionActionEffect (held, SessionActionEffect.Action.LAUNCH));
-        final var oldCreate = fixture.host.prepare (new CreateSessionClipEffect (fixture.location (0, 0), 4));
-        fixture.act (held, SessionActionEffect.Action.LAUNCH);
-        fixture.act (fixture.location (-1, 2), SessionActionEffect.Action.LAUNCH_ALT);
-        fixture.act (fixture.location (-1, 0), SessionActionEffect.Action.valueOf (operation));
+        final ClipLocation held = fixture.clip (7, 3);
+        final long generation = fixture.host.snapshot ().generation ();
+        fixture.act (held, ClipEffect.Action.LAUNCH);
+        fixture.act (2, SceneEffect.Action.LAUNCH_ALTERNATIVE);
+        fixture.act (0, SceneEffect.Action.valueOf (operation));
         assertEquals (List.of ("slot:7:3:launch:true:false", "scene:2:launch:true:true", "slot:7:3:launch:false:false", "scene:2:launch:false:true", "scene:0:" + operation.toLowerCase (java.util.Locale.ROOT)), fixture.requests);
         assertEquals (SessionBankSnapshot.empty (), fixture.host.snapshot ());
         fixture.host.refresh (true);
-        assertEquals (originalOffset, fixture.host.snapshot ().sceneOffset ());
-        assertTrue (fixture.host.snapshot ().generation () > held.generation (), "scene edits revoke locations even when all visible positions remain equal");
-        fixture.host.apply (oldLaunch);
-        fixture.host.apply (oldCreate);
-        fixture.act (held, SessionActionEffect.Action.RELEASE);
+        assertTrue (fixture.host.snapshot ().generation () > generation, "a scene edit ends held gestures even when all visible positions remain equal");
+        fixture.act (held, ClipEffect.Action.RELEASE);
         fixture.host.releaseOutstanding ();
         assertEquals (5, fixture.requests.size ());
     }
@@ -351,13 +362,13 @@ class SessionClipWindowHostTest
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
         fixture.currentTracks.refresh ();
-        final SessionLocation held = fixture.location (7, 0);
-        fixture.act (held, SessionActionEffect.Action.LAUNCH);
+        final ClipLocation held = fixture.clip (7, 0);
+        fixture.act (held, ClipEffect.Action.LAUNCH);
         fixture.firstChannelId = "replacement";
         fixture.trackChanges.apply (new TrackEffect ("track-0", TrackEffect.Action.REMOVE));
         assertTrue (fixture.diagnostics.isEmpty ());
         fixture.firstChannelId = "track-0";
-        fixture.act (held, SessionActionEffect.Action.RELEASE);
+        fixture.act (held, ClipEffect.Action.RELEASE);
         assertEquals (List.of ("slot:7:0:launch:true:false", "slot:7:0:launch:false:false"), fixture.requests);
     }
 
@@ -368,12 +379,12 @@ class SessionClipWindowHostTest
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
         fixture.currentTracks.refresh ();
-        final SessionLocation held = fixture.location (7, 0);
-        fixture.act (held, SessionActionEffect.Action.LAUNCH);
+        final ClipLocation held = fixture.clip (7, 0);
+        fixture.act (held, ClipEffect.Action.LAUNCH);
         fixture.trackChanges.apply (new TrackEffect ("track-0", TrackEffect.Action.SELECT));
         fixture.trackChanges.apply (new TrackEffect ("track-0", new TrackEffect.Switch (TrackEffect.Property.RECORD_ARMED, true)));
         assertEquals (List.of ("slot:7:0:launch:true:false", "track:0:select", "track:0:arm:true"), fixture.requests);
-        fixture.act (held, SessionActionEffect.Action.RELEASE);
+        fixture.act (held, ClipEffect.Action.RELEASE);
         assertEquals ("slot:7:0:launch:false:false", fixture.requests.getLast ());
     }
 
@@ -383,17 +394,16 @@ class SessionClipWindowHostTest
     {
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
-        final SessionLocation oldTarget = fixture.location (0, 0);
-        final SessionBankHost.PreparedLauncherAction oldLaunch = fixture.host.prepare (new SessionActionEffect (oldTarget, SessionActionEffect.Action.LAUNCH));
-        fixture.host.apply (fixture.host.prepare (new SetSessionBankPositionEffect (oldTarget.generation (), oldTarget.shape (), -1, 9)));
+        final ClipEffect launch = new ClipEffect (fixture.clip (0, 0), ClipEffect.Action.LAUNCH);
+        fixture.host.apply (new SetSessionBankPositionEffect (fixture.host.snapshot ().generation (), -1, 9));
         fixture.host.refresh (true);
         assertFalse (fixture.host.snapshot ().clips ().aligned ());
+        fixture.host.apply (launch);
 
         fixture.host.invalidate ();
         fixture.host.refresh (true);
         assertTrue (fixture.host.snapshot ().clips ().aligned ());
-        fixture.host.apply (oldLaunch);
-        fixture.act (fixture.location (0, 0), SessionActionEffect.Action.LAUNCH);
+        fixture.host.apply (launch);
         assertEquals (List.of ("scroll-scenes:9", "slot:0:0:launch:true:false"), fixture.requests);
     }
 
@@ -403,12 +413,10 @@ class SessionClipWindowHostTest
     {
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
-        final SessionLocation target = fixture.location (0, 0);
-        final SessionBankHost.PreparedLauncherAction begin = fixture.host.prepare (new SessionActionEffect (target, SessionActionEffect.Action.LAUNCH));
-        final SessionBankHost.PreparedLauncherAction end = fixture.host.prepare (new SessionActionEffect (target, SessionActionEffect.Action.RELEASE));
-        fixture.host.apply (begin);
-        fixture.host.apply (end);
-        fixture.host.apply (end);
+        final ClipLocation clip = fixture.clip (0, 0);
+        fixture.act (clip, ClipEffect.Action.LAUNCH);
+        fixture.act (clip, ClipEffect.Action.RELEASE);
+        fixture.act (clip, ClipEffect.Action.RELEASE);
         fixture.host.releaseOutstanding ();
         assertEquals (List.of ("slot:0:0:launch:true:false", "slot:0:0:launch:false:false"), fixture.requests);
     }
@@ -419,8 +427,8 @@ class SessionClipWindowHostTest
     {
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
-        fixture.act (fixture.location (0, 0), SessionActionEffect.Action.LAUNCH_ALT);
-        fixture.act (fixture.location (-1, 0), SessionActionEffect.Action.LAUNCH);
+        fixture.act (fixture.clip (0, 0), ClipEffect.Action.LAUNCH_ALTERNATIVE);
+        fixture.act (0, SceneEffect.Action.LAUNCH);
         fixture.advanceHost ();
         fixture.host.refresh (true);
         fixture.host.releaseOutstanding ();
@@ -438,14 +446,14 @@ class SessionClipWindowHostTest
         fixture.firstHasContent = false;
         fixture.firstExists = false;
         fixture.host.refresh (true);
-        final SessionLocation target = fixture.location (0, 0);
-        fixture.host.apply (fixture.host.prepare (new CreateSessionClipEffect (target, 16)));
-        fixture.act (target, SessionActionEffect.Action.START_RECORDING);
-        fixture.host.apply (fixture.host.prepare (new CopySessionClipEffect (fixture.location (1, 1), target)));
-        fixture.act (fixture.location (-1, 2), SessionActionEffect.Action.SELECT);
-        fixture.act (fixture.location (-1, 2), SessionActionEffect.Action.REMOVE);
+        final ClipLocation target = fixture.clip (0, 0);
+        fixture.host.apply (new ClipEffect (target, new ClipEffect.Create (16)));
+        fixture.act (target, ClipEffect.Action.RECORD);
+        fixture.host.apply (new ClipEffect (target, new ClipEffect.CopyFrom (fixture.clip (1, 1))));
+        fixture.act (2, SceneEffect.Action.SELECT);
+        fixture.act (2, SceneEffect.Action.REMOVE);
         fixture.host.refresh (true);
-        fixture.act (fixture.location (-1, 2), SessionActionEffect.Action.DUPLICATE);
+        fixture.act (2, SceneEffect.Action.DUPLICATE);
         assertEquals (List.of ("create:0:5:16", "slot:0:0:record", "slot:0:0:paste:1:1", "scene:2:select", "scene:2:remove", "scene:2:duplicate"), fixture.requests);
         fixture.host.refresh (true);
         assertFalse (fixture.host.snapshot ().clips ().slot (0, 0).hasContent ());
@@ -464,8 +472,8 @@ class SessionClipWindowHostTest
         final Fixture fixture = new Fixture (4);
         fixture.firstHasContent = false;
         fixture.host.refresh (true);
-        final SessionBankHost.PreparedCopy copy = fixture.host.prepare (new CopySessionClipEffect (fixture.location (1, 0), fixture.location (0, 0)));
-        final SessionBankHost.PreparedCreate create = fixture.host.prepare (new CreateSessionClipEffect (fixture.location (0, 0), 4));
+        final ClipEffect copy = new ClipEffect (fixture.clip (0, 0), new ClipEffect.CopyFrom (fixture.clip (1, 0)));
+        final ClipEffect create = new ClipEffect (fixture.clip (0, 0), new ClipEffect.Create (4));
         fixture.slotBankOffset = 6;
         fixture.host.apply (copy);
         fixture.host.apply (create);
@@ -479,7 +487,7 @@ class SessionClipWindowHostTest
     {
         final Fixture fixture = new Fixture (4);
         fixture.host.refresh (true);
-        final SessionBankHost.PreparedCopy copy = fixture.host.prepare (new CopySessionClipEffect (fixture.location (replaceSource ? 0 : 1, 0), fixture.location (replaceSource ? 1 : 0, 0)));
+        final ClipEffect copy = new ClipEffect (fixture.clip (replaceSource ? 1 : 0, 0), new ClipEffect.CopyFrom (fixture.clip (replaceSource ? 0 : 1, 0)));
         fixture.host.apply (copy);
         assertEquals (1, fixture.requests.size ());
         fixture.requests.clear ();
@@ -511,12 +519,11 @@ class SessionClipWindowHostTest
         });
         fixture.slots[0][0] = new SlotImpl (fixture.tracks[0], nativeSlot, 0);
         fixture.host.refresh (true);
-        final SessionActionEffect browse = new SessionActionEffect (fixture.location (0, 0), SessionActionEffect.Action.BROWSE);
-        final SessionBankHost.PreparedLauncherAction prepared = fixture.host.prepare (browse);
-        fixture.host.apply (prepared);
+        final ClipEffect browse = new ClipEffect (fixture.clip (0, 0), ClipEffect.Action.BROWSE);
+        fixture.host.apply (browse);
         assertEquals (List.of ("browse:0:0"), fixture.requests);
         fixture.projectIdentity = "other-project";
-        fixture.host.apply (prepared);
+        fixture.host.apply (browse);
         assertEquals (List.of ("browse:0:0"), fixture.requests);
     }
 
@@ -544,6 +551,7 @@ class SessionClipWindowHostTest
     private static final class Fixture
     {
         private int sceneOffset = 5;
+        private int sceneCount = 40;
         private int proxySceneOffset = 5;
         private int slotBankOffset = 5;
         private String projectIdentity = "project";
@@ -590,15 +598,15 @@ class SessionClipWindowHostTest
                 final int sceneIndex = row;
                 final SceneImpl nativeScene = new SceneImpl (nativeHost, proxy (Scene.class, (ignored, method, args) -> switch (method.getName ())
                 {
-                    case "deleteObject", "selectInEditor" -> {
-                        this.requests.add ("scene:" + sceneIndex + ":" + ("deleteObject".equals (method.getName ()) ? "remove" : "select"));
+                    case "deleteObject", "duplicateObject", "selectInEditor" -> {
+                        this.requests.add ("scene:" + sceneIndex + ":" + switch (method.getName ())
+                        {
+                            case "deleteObject" -> "remove";
+                            case "duplicateObject" -> "duplicate";
+                            default -> "select";
+                        });
                         yield null;
                     }
-                    case "nextSceneInsertionPoint" -> proxy (InsertionPoint.class, (point, action, arguments) -> {
-                        if ("copySlotsOrScenes".equals (action.getName ()))
-                            this.requests.add ("scene:" + sceneIndex + ":duplicate");
-                        return nativeValue (action.getReturnType ());
-                    });
                     default -> nativeValue (method.getReturnType ());
                 }), row);
                 scenes[row] = proxy (IScene.class, (ignored, method, args) -> switch (method.getName ())
@@ -742,7 +750,7 @@ class SessionClipWindowHostTest
                     yield scenes[(Integer) args[0]];
                 }
                 case "getScrollPosition" -> this.sceneOffset;
-                case "getItemCount" -> 40;
+                case "getItemCount" -> this.sceneCount;
                 case "canScrollBackwards", "canScrollForwards", "canScrollPageBackwards" -> true;
                 case "scrollTo" -> {
                     nativeSceneWindow.scrollTo ((Integer) args[0], false);
@@ -784,17 +792,22 @@ class SessionClipWindowHostTest
         }
 
 
-        private SessionLocation location (final int trackIndex, final int row)
+        private ClipLocation clip (final int trackIndex, final int row)
         {
             final SessionBankSnapshot snapshot = this.host.snapshot ();
-            return new SessionLocation (this.projectIdentity, snapshot.generation (), snapshot.shape (), trackIndex, trackIndex < 0 ? "" : snapshot.tracks ().get (trackIndex).channelId (), snapshot.sceneOffset () + row);
+            return new ClipLocation (snapshot.tracks ().get (trackIndex).channelId (), snapshot.sceneOffset () + row, this.sceneCount);
         }
 
 
-        private void act (final SessionLocation target, final SessionActionEffect.Action action)
+        private SceneEffect scene (final int row, final SceneEffect.Action action)
         {
-            this.host.apply (this.host.prepare (new SessionActionEffect (target, action)));
+            return new SceneEffect (this.host.snapshot ().sceneOffset () + row, this.sceneCount, action);
         }
+
+
+        private void act (final ClipLocation clip, final ClipEffect.Action action) { this.host.apply (new ClipEffect (clip, action)); }
+
+        private void act (final int row, final SceneEffect.Action action) { this.host.apply (this.scene (row, action)); }
 
 
         private void advanceHost ()

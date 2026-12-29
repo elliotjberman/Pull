@@ -87,15 +87,6 @@ public class HwRelativeKnobImpl extends AbstractHwContinuousControl implements I
 
     /** {@inheritDoc} */
     @Override
-    public void addHasChangedObserver (final IValueObserver<Void> observer)
-    {
-        this.observers.add (observer);
-        this.hardwareKnob.targetValue ().addValueObserver (newValue -> observer.update (null));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void setIndexInGroup (final int index)
     {
         this.hardwareKnob.setIndexInGroup (index);
@@ -292,14 +283,6 @@ public class HwRelativeKnobImpl extends AbstractHwContinuousControl implements I
     public boolean shouldAdaptSensitivity ()
     {
         return this.shouldAdaptSensitivity;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setShouldAdaptSensitivity (final boolean shouldAdaptSensitivity)
-    {
-        this.shouldAdaptSensitivity = shouldAdaptSensitivity;
     }
 
 

@@ -28,14 +28,6 @@ public interface IBrowser extends IObserverManagement
 
 
     /**
-     * Returns true of the browser displays presets.
-     *
-     * @return True of the browser displays presets.
-     */
-    boolean isPresetContentType ();
-
-
-    /**
      * Get the index of the content type (selection tab).
      *
      * @return The index
@@ -102,14 +94,6 @@ public interface IBrowser extends IObserverManagement
 
 
     /**
-     * Set browser preview on/off.
-     *
-     * @param isEnabled True to enable
-     */
-    void setPreviewEnabled (boolean isEnabled);
-
-
-    /**
      * Open the browser to browse for items replacing the given one.
      *
      * @param item The item to replace
@@ -135,12 +119,6 @@ public interface IBrowser extends IObserverManagement
      * Open the browser to browse for an item which will be inserted after the given one.
      */
     void insertAfterCursorDevice ();
-
-
-    /**
-     * Toggle between inserting a device before or after the cursor device.
-     */
-    void toggleInsertionPoint ();
 
 
     /**
@@ -177,14 +155,6 @@ public interface IBrowser extends IObserverManagement
 
 
     /**
-     * Get selected filter column.
-     *
-     * @return The column
-     */
-    IBrowserColumn getSelectedFilterColumn ();
-
-
-    /**
      * Get the number of filter columns.
      *
      * @return The number of filter columns
@@ -193,31 +163,11 @@ public interface IBrowser extends IObserverManagement
 
 
     /**
-     * Get the names of the filter columns.
-     *
-     * @return The names of the filter columns
-     */
-    String [] getFilterColumnNames ();
-
-
-    /**
      * Get the result columns items.
      *
      * @return The item data
      */
     IBrowserColumnItem [] getResultColumnItems ();
-
-
-    /**
-     * Select the previous filter column.
-     */
-    void selectPreviousFilterColumn ();
-
-
-    /**
-     * Select the next filter column.
-     */
-    void selectNextFilterColumn ();
 
 
     /**
@@ -234,31 +184,6 @@ public interface IBrowser extends IObserverManagement
      * @param columnIndex The index of the column
      */
     void selectNextFilterItem (final int columnIndex);
-
-
-    /**
-     * Select the previous item page of a filter column.
-     *
-     * @param columnIndex The index of the column
-     */
-    void previousFilterItemPage (final int columnIndex);
-
-
-    /**
-     * Select the next item page of a filter column.
-     *
-     * @param columnIndex The index of the column
-     */
-    void nextFilterItemPage (final int columnIndex);
-
-
-    /**
-     * Get the index of the select filter item of a column.
-     *
-     * @param columnIndex The index of the column
-     * @return The index of the item
-     */
-    int getSelectedFilterItemIndex (final int columnIndex);
 
 
     /**
@@ -279,22 +204,6 @@ public interface IBrowser extends IObserverManagement
      * @return The result
      */
     String getSelectedResult ();
-
-
-    /**
-     * Get the number of results to display on a page.
-     *
-     * @return The number of results.
-     */
-    int getNumResults ();
-
-
-    /**
-     * Get the number of filter items to display on a page.
-     *
-     * @return The number of results.
-     */
-    int getNumFilterColumnEntries ();
 
 
     /**

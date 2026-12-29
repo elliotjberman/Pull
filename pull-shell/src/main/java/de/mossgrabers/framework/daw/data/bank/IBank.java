@@ -4,7 +4,6 @@
 
 package de.mossgrabers.framework.daw.data.bank;
 
-import de.mossgrabers.framework.observer.IBankPageObserver;
 import de.mossgrabers.framework.observer.IItemSelectionObserver;
 import de.mossgrabers.framework.observer.IObserverManagement;
 
@@ -80,30 +79,6 @@ public interface IBank<T> extends IObserverManagement
 
 
     /**
-     * Unregisters an item selection observer.
-     *
-     * @param observer The observer to unregister
-     */
-    void removeSelectionObserver (IItemSelectionObserver observer);
-
-
-    /**
-     * Registers a page adjustment observer.
-     *
-     * @param observer The observer to register
-     */
-    void addPageObserver (IBankPageObserver observer);
-
-
-    /**
-     * Unregisters a page adjustment observer.
-     *
-     * @param observer The observer to unregister
-     */
-    void removePageObserver (IBankPageObserver observer);
-
-
-    /**
      * Is there a previous page to select?
      *
      * @return True if there is a previous item of the current
@@ -173,16 +148,6 @@ public interface IBank<T> extends IObserverManagement
      * @return The position
      */
     int getScrollPosition ();
-
-
-    /**
-     * Get the position of the last item of the current bank page. E.g. if the current bank page
-     * contains only 5 items, the position of the 5th item is returned. If there are no items -1 is
-     * returned.
-     *
-     * @return The position or -1
-     */
-    int getPositionOfLastItem ();
 
 
     /**

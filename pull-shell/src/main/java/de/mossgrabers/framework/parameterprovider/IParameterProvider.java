@@ -4,12 +4,8 @@
 
 package de.mossgrabers.framework.parameterprovider;
 
-import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.observer.IParametersAdjustObserver;
 import de.mossgrabers.framework.parameter.IParameter;
-
-import java.util.Optional;
-import java.util.Set;
 
 
 /**
@@ -37,15 +33,6 @@ public interface IParameterProvider
 
 
     /**
-     * Get the color to use to represent the parameter, if supported by the parameter.
-     *
-     * @param index The index of the parameter
-     * @return The color if available
-     */
-    Optional<ColorEx> getColor (int index);
-
-
-    /**
      * Registers a parameters adjustment observer.
      *
      * @param observer The observer to register
@@ -59,12 +46,4 @@ public interface IParameterProvider
      * @param observer The observer to unregister
      */
     void removeParametersObserver (IParametersAdjustObserver observer);
-
-
-    /**
-     * Unregisters all parameters adjustment observers.
-     *
-     * @return The previously registered observers
-     */
-    Set<IParametersAdjustObserver> removeParametersObservers ();
 }

@@ -4,10 +4,7 @@
 
 package de.mossgrabers.framework.controller;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -56,10 +53,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 {
     private static final String                           SHOULD_BE_HANDLED_IN_FRAMEWORK = " should be handled in framework...";
 
-    protected static final int                            BUTTON_STATE_INTERVAL          = 500;
-    protected static final int                            NUM_NOTES                      = 128;
-    protected static final int                            NUM_INFOS                      = 256;
-
     protected final IHost                                 host;
     protected final IHwSurfaceFactory                     surfaceFactory;
     protected final C                                     configuration;
@@ -72,8 +65,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
     protected final ViewManager                           viewManager                    = new ViewManager ();
     protected final ModeManager                           modeManager                    = new ModeManager ();
 
-    protected int                                         defaultMidiChannel             = 0;
-
     private final Map<ContinuousID, IHwContinuousControl> continuous                     = new EnumMap<> (ContinuousID.class);
     private final Map<ButtonID, IHwButton>                buttons                        = new EnumMap<> (ButtonID.class);
     private final Map<OutputID, IHwLight>                 lights                         = new EnumMap<> (OutputID.class);
@@ -84,16 +75,12 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 
     private final Map<Integer, IView>                       gridReceivers                  = new HashMap<> ();
 
-    private int []                                        keyTranslationTable;
-
 
     private final Object                                  updateCounterLock              = new Object ();
     private int                                           updateCounter                  = 0;
 
     private boolean                                       knobSensitivityIsSlow          = false;
     private final List<ISensitivityCallback>              knobSensitivityObservers       = new ArrayList<> ();
-
-    protected boolean                                     isShuttingDown                 = false;
 
 
     /**
@@ -224,33 +211,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 
     /** {@inheritDoc} */
     @Override
-    public void rebindGrid ()
-    {
-        final int size = this.padGrid.getRows () * this.padGrid.getCols ();
-        final int startNote = this.padGrid.getStartNote ();
-        for (int i = 0; i < size; i++)
-        {
-            final int note = startNote + i;
-
-            final IHwButton pad = this.getButton (ButtonID.get (ButtonID.PAD1, i));
-            final int [] translated = this.padGrid.translateToController (note);
-            pad.bind (this.input, BindType.NOTE, translated[0], translated[1]);
-        }
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void unbindGrid ()
-    {
-        final int size = this.padGrid.getRows () * this.padGrid.getCols ();
-        for (int i = 0; i < size; i++)
-            this.getButton (ButtonID.get (ButtonID.PAD1, i)).unbind ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public int getSurfaceID ()
     {
         return this.surfaceID;
@@ -325,14 +285,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 
     /** {@inheritDoc} */
     @Override
-    public ILightGuide getLightGuide ()
-    {
-        return this.lightGuide;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IMidiOutput getMidiOutput ()
     {
         return this.output;
@@ -351,20 +303,11 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
     @Override
     public void setKeyTranslationTable (final int [] table)
     {
-        this.keyTranslationTable = table;
         if (this.input == null)
             return;
         final INoteInput defaultNoteInput = this.input.getDefaultNoteInput ();
         if (defaultNoteInput != null)
             defaultNoteInput.setKeyTranslationTable (table);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int [] getKeyTranslationTable ()
-    {
-        return this.keyTranslationTable;
     }
 
 
@@ -421,44 +364,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 
     /** {@inheritDoc} */
     @Override
-    public IHwLight getLight (final OutputID outputID)
-    {
-        return this.lights.get (outputID);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public Collection<IHwLight> getLights ()
-    {
-        return this.lights.values ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void unbindAllInputControls ()
-    {
-        for (final IHwContinuousControl control: this.continuous.values ())
-            control.unbind ();
-        for (final IHwButton button: this.buttons.values ())
-            button.unbind ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void rebindAllInputControls ()
-    {
-        for (final IHwContinuousControl control: this.continuous.values ())
-            control.rebind ();
-        for (final IHwButton button: this.buttons.values ())
-            button.rebind ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isShiftPressed ()
     {
         return this.isPressed (ButtonID.SHIFT);
@@ -503,15 +408,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
     {
         final IHwButton button = this.buttons.get (buttonID);
         return button != null && button.isPressed ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isLongPressed (final ButtonID buttonID)
-    {
-        final IHwButton button = this.buttons.get (buttonID);
-        return button != null && button.isLongPressed ();
     }
 
 
@@ -578,22 +474,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
 
     /** {@inheritDoc} */
     @Override
-    public void setTrigger (final int cc, final int state)
-    {
-        this.setTrigger (this.defaultMidiChannel, cc, state);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setTrigger (final int channel, final int cc, final int state)
-    {
-        this.setTrigger (null, channel, cc, state);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void setTrigger (final BindType bindType, final int channel, final int cc, final int value)
     {
         if (this.output == null)
@@ -612,15 +492,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
         final IHwButton button = this.buttons.get (buttonID);
         if (button != null)
             button.setConsumed ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isTriggerConsumed (final ButtonID buttonID)
-    {
-        final IHwButton button = this.buttons.get (buttonID);
-        return button != null && button.isConsumed ();
     }
 
 
@@ -717,7 +588,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
     @Override
     public final synchronized void shutdown ()
     {
-        this.isShuttingDown = true;
         this.internalShutdown ();
         this.flushHardware ();
     }
@@ -918,22 +788,6 @@ public abstract class AbstractControlSurface<C extends Configuration> implements
     public void sendMidiEvent (final int status, final int data1, final int data2)
     {
         this.input.sendRawMidiEvent (status, data1, data2);
-    }
-
-
-    protected void sendSysex (final byte []... data)
-    {
-        try (final ByteArrayOutputStream out = new ByteArrayOutputStream ())
-        {
-            for (final byte [] d: data)
-                out.write (d);
-            out.write ((byte) 0xF7);
-            this.output.sendSysex (out.toByteArray ());
-        }
-        catch (final IOException ex)
-        {
-            this.host.error ("Could not send MIDI sysex command.", ex);
-        }
     }
 
 

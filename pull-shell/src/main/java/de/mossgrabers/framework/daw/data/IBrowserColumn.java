@@ -36,32 +36,11 @@ public interface IBrowserColumn extends IItem
 
 
     /**
-     * Get the cursor name of the column.
-     *
-     * @param limit The maximum number of characters to get
-     * @return The cursor name of the column
-     */
-    String getCursorName (int limit);
-
-
-    /**
      * Get the item data.
      *
      * @return The item data
      */
     IBrowserColumnItem [] getItems ();
-
-
-    /**
-     * Scroll up the items by one page.
-     */
-    void scrollItemPageUp ();
-
-
-    /**
-     * Scroll down the items by one page.
-     */
-    void scrollItemPageDown ();
 
 
     /**
@@ -80,20 +59,4 @@ public interface IBrowserColumn extends IItem
      * Select the next item.
      */
     void selectNextItem ();
-
-
-    /**
-     * Get the index of the cursor item.
-     *
-     * @return The index
-     */
-    int getCursorIndex ();
-
-
-    /**
-     * Set the cursor index.
-     *
-     * @param index The new index
-     */
-    void setCursorIndex (int index);
 }

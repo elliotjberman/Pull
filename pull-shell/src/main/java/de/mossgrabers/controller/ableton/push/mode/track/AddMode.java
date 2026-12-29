@@ -16,16 +16,15 @@ import de.mossgrabers.framework.daw.resource.ChannelType;
 public enum AddMode
 {
     /** Add an instrument track. */
-    INSTRUMENT("Instrument", ColorEx.YELLOW, ChannelType.INSTRUMENT),
+    INSTRUMENT(ColorEx.YELLOW, ChannelType.INSTRUMENT),
     /** Add an audio track. */
-    AUDIO("Audio", ColorEx.GREEN, ChannelType.AUDIO),
+    AUDIO(ColorEx.GREEN, ChannelType.AUDIO),
     /** Add an effect track. */
-    EFFECT("Effect", ColorEx.BLUE, ChannelType.EFFECT),
+    EFFECT(ColorEx.BLUE, ChannelType.EFFECT),
     /** Add a device. */
-    DEVICE("Device", ColorEx.ORANGE, ChannelType.UNKNOWN);
+    DEVICE(ColorEx.ORANGE, ChannelType.UNKNOWN);
 
 
-    private final String      label;
     private final ColorEx     color;
     private final ChannelType channelType;
 
@@ -33,26 +32,13 @@ public enum AddMode
     /**
      * Constructor.
      *
-     * @param label The label
      * @param color The color
      * @param channelType The type of the channel
      */
-    private AddMode (final String label, final ColorEx color, final ChannelType channelType)
+    private AddMode (final ColorEx color, final ChannelType channelType)
     {
-        this.label = label;
         this.color = color;
         this.channelType = channelType;
-    }
-
-
-    /**
-     * Get the label.
-     *
-     * @return The label
-     */
-    public String getLabel ()
-    {
-        return this.label;
     }
 
 

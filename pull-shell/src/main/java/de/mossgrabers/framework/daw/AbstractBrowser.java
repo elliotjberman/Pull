@@ -23,10 +23,8 @@ public abstract class AbstractBrowser implements IBrowser
     protected static final String               INSERT_DEVICE_AFTER  = "Insert device after: ";
 
     protected final int                         numResults;
-    protected final int                         numFilterColumnEntries;
     protected IBrowserColumnItem []             resultData;
     protected IBrowserColumn []                 columnData;
-    protected int                               selectedFilterColumn = 0;
     protected String                            infoText             = "";
 
     private final List<IValueObserver<Boolean>> activeObservers      = new ArrayList<> ();
@@ -35,12 +33,10 @@ public abstract class AbstractBrowser implements IBrowser
     /**
      * Constructor.
      *
-     * @param numFilterColumnEntries The number of entries in a filter column page
      * @param numResults The number of entries in a results column page
      */
-    protected AbstractBrowser (final int numFilterColumnEntries, final int numResults)
+    protected AbstractBrowser (final int numResults)
     {
-        this.numFilterColumnEntries = numFilterColumnEntries;
         this.numResults = numResults;
     }
 
@@ -95,17 +91,6 @@ public abstract class AbstractBrowser implements IBrowser
 
     /** {@inheritDoc} */
     @Override
-    public String [] getFilterColumnNames ()
-    {
-        final String [] names = new String [this.columnData.length];
-        for (int i = 0; i < this.columnData.length; i++)
-            names[i] = this.columnData[i].getName ();
-        return names;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IBrowserColumnItem [] getResultColumnItems ()
     {
         return this.resultData;
@@ -123,80 +108,10 @@ public abstract class AbstractBrowser implements IBrowser
 
     /** {@inheritDoc} */
     @Override
-    public IBrowserColumn getSelectedFilterColumn ()
-    {
-        return this.columnData[this.selectedFilterColumn];
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void selectPreviousFilterColumn ()
-    {
-        if (this.selectedFilterColumn > 0)
-            this.selectedFilterColumn--;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void selectNextFilterColumn ()
-    {
-        if (this.selectedFilterColumn < this.columnData.length - 1)
-            this.selectedFilterColumn++;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void selectNextFilterItem (final int columnIndex)
     {
         if (columnIndex >= 0)
             this.columnData[columnIndex].selectNextItem ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void previousFilterItemPage (final int columnIndex)
-    {
-        if (columnIndex >= 0)
-            this.columnData[columnIndex].scrollItemPageUp ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void nextFilterItemPage (final int columnIndex)
-    {
-        if (columnIndex >= 0)
-            this.columnData[columnIndex].scrollItemPageDown ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getSelectedFilterItemIndex (final int columnIndex)
-    {
-        if (columnIndex < 0)
-            return -1;
-        return this.columnData[columnIndex].getCursorIndex ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getNumResults ()
-    {
-        return this.numResults;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getNumFilterColumnEntries ()
-    {
-        return this.numFilterColumnEntries;
     }
 
 

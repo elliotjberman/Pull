@@ -46,7 +46,4 @@ public class SessionView extends CoreGridView implements TransposeView
 
     @Override
     public boolean isOctaveDownButtonOn () { return false; }
-
-    @Override
-    public void resetOctave () { }
 }

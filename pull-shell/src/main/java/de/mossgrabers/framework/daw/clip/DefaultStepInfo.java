@@ -253,19 +253,6 @@ public class DefaultStepInfo implements IStepInfo
 
     /** {@inheritDoc} */
     @Override
-    public String getFormattedRepeatCount ()
-    {
-        final int count = this.getRepeatCount ();
-        if (count == 0)
-            return "Off";
-        if (count < 0)
-            return "1/" + Math.abs (count - 1);
-        return Integer.toString (count + 1);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public double getRepeatCurve ()
     {
         return this.repeatCurve;
@@ -309,17 +296,6 @@ public class DefaultStepInfo implements IStepInfo
 
 
     /**
-     * Set the selected state.
-     *
-     * @param isSelected True to set selected
-     */
-    public void setSelected (final boolean isSelected)
-    {
-        this.isSelected = isSelected;
-    }
-
-
-    /**
      * Set the muted state.
      *
      * @param isMuted True to set muted
@@ -349,17 +325,6 @@ public class DefaultStepInfo implements IStepInfo
     public void setVelocity (final double velocity)
     {
         this.velocity = velocity;
-    }
-
-
-    /**
-     * Set the velocity spread.
-     *
-     * @param velocitySpread The velocity spread
-     */
-    public void setVelocitySpread (final double velocitySpread)
-    {
-        this.velocitySpread = velocitySpread;
     }
 
 
@@ -441,17 +406,6 @@ public class DefaultStepInfo implements IStepInfo
 
 
     /**
-     * Set the chance.
-     *
-     * @param chance The chance
-     */
-    public void setChance (final double chance)
-    {
-        this.chance = chance;
-    }
-
-
-    /**
      * Disable/enable the occurrence.
      *
      * @param isEnabled True to enable
@@ -463,17 +417,6 @@ public class DefaultStepInfo implements IStepInfo
 
 
     /**
-     * Set the occurrence.
-     *
-     * @param occurrence The occurrence
-     */
-    public void setOccurrence (final NoteOccurrenceType occurrence)
-    {
-        this.occurrence = occurrence;
-    }
-
-
-    /**
      * Disable/enable the recurrence.
      *
      * @param isEnabled True to enable
@@ -481,17 +424,6 @@ public class DefaultStepInfo implements IStepInfo
     public void setIsRecurrenceEnabled (final boolean isEnabled)
     {
         this.isRecurrenceEnabled = isEnabled;
-    }
-
-
-    /**
-     * Set the recurrence length.
-     *
-     * @param recurrenceLength The recurrence length
-     */
-    public void setRecurrenceLength (final int recurrenceLength)
-    {
-        this.recurrenceLength = recurrenceLength;
     }
 
 
@@ -525,38 +457,5 @@ public class DefaultStepInfo implements IStepInfo
     public void setRepeatCount (final int repeatCount)
     {
         this.repeatCount = repeatCount;
-    }
-
-
-    /**
-     * Set the repeat curve.
-     *
-     * @param repeatCurve The repeat curve
-     */
-    public void setRepeatCurve (final double repeatCurve)
-    {
-        this.repeatCurve = repeatCurve;
-    }
-
-
-    /**
-     * Set the repeat velocity curve.
-     *
-     * @param repeatVelocityCurve The repeat velocity curve
-     */
-    public void setRepeatVelocityCurve (final double repeatVelocityCurve)
-    {
-        this.repeatVelocityCurve = repeatVelocityCurve;
-    }
-
-
-    /**
-     * Set the repeat velocity end.
-     *
-     * @param repeatVelocityEnd The repeat velocity end
-     */
-    public void setRepeatVelocityEnd (final double repeatVelocityEnd)
-    {
-        this.repeatVelocityEnd = repeatVelocityEnd;
     }
 }

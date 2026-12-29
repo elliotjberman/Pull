@@ -19,8 +19,6 @@ public class DataSetup
     private final IValueChanger valueChanger;
     private final ColorManager  colorManager;
 
-    private ITransport          transport;
-
 
     /**
      * Constructor.
@@ -67,16 +65,5 @@ public class DataSetup
     public ColorManager getColorManager ()
     {
         return this.colorManager;
-    }
-
-
-    /**
-     * Get the transport.
-     *
-     * @return The transport
-     */
-    public ITransport getTransport ()
-    {
-        return this.transport;
     }
 }

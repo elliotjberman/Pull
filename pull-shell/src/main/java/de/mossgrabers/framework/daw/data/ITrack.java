@@ -36,20 +36,6 @@ public interface ITrack extends IChannel, ITrackControls
 
 
     /**
-     * Select the item. If it is already selected and is a group the expanded state is toggled.
-     */
-    default void selectOrExpandGroup ()
-    {
-        if (!this.doesExist ())
-            return;
-        if (!this.isSelected ())
-            this.select ();
-        else if (this.isGroup ())
-            this.toggleGroupExpanded ();
-    }
-
-
-    /**
      * Toggle the expanded state of the group.
      */
     void toggleGroupExpanded ();

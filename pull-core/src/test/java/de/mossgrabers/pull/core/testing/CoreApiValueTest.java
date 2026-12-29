@@ -65,7 +65,6 @@ import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.PressClipTargetEffect;
 import de.mossgrabers.pull.core.api.effect.ReleaseClipTargetsEffect;
 import de.mossgrabers.pull.core.api.effect.SendNoteInputMidiEffect;
-import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.event.InputPhase;
@@ -529,7 +528,6 @@ class CoreApiValueTest
         assertThrows (UnsupportedOperationException.class, () -> snapshot.tracks ().clear ());
         assertThrows (IllegalArgumentException.class, () -> new SessionBankSnapshot (7, shape, 8, 12, List.of (track)));
         assertThrows (IllegalArgumentException.class, () -> new SessionBankSnapshot (7, shape, 8, 12, List.of (track, track)));
-        assertThrows (IllegalArgumentException.class, () -> new StopSessionBankEffect (7, SessionBankShape.empty (), true));
     }
 
 

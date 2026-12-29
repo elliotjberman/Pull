@@ -84,14 +84,6 @@ public class DefaultGraphicsInfo implements IGraphicsInfo
 
     /** {@inheritDoc} */
     @Override
-    public IGraphicsInfo withBounds (final double top, final double height)
-    {
-        return this.withBounds (this.bounds.left (), top, this.bounds.width (), height);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IGraphicsInfo withBounds (final double left, final double top, final double width, final double height)
     {
         return new DefaultGraphicsInfo (this.gc, this.configuration, this.dimensions, new DefaultBounds (left, top, width, height));

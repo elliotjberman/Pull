@@ -21,8 +21,6 @@ public interface IApplication extends IObserverManagement
     String PANEL_LAYOUT_MIX     = "MIX";
     /** The panel layout Edit. */
     String PANEL_LAYOUT_EDIT    = "EDIT";
-    /** The panel layout Play. */
-    String PANEL_LAYOUT_PLAY    = "PLAY";
 
 
     /**
@@ -52,55 +50,11 @@ public interface IApplication extends IObserverManagement
 
 
     /**
-     * Switches to the previous panel layout of the active display profile.
-     */
-    void previousPanelLayout ();
-
-
-    /**
-     * Switches to the next panel layout of the active display profile.
-     */
-    void nextPanelLayout ();
-
-
-    /**
      * Returns the active panel layout (ARRANGE, MIX or EDIT).
      *
      * @return (ARRANGE, MIX or EDIT)
      */
     String getPanelLayout ();
-
-
-    /**
-     * Returns whether the current panel layout is ARRANGE.
-     *
-     * @return True if arrange
-     */
-    boolean isArrangeLayout ();
-
-
-    /**
-     * Returns whether the current panel layout is MIX.
-     *
-     * @return True if mixer
-     */
-    boolean isMixerLayout ();
-
-
-    /**
-     * Returns whether the current panel layout is EDIT.
-     *
-     * @return True if edit
-     */
-    boolean isEditLayout ();
-
-
-    /**
-     * Returns whether the current panel layout is PLAY.
-     *
-     * @return True if touch play
-     */
-    boolean isPlayLayout ();
 
 
     /**
@@ -132,57 +86,9 @@ public interface IApplication extends IObserverManagement
 
 
     /**
-     * Duplicates the active selection in the DAW if applicable.
-     */
-    void duplicate ();
-
-
-    /**
      * Deletes the selected items in the DAW if applicable.
      */
     void deleteSelection ();
-
-
-    /**
-     * Equivalent to an Arrow-Left key stroke on the computer keyboard. The concrete functionality
-     * depends on the current keyboard focus in the DAW.
-     */
-    void arrowKeyLeft ();
-
-
-    /**
-     * Equivalent to an Arrow-Up key stroke on the computer keyboard. The concrete functionality
-     * depends on the current keyboard focus in the DAW.
-     */
-    void arrowKeyUp ();
-
-
-    /**
-     * Equivalent to an Arrow-Right key stroke on the computer keyboard. The concrete functionality
-     * depends on the current keyboard focus in the DAW.
-     */
-    void arrowKeyRight ();
-
-
-    /**
-     * Equivalent to an Arrow-Down key stroke on the computer keyboard. The concrete functionality
-     * depends on the current keyboard focus in the DAW.
-     */
-    void arrowKeyDown ();
-
-
-    /**
-     * Equivalent to an Enter key stroke on the computer keyboard. The concrete functionality
-     * depends on the current keyboard focus in the DAW.
-     */
-    void enter ();
-
-
-    /**
-     * Equivalent to an Escape key stroke on the computer keyboard. The concrete functionality
-     * depends on the current keyboard focus in the DAW.
-     */
-    void escape ();
 
 
     /**
@@ -222,23 +128,11 @@ public interface IApplication extends IObserverManagement
 
 
     /**
-     * Toggles the visibility of the browser panel.
-     */
-    void toggleBrowserVisibility ();
-
-
-    /**
      * Returns whether the current project's audio engine is active.
      *
      * @return True if active
      */
     boolean isEngineActive ();
-
-
-    /**
-     * Toggles the on/off state of the audio engine.
-     */
-    void toggleEngineActive ();
 
 
     /**
@@ -282,14 +176,6 @@ public interface IApplication extends IObserverManagement
 
 
     /**
-     * Get the track height parameter.
-     *
-     * @return The parameter
-     */
-    IParameter getTrackHeightParameter ();
-
-
-    /**
      * Slices the currently selected audio clip to a new sampler instance.
      */
     void sliceToSampler ();
@@ -307,10 +193,4 @@ public interface IApplication extends IObserverManagement
      * @param id the action identifier string, must not be `null`
      */
     void invokeAction (String id);
-
-
-    /**
-     * Shows help, e.g. the manual.
-     */
-    void showHelp ();
 }

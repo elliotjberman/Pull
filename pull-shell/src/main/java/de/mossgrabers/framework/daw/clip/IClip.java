@@ -24,14 +24,6 @@ public interface IClip extends IObserverManagement
 
 
     /**
-     * Set the name of the clip.
-     *
-     * @param name The new name
-     */
-    void setName (String name);
-
-
-    /**
      * Get the color of the clip.
      *
      * @return The color
@@ -193,14 +185,6 @@ public interface IClip extends IObserverManagement
 
 
     /**
-     * Get the accent value as a formatted string.
-     *
-     * @return The formatted string
-     */
-    String getFormattedAccent ();
-
-
-    /**
      * Get the accent value.
      *
      * @return The accent value
@@ -229,12 +213,6 @@ public interface IClip extends IObserverManagement
      * @return The number of steps
      */
     int getNumSteps ();
-
-
-    /**
-     * Duplicate the clip.
-     */
-    void duplicate ();
 
 
     /**

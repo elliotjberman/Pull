@@ -77,6 +77,9 @@ import de.mossgrabers.pull.core.api.effect.SetParameterNormalizedValueEffect;
 import de.mossgrabers.pull.core.api.effect.ResetParameterEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
 import de.mossgrabers.pull.core.api.effect.TrackEffect;
+import de.mossgrabers.pull.core.api.effect.ClipEffect;
+import de.mossgrabers.pull.core.api.effect.SceneEffect;
+import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
 import de.mossgrabers.pull.core.api.effect.SendNoteInputMidiEffect;
 import de.mossgrabers.pull.core.api.effect.SetNoteViewPreferenceEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
@@ -610,8 +613,8 @@ final class BoundedControllerBridge implements ControllerBridge
             return new PreparedParameterEnabled (this.parameterTargets.prepare (enabled));
         if (effect instanceof final AcquireParameterTouchEffect touch)
             return new PreparedParameterTouch (this.parameterTargets.prepare (touch));
-        if (effect instanceof final TrackEffect track)
-            return new PreparedTrack (track);
+        if (effect instanceof TrackEffect || effect instanceof ClipEffect || effect instanceof SceneEffect || effect instanceof SetSessionBankPositionEffect || effect instanceof StopSessionBankEffect)
+            return new PreparedLookup (effect);
         if (effect instanceof final NavigateTrackParentEffect action)
             return this.currentTrackBank.prepare (action);
         if (effect instanceof final de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect action)
@@ -630,16 +633,6 @@ final class BoundedControllerBridge implements ControllerBridge
             return this.applicationUi.prepare (ui);
         if (effect instanceof final de.mossgrabers.pull.core.api.effect.SetMixerBooleanEffect ui)
             return this.applicationUi.prepare (ui);
-        if (effect instanceof final de.mossgrabers.pull.core.api.effect.SessionActionEffect action)
-            return this.sessionBank.prepare (action);
-        if (effect instanceof final de.mossgrabers.pull.core.api.effect.CopySessionClipEffect action)
-            return this.sessionBank.prepare (action);
-        if (effect instanceof final de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect action)
-            return this.sessionBank.prepare (action);
-        if (effect instanceof final de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect action)
-            return this.sessionBank.prepare (action);
-        if (effect instanceof final StopSessionBankEffect action)
-            return this.sessionBank.prepare (action);
         if (effect instanceof final SetAutomationWriteEffect write)
         {
             if (this.automation == null || !this.snapshot.automation ().available ())
@@ -717,6 +710,20 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
+    private void apply (final CoreEffect effect)
+    {
+        switch (effect)
+        {
+            case final TrackEffect track -> this.trackChanges.apply (track);
+            case final ClipEffect clip -> this.sessionBank.apply (clip);
+            case final SceneEffect scene -> this.sessionBank.apply (scene);
+            case final SetSessionBankPositionEffect position -> this.sessionBank.apply (position);
+            case final StopSessionBankEffect stop -> this.sessionBank.apply (stop);
+            default -> throw new IllegalArgumentException ("Effect needs preparation: " + effect);
+        }
+    }
+
+
     private static Map<ParameterTargetRef, ParameterTargetHost.RetainedTarget> retainedTargets (final Map<ParameterTargetRef, ControllerBridge.ParameterLease> leases)
     {
         final Map<ParameterTargetRef, ParameterTargetHost.RetainedTarget> retained = new LinkedHashMap<> ();
@@ -784,22 +791,12 @@ final class BoundedControllerBridge implements ControllerBridge
             this.parameterTargets.apply (parameter.action ());
         else if (action instanceof final PreparedParameterTouch parameter)
             this.parameterTargets.apply (parameter.action ());
-        else if (action instanceof final PreparedTrack track)
-            this.trackChanges.apply (track.effect ());
+        else if (action instanceof final PreparedLookup lookup)
+            this.apply (lookup.effect ());
         else if (action instanceof final CurrentTrackBankHost.PreparedParent parent)
             this.currentTrackBank.apply (parent);
         else if (action instanceof final CurrentTrackBankHost.PreparedNavigation navigation)
             this.currentTrackBank.apply (navigation);
-        else if (action instanceof final SessionBankHost.PreparedLauncherAction sessionAction)
-            this.sessionBank.apply (sessionAction);
-        else if (action instanceof final SessionBankHost.PreparedCopy sessionAction)
-            this.sessionBank.apply (sessionAction);
-        else if (action instanceof final SessionBankHost.PreparedCreate sessionAction)
-            this.sessionBank.apply (sessionAction);
-        else if (action instanceof final SessionBankHost.PreparedPosition sessionAction)
-            this.sessionBank.apply (sessionAction);
-        else if (action instanceof final SessionBankHost.PreparedStop sessionAction)
-            this.sessionBank.apply (sessionAction);
         else if (action instanceof final PreparedControllerButtonConsumption consumption)
             this.surface.setTriggerConsumed (consumption.button ());
         else if (action instanceof final PreparedNoteInputMidi midi)
@@ -1400,7 +1397,8 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
-    private record PreparedTrack (TrackEffect effect) implements ControllerBridge.PreparedAction
+    /** The target is looked up when the effect is applied, so there is nothing to check before. */
+    private record PreparedLookup (CoreEffect effect) implements ControllerBridge.PreparedAction
     {
     }
 

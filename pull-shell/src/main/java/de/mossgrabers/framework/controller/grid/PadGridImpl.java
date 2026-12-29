@@ -214,14 +214,6 @@ public class PadGridImpl implements IPadGrid
 
     /** {@inheritDoc} */
     @Override
-    public void forceFlush (final int note)
-    {
-        this.padStates[note].setColors (0, 0, false);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void forceFlush ()
     {
         for (int i = this.startNote; i <= this.endNote; i++)

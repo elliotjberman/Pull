@@ -234,14 +234,6 @@ public class ParameterPageBankImpl extends AbstractBank<String> implements IPara
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public int getPositionOfLastItem ()
-    {
-        return Math.min (this.getScrollPosition () + this.getPageSize (), this.getItemCount ()) - 1;
-    }
-
-
     private void handlePageNames (final String [] pageNames)
     {
         this.items.clear ();

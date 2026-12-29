@@ -43,19 +43,6 @@ public abstract class AbstractPlayView<S extends IControlSurface<C>, C extends C
     /**
      * Constructor.
      *
-     * @param surface The surface
-     * @param model The model
-     * @param useTrackColor True to use the color of the current track for coloring the octaves
-     */
-    protected AbstractPlayView (final S surface, final IModel model, final boolean useTrackColor)
-    {
-        this (Views.NAME_PLAY, surface, model, useTrackColor);
-    }
-
-
-    /**
-     * Constructor.
-     *
      * @param name The name of the view
      * @param surface The surface
      * @param model The model
@@ -174,16 +161,6 @@ public abstract class AbstractPlayView<S extends IControlSurface<C>, C extends C
         this.scales.incOctave ();
         this.updateNoteMapping ();
         this.surface.getDisplay ().notify (this.scales.getRangeText ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void resetOctave ()
-    {
-        this.keyManager.clearPressedKeys ();
-        this.scales.resetOctave ();
-        this.updateNoteMapping ();
     }
 
 

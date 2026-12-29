@@ -64,11 +64,7 @@ public class DrumXoXView extends AbstractDrumXoXView<PushControlSurface, PushCon
         if (slot.isPlaying ())
             return new PadLight (clipColor, PadColor.indexed (PushColorManager.PUSH2_COLOR2_GREEN), false);
         if (slot.hasContent ())
-        {
-            if (slot.isMuted ())
-                return new PadLight (PadColor.indexed (PushColorManager.PUSH2_COLOR2_GREY_LO));
             return new PadLight (clipColor, slot.isSelected () ? PadColor.indexed (PushColorManager.PUSH2_COLOR2_WHITE) : null, false);
-        }
         return new PadLight (PadColor.indexed (slot.doesExist () && isArmed && this.surface.getConfiguration ().isDrawRecordStripe () ? PushColorManager.PUSH2_COLOR2_RECORD_ARMED_DIM : 0));
     }
 

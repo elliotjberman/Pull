@@ -196,7 +196,8 @@
   decides which normally routed tracks receive both the value and its neutralization.
 - Checks at prepare time are not enough for effects aimed through mutable proxies.
   Look the track of a `TrackEffect` up by its live channel ID when applying it, never by a slot or
-  the selection captured earlier, and do nothing when it is gone. Drum-pad effects
+  the selection captured earlier, and do nothing when it is gone. Look clips and scenes up the same
+  way; scenes have no ID, so their position counts only with an unchanged scene count. Drum-pad effects
   aim at the pads track, which is the selected track or the engaged child of a selected group:
   fence its identity, the device address, bank base MIDI note and pad channel ID; fail closed if
   any identity changed. The model publishes drum devices only while its pinnable cursor is on the

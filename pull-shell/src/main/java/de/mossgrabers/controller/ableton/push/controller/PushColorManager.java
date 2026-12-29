@@ -31,11 +31,6 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 @SuppressWarnings("javadoc")
 public class PushColorManager extends ColorManager
 {
-    /** First palette entry reserved for Bitwig colors. */
-    public static final int            DAW_COLOR_FIRST                        = 70;
-    /** Last palette entry reserved for Bitwig colors. */
-    public static final int            DAW_COLOR_LAST                         = 96;
-
     /** ID for color when button signals a recording state. */
     public static final String         PUSH_BUTTON_STATE_REC_ON               = "PUSH_BUTTON_STATE_REC_ON";
     /** ID for color when button signals an activated recording state. */
@@ -87,69 +82,28 @@ public class PushColorManager extends ColorManager
     public static final int            PUSH2_COLOR2_BLACK                     = 0;
     public static final int            PUSH2_COLOR2_GREY_LO                   = 1;
     public static final int            PUSH2_COLOR2_GREY_MD                   = 103;
-    public static final int            PUSH2_COLOR2_GREY_LT                   = 2;
     public static final int            PUSH2_COLOR2_WHITE                     = 3;
     public static final int            PUSH2_COLOR2_ROSE                      = 4;
     public static final int            PUSH2_COLOR2_RED_HI                    = 5;
     public static final int            PUSH2_COLOR2_RED                       = 6;
     public static final int            PUSH2_COLOR2_RED_LO                    = 7;
-    public static final int            PUSH2_COLOR2_RED_AMBER                 = 8;
     public static final int            PUSH2_COLOR2_AMBER_HI                  = 9;
     public static final int            PUSH2_COLOR2_AMBER                     = 10;
     public static final int            PUSH2_COLOR2_AMBER_LO                  = 11;
-    public static final int            PUSH2_COLOR2_AMBER_YELLOW              = 12;
     public static final int            PUSH2_COLOR2_YELLOW_HI                 = 13;
     public static final int            PUSH2_COLOR2_YELLOW                    = 14;
     public static final int            PUSH2_COLOR2_YELLOW_LO                 = 15;
     public static final int            PUSH2_COLOR2_YELLOW_LIME               = 16;
-    public static final int            PUSH2_COLOR2_LIME_HI                   = 17;
-    public static final int            PUSH2_COLOR2_LIME                      = 18;
-    public static final int            PUSH2_COLOR2_LIME_LO                   = 19;
-    public static final int            PUSH2_COLOR2_LIME_GREEN                = 20;
     public static final int            PUSH2_COLOR2_GREEN_HI                  = 21;
     public static final int            PUSH2_COLOR2_GREEN                     = 22;
     public static final int            PUSH2_COLOR2_GREEN_LO                  = 23;
     public static final int            PUSH2_COLOR2_GREEN_SPRING              = 24;
-    public static final int            PUSH2_COLOR2_SPRING_HI                 = 25;
-    public static final int            PUSH2_COLOR2_SPRING                    = 26;
-    public static final int            PUSH2_COLOR2_SPRING_LO                 = 27;
-
-    public static final int            PUSH2_COLOR2_SPRING_TURQUOISE          = 28;
-    public static final int            PUSH2_COLOR2_TURQUOISE_LO              = 29;
-    public static final int            PUSH2_COLOR2_TURQUOISE                 = 30;
     public static final int            PUSH2_COLOR2_TURQUOISE_HI              = 31;
-    public static final int            PUSH2_COLOR2_TURQUOISE_CYAN            = 32;
-    public static final int            PUSH2_COLOR2_CYAN_HI                   = 33;
-    public static final int            PUSH2_COLOR2_CYAN                      = 34;
-    public static final int            PUSH2_COLOR2_CYAN_LO                   = 35;
-    public static final int            PUSH2_COLOR2_CYAN_SKY                  = 36;
-    public static final int            PUSH2_COLOR2_SKY_HI                    = 37;
-    public static final int            PUSH2_COLOR2_SKY                       = 38;
-    public static final int            PUSH2_COLOR2_SKY_LO                    = 39;
-    public static final int            PUSH2_COLOR2_SKY_OCEAN                 = 40;
     public static final int            PUSH2_COLOR2_OCEAN_HI                  = 41;
-    public static final int            PUSH2_COLOR2_OCEAN                     = 42;
-    public static final int            PUSH2_COLOR2_OCEAN_LO                  = 43;
-    public static final int            PUSH2_COLOR2_OCEAN_BLUE                = 44;
     public static final int            PUSH2_COLOR2_BLUE_HI                   = 45;
-    public static final int            PUSH2_COLOR2_BLUE                      = 46;
     public static final int            PUSH2_COLOR2_BLUE_LO                   = 47;
-    public static final int            PUSH2_COLOR2_BLUE_ORCHID               = 48;
-    public static final int            PUSH2_COLOR2_ORCHID_HI                 = 49;
-    public static final int            PUSH2_COLOR2_ORCHID                    = 50;
-    public static final int            PUSH2_COLOR2_ORCHID_LO                 = 51;
-    public static final int            PUSH2_COLOR2_ORCHID_MAGENTA            = 52;
-    public static final int            PUSH2_COLOR2_MAGENTA_HI                = 53;
-    public static final int            PUSH2_COLOR2_MAGENTA                   = 54;
-    public static final int            PUSH2_COLOR2_MAGENTA_LO                = 55;
-    public static final int            PUSH2_COLOR2_MAGENTA_PINK              = 56;
     public static final int            PUSH2_COLOR2_PINK_HI                   = 57;
-    public static final int            PUSH2_COLOR2_PINK                      = 58;
-    public static final int            PUSH2_COLOR2_PINK_LO                   = 59;
-    public static final int            PUSH2_COLOR2_SILVER                    = 118;
     public static final int            PUSH2_COLOR2_ORANGE                    = 65;
-    public static final int            PUSH2_COLOR2_ORANGE_LIGHT              = 3;
-    public static final int            PUSH2_COLOR2_LIGHT_BROWN               = 69;
 
     /** Dark red used for an empty record-armed Session slot. */
     public static final int            PUSH2_COLOR2_RECORD_ARMED_DIM          = 10;
@@ -159,55 +113,23 @@ public class PushColorManager extends ColorManager
     // First row colors
     public static final int            PUSH2_COLOR_BLACK                      = 0;
     public static final int            PUSH2_COLOR_RED_LO                     = PUSH2_COLOR2_RED_LO;
-    public static final int            PUSH2_COLOR_RED_LO_SBLINK              = 2;
-    public static final int            PUSH2_COLOR_RED_LO_FBLINK              = 3;
     public static final int            PUSH2_COLOR_RED_HI                     = PUSH2_COLOR2_RED_HI;
-    public static final int            PUSH2_COLOR_RED_HI_SBLINK              = 5;
-    public static final int            PUSH2_COLOR_RED_HI_FBLINK              = 6;
     public static final int            PUSH2_COLOR_ORANGE_LO                  = PUSH2_COLOR2_AMBER_LO;
-    public static final int            PUSH2_COLOR_ORANGE_LO_SBLINK           = 8;
-    public static final int            PUSH2_COLOR_ORANGE_LO_FBLINK           = 9;
     public static final int            PUSH2_COLOR_ORANGE_HI                  = PUSH2_COLOR2_AMBER_HI;
-    public static final int            PUSH2_COLOR_ORANGE_HI_SBLINK           = 11;
-    public static final int            PUSH2_COLOR_ORANGE_HI_FBLINK           = 12;
     public static final int            PUSH2_COLOR_YELLOW_LO                  = PUSH2_COLOR2_YELLOW_LO;
-    public static final int            PUSH2_COLOR_YELLOW_LO_SBLINK           = 14;
-    public static final int            PUSH2_COLOR_YELLOW_LO_FBLINK           = 15;
     public static final int            PUSH2_COLOR_YELLOW_MD                  = PUSH2_COLOR2_YELLOW_HI;
-    public static final int            PUSH2_COLOR_YELLOW_MD_SBLINK           = 17;
-    public static final int            PUSH2_COLOR_YELLOW_MD_FBLINK           = 18;
     public static final int            PUSH2_COLOR_GREEN_LO                   = PUSH2_COLOR2_GREEN_LO;
-    public static final int            PUSH2_COLOR_GREEN_LO_SBLINK            = 20;
-    public static final int            PUSH2_COLOR_GREEN_LO_FBLINK            = 21;
     public static final int            PUSH2_COLOR_GREEN_HI                   = PUSH2_COLOR2_GREEN_HI;
-    public static final int            PUSH2_COLOR_GREEN_HI_SBLINK            = 23;
-    public static final int            PUSH2_COLOR_GREEN_HI_FBLINK            = 24;
 
     // Scene button colors
     public static final int            PUSH2_COLOR_SCENE_RED                  = PUSH2_COLOR2_RED;
-    public static final int            PUSH2_COLOR_SCENE_RED_BLINK            = 2;
-    public static final int            PUSH2_COLOR_SCENE_RED_BLINK_FAST       = 3;
     public static final int            PUSH2_COLOR_SCENE_RED_HI               = PUSH2_COLOR2_RED_HI;
-    public static final int            PUSH2_COLOR_SCENE_RED_HI_BLINK         = 5;
-    public static final int            PUSH2_COLOR_SCENE_RED_HI_BLINK_FAST    = 6;
     public static final int            PUSH2_COLOR_SCENE_ORANGE               = PUSH2_COLOR2_AMBER;
-    public static final int            PUSH2_COLOR_SCENE_ORANGE_BLINK         = 8;
-    public static final int            PUSH2_COLOR_SCENE_ORANGE_BLINK_FAST    = 9;
     public static final int            PUSH2_COLOR_SCENE_ORANGE_HI            = PUSH2_COLOR2_AMBER_HI;
-    public static final int            PUSH2_COLOR_SCENE_ORANGE_HI_BLINK      = 11;
-    public static final int            PUSH2_COLOR_SCENE_ORANGE_HI_BLINK_FAST = 12;
     public static final int            PUSH2_COLOR_SCENE_YELLOW               = PUSH2_COLOR2_YELLOW;
-    public static final int            PUSH2_COLOR_SCENE_YELLOW_BLINK         = 14;
-    public static final int            PUSH2_COLOR_SCENE_YELLOW_BLINK_FAST    = 15;
     public static final int            PUSH2_COLOR_SCENE_YELLOW_HI            = PUSH2_COLOR2_YELLOW_HI;
-    public static final int            PUSH2_COLOR_SCENE_YELLOW_HI_BLINK      = 17;
-    public static final int            PUSH2_COLOR_SCENE_YELLOW_HI_BLINK_FAST = 18;
     public static final int            PUSH2_COLOR_SCENE_GREEN                = PUSH2_COLOR2_GREEN;
-    public static final int            PUSH2_COLOR_SCENE_GREEN_BLINK          = 20;
-    public static final int            PUSH2_COLOR_SCENE_GREEN_BLINK_FAST     = 21;
     public static final int            PUSH2_COLOR_SCENE_GREEN_HI             = PUSH2_COLOR2_GREEN_HI;
-    public static final int            PUSH2_COLOR_SCENE_GREEN_HI_BLINK       = 23;
-    public static final int            PUSH2_COLOR_SCENE_GREEN_HI_BLINK_FAST  = 24;
     public static final int            PUSH2_COLOR_SCENE_WHITE                = 60;
 
     public static final String         PUSH_BLACK                             = "PUSH_BLACK";

@@ -14,16 +14,16 @@ import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.pull.core.api.BankNavigationSnapshot;
+import de.mossgrabers.pull.core.api.ClipLocation;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
 import de.mossgrabers.pull.core.api.SessionClipWindowSnapshot;
-import de.mossgrabers.pull.core.api.SessionLocation;
 import de.mossgrabers.pull.core.api.SessionSceneSnapshot;
 import de.mossgrabers.pull.core.api.SessionSlotSnapshot;
 import de.mossgrabers.pull.core.api.TrackSnapshot;
-import de.mossgrabers.pull.core.api.effect.SessionActionEffect;
-import de.mossgrabers.pull.core.api.effect.CopySessionClipEffect;
-import de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect;
+import de.mossgrabers.pull.core.api.effect.ClipEffect;
+import de.mossgrabers.pull.core.api.effect.CoreEffect;
+import de.mossgrabers.pull.core.api.effect.SceneEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
 import de.mossgrabers.pull.core.api.output.RgbColor;
@@ -37,13 +37,18 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 
-/** Bounded authoritative state and generation-fenced effects for the active Session bank. */
+/**
+ * What the active Session window shows, and changes to the clips and scenes in it. A clip or scene is
+ * looked up when it is changed, so a window that scrolled or a scene that was added can never send the
+ * change to another one.
+ */
 final class SessionBankHost
 {
     private final SessionBankRegistry registry;
     private final Supplier<String> projectIdentity;
     private final Consumer<String> cleanupDiagnostic;
-    private final Map<SessionLocation, Boolean> outstandingLaunches = new LinkedHashMap<> ();
+    /** The release each held launch still needs, and whether it was an alternative launch. */
+    private final Map<CoreEffect, Boolean> launches = new LinkedHashMap<> ();
 
     private SessionBankSnapshot snapshot = SessionBankSnapshot.empty ();
     private TargetIdentity identity;
@@ -93,113 +98,81 @@ final class SessionBankHost
     }
 
 
-    PreparedLauncherAction prepare (final SessionActionEffect effect)
+    void apply (final ClipEffect effect)
     {
-        Objects.requireNonNull (effect, "effect");
-        return new PreparedLauncherAction (effect, this.locationIsCurrent (effect.target (), !effect.isRelease ()));
-    }
-
-
-    PreparedCopy prepare (final CopySessionClipEffect effect)
-    {
-        Objects.requireNonNull (effect, "effect");
-        return new PreparedCopy (effect, this.locationIsCurrent (effect.source (), true) && this.locationIsCurrent (effect.target (), true));
-    }
-
-
-    PreparedCreate prepare (final CreateSessionClipEffect effect)
-    {
-        Objects.requireNonNull (effect, "effect");
-        return new PreparedCreate (effect, this.locationIsCurrent (effect.target (), true));
-    }
-
-
-    PreparedPosition prepare (final SetSessionBankPositionEffect effect)
-    {
-        Objects.requireNonNull (effect, "effect");
-        return new PreparedPosition (effect, this.positionIsCurrent (effect));
-    }
-
-
-    void apply (final PreparedLauncherAction prepared)
-    {
-        final SessionActionEffect effect = prepared.effect ();
-        final SessionLocation target = effect.target ();
-        final SessionActionEffect.Action action = effect.action ();
-        if (effect.isRelease ())
-        {
-            final Boolean acquired = this.outstandingLaunches.get (target);
-            if (acquired == null || acquired.booleanValue () != (action == SessionActionEffect.Action.RELEASE_ALT))
-                return;
-            this.outstandingLaunches.remove (target);
-        }
-        if (!prepared.valid () || !this.locationIsCurrent (target, false))
-        {
-            if (effect.isRelease ())
-                this.cleanupDiagnostic.accept ("Session release unavailable: " + target + ", " + action);
+        final ClipLocation clip = effect.clip ();
+        final ISlot slot = this.slot (clip);
+        if (effect.change () != ClipEffect.Action.RELEASE && (slot == null || !this.snapshot.clips ().aligned ()))
             return;
-        }
-        final int row = target.scenePosition () - this.snapshot.sceneOffset ();
-        final boolean alternate = action == SessionActionEffect.Action.LAUNCH_ALT || action == SessionActionEffect.Action.RELEASE_ALT;
-        if (target.isScene ())
+        switch (effect.change ())
         {
-            final IScene scene = this.registry.getActiveBank ().getSceneBank ().getItem (row);
-            switch (action)
+            case ClipEffect.Create (final int beats) ->
             {
-                case LAUNCH, LAUNCH_ALT -> scene.launch (true, alternate);
-                case RELEASE, RELEASE_ALT -> scene.launch (false, alternate);
-                case SELECT -> scene.select ();
-                case REMOVE -> scene.remove ();
-                case DUPLICATE -> scene.duplicate ();
-                default -> throw new IllegalArgumentException ("Operation requires a Session slot");
+                final ITrack track = this.track (clip.channelId ());
+                if (!slot.hasContent ())
+                    track.createClip (clip.scene () - track.getSlotBank ().getScrollPosition (), beats);
             }
+            case ClipEffect.CopyFrom (final ClipLocation from) ->
+            {
+                final ISlot source = this.slot (from);
+                if (source != null && source.hasContent ())
+                    slot.paste (source);
+            }
+            case ClipEffect.Action.LAUNCH, ClipEffect.Action.LAUNCH_ALTERNATIVE ->
+            {
+                final boolean alternative = effect.change () == ClipEffect.Action.LAUNCH_ALTERNATIVE;
+                slot.launch (true, alternative);
+                this.launches.put (new ClipEffect (clip, ClipEffect.Action.RELEASE), Boolean.valueOf (alternative));
+            }
+            case ClipEffect.Action.RELEASE -> this.release (effect, slot == null ? null : alternative -> slot.launch (false, alternative));
+            case ClipEffect.Action.SELECT -> slot.select ();
+            case ClipEffect.Action.REMOVE -> slot.remove ();
+            case ClipEffect.Action.RECORD -> slot.startRecording ();
+            case ClipEffect.Action.BROWSE -> ((SlotImpl) slot).getSlot ().replaceInsertionPoint ().browse ();
         }
+    }
+
+
+    void apply (final SceneEffect effect)
+    {
+        final IScene scene = this.scene (effect);
+        if (effect.action () != SceneEffect.Action.RELEASE && (scene == null || !this.snapshot.clips ().aligned ()))
+            return;
+        switch (effect.action ())
+        {
+            case LAUNCH, LAUNCH_ALTERNATIVE ->
+            {
+                final boolean alternative = effect.action () == SceneEffect.Action.LAUNCH_ALTERNATIVE;
+                scene.launch (true, alternative);
+                this.launches.put (new SceneEffect (effect.scene (), effect.sceneCount (), SceneEffect.Action.RELEASE), Boolean.valueOf (alternative));
+            }
+            case RELEASE -> this.release (effect, scene == null ? null : alternative -> scene.launch (false, alternative));
+            case SELECT -> scene.select ();
+            case REMOVE -> scene.remove ();
+            case DUPLICATE -> scene.duplicate ();
+        }
+    }
+
+
+    /** Each launch is released once. Without a target it is given up, never sent to what took its place. */
+    private void release (final CoreEffect effect, final Consumer<Boolean> target)
+    {
+        final Boolean alternative = this.launches.remove (effect);
+        if (alternative == null)
+            return;
+        if (target == null)
+            this.cleanupDiagnostic.accept ("Session release unavailable: " + effect);
         else
-        {
-            final ISlot slot = this.slot (target);
-            switch (action)
-            {
-                case LAUNCH, LAUNCH_ALT -> slot.launch (true, alternate);
-                case RELEASE, RELEASE_ALT -> slot.launch (false, alternate);
-                case SELECT -> slot.select ();
-                case REMOVE -> slot.remove ();
-                case DUPLICATE -> throw new IllegalArgumentException ("Operation requires a Session scene");
-                case START_RECORDING -> slot.startRecording ();
-                case BROWSE -> ((SlotImpl) slot).getSlot ().replaceInsertionPoint ().browse ();
-            }
-        }
-        if (action == SessionActionEffect.Action.LAUNCH || action == SessionActionEffect.Action.LAUNCH_ALT)
-            this.outstandingLaunches.put (target, Boolean.valueOf (alternate));
+            target.accept (alternative);
     }
 
 
-    void apply (final PreparedCopy prepared)
+    void apply (final SetSessionBankPositionEffect effect)
     {
-        final CopySessionClipEffect effect = prepared.effect ();
-        if (prepared.valid () && this.locationIsCurrent (effect.source (), false) && this.locationIsCurrent (effect.target (), false))
-        {
-            final ISlot source = this.slot (effect.source ());
-            if (source.hasContent ())
-                this.slot (effect.target ()).paste (source);
-        }
-    }
-
-
-    void apply (final PreparedCreate prepared)
-    {
-        final CreateSessionClipEffect effect = prepared.effect ();
-        if (prepared.valid () && this.locationIsCurrent (effect.target (), false) && !this.slot (effect.target ()).hasContent ())
-            this.registry.getActiveBank ().getItem (effect.target ().trackIndex ()).createClip (effect.target ().scenePosition () - this.snapshot.sceneOffset (), effect.lengthBeats ());
-    }
-
-
-    void apply (final PreparedPosition prepared)
-    {
-        final SetSessionBankPositionEffect effect = prepared.effect ();
-        if (!prepared.valid () || !this.positionIsCurrent (effect))
-            return;
         final ITrackBank bank = this.registry.getActiveBank ();
-        final PendingPosition pending = new PendingPosition (this.identity.projectIdentity (), effect.shape (), effect.trackPosition () < 0 ? this.identity.trackOffset () : effect.trackPosition (), effect.scenePosition () < 0 ? this.identity.sceneOffset () : effect.scenePosition ());
+        if (this.pendingPosition != null || !this.isCurrent (effect.generation ()) || effect.trackPosition () >= bank.getItemCount () || effect.scenePosition () >= bank.getSceneBank ().getItemCount ())
+            return;
+        final PendingPosition pending = new PendingPosition (this.identity.projectIdentity (), this.identity.shape (), effect.trackPosition () < 0 ? this.identity.trackOffset () : effect.trackPosition (), effect.scenePosition () < 0 ? this.identity.sceneOffset () : effect.scenePosition ());
         try
         {
             if (effect.trackPosition () >= 0)
@@ -216,17 +189,25 @@ final class SessionBankHost
     }
 
 
+    void apply (final StopSessionBankEffect effect)
+    {
+        if (this.isCurrent (effect.generation ()))
+            this.registry.getActiveBank ().stop (true);
+    }
+
+
     /** Submit exact releases before rebinding; a void API return is not playback acknowledgement. */
     void releaseOutstanding ()
     {
-        final Map<SessionLocation, Boolean> releases = new LinkedHashMap<> (this.outstandingLaunches);
         RuntimeException failure = null;
-        for (final Map.Entry<SessionLocation, Boolean> entry: releases.entrySet ())
+        for (final CoreEffect release: List.copyOf (this.launches.keySet ()))
         {
-            final SessionActionEffect effect = new SessionActionEffect (entry.getKey (), entry.getValue ().booleanValue () ? SessionActionEffect.Action.RELEASE_ALT : SessionActionEffect.Action.RELEASE);
             try
             {
-                this.apply (new PreparedLauncherAction (effect, true));
+                if (release instanceof final ClipEffect clip)
+                    this.apply (clip);
+                else
+                    this.apply ((SceneEffect) release);
             }
             catch (final RuntimeException exception)
             {
@@ -258,66 +239,54 @@ final class SessionBankHost
     }
 
 
-    private boolean bankIsCurrent (final long generation, final SessionBankShape shape)
+    private boolean isCurrent (final long generation)
     {
-        final ITrackBank bank = this.registry.getActiveBank ();
-        return this.pendingPosition == null && this.identity != null && !this.identity.projectIdentity ().isBlank () && generation == this.generation && shape.equals (this.snapshot.shape ()) && bank.getScrollPosition () >= 0 && bank.getSceneBank ().getScrollPosition () >= 0 && this.captureIdentity ().equals (this.identity);
+        return generation == this.generation && this.captureIdentity ().equals (this.identity);
     }
 
 
-    private boolean positionIsCurrent (final SetSessionBankPositionEffect effect)
+    /** The slot at a location, or null if the window does not show it. A slot in a scene that does not exist yet has no position. */
+    private ISlot slot (final ClipLocation location)
     {
-        final ITrackBank bank = this.registry.getActiveBank ();
-        return effect.trackPosition () < bank.getItemCount () && effect.scenePosition () < bank.getSceneBank ().getItemCount () && this.bankIsCurrent (effect.generation (), effect.shape ());
-    }
-
-
-    private boolean locationIsCurrent (final SessionLocation target, final boolean requireObservedWindow)
-    {
-        if (!this.bankIsCurrent (target.generation (), target.shape ()) || !target.projectIdentity ().equals (this.identity.projectIdentity ()) || requireObservedWindow && !this.snapshot.clips ().aligned ())
-            return false;
-        final int row = target.scenePosition () - this.snapshot.sceneOffset ();
-        if (row < 0 || row >= target.shape ().scenes ())
-            return false;
-        final ITrackBank bank = this.registry.getActiveBank ();
-        if (target.isScene ())
-        {
-            final IScene scene = bank.getSceneBank ().getItem (row);
-            return scene.doesExist () && scene.getPosition () == target.scenePosition ();
-        }
-        final ITrack track = bank.getItem (target.trackIndex ());
-        if (!track.doesExist () || !target.channelId ().equals (track.getChannelID ()) || track.getPosition () != this.snapshot.trackOffset () + target.trackIndex ())
-            return false;
+        final ITrack track = this.sameScenes (location.sceneCount ()) ? this.track (location.channelId ()) : null;
+        if (track == null)
+            return null;
         final ISlotBank slots = track.getSlotBank ();
-        if (slots.getScrollPosition () != this.snapshot.sceneOffset ())
-            return false;
+        final int row = location.scene () - slots.getScrollPosition ();
+        if (row < 0 || row >= this.registry.getActiveShape ().scenes ())
+            return null;
         final ISlot slot = slots.getItem (row);
-        return slot.getPosition () == target.scenePosition () || !slot.doesExist () && slot.getPosition () < 0;
+        return slot.getPosition () == location.scene () || !slot.doesExist () && slot.getPosition () < 0 ? slot : null;
     }
 
 
-    private ISlot slot (final SessionLocation target)
+    private IScene scene (final SceneEffect effect)
     {
-        return this.registry.getActiveBank ().getItem (target.trackIndex ()).getSlotBank ().getItem (target.scenePosition () - this.snapshot.sceneOffset ());
+        final ISceneBank scenes = this.registry.getActiveBank ().getSceneBank ();
+        final int row = effect.scene () - scenes.getScrollPosition ();
+        if (!this.sameScenes (effect.sceneCount ()) || row < 0 || row >= this.registry.getActiveShape ().scenes ())
+            return null;
+        final IScene scene = scenes.getItem (row);
+        return scene.doesExist () && scene.getPosition () == effect.scene () ? scene : null;
     }
 
 
-    PreparedStop prepare (final StopSessionBankEffect effect)
+    private ITrack track (final String channelId)
     {
-        final StopSessionBankEffect request = Objects.requireNonNull (effect, "effect");
-        if (request.targetGeneration () != this.snapshot.generation () || !request.shape ().equals (this.snapshot.shape ()))
-            throw new IllegalArgumentException ("Session-bank action target is stale");
-        return new PreparedStop (request.targetGeneration (), request.shape (), request.alternative ());
+        for (int index = 0; index < this.registry.getActiveShape ().tracks (); index++)
+        {
+            final ITrack track = this.registry.getActiveBank ().getItem (index);
+            if (track.doesExist () && channelId.equals (track.getChannelID ()))
+                return track;
+        }
+        return null;
     }
 
 
-    void apply (final PreparedStop action)
+    /** Scene positions only match while the project and its number of scenes are the same. */
+    private boolean sameScenes (final int sceneCount)
     {
-        final PreparedStop request = Objects.requireNonNull (action, "action");
-        final TargetIdentity live = this.captureIdentity ();
-        if (request.generation () != this.generation || !request.shape ().equals (live.shape ()) || !live.equals (this.identity))
-            return;
-        this.registry.getActiveBank ().stop (request.alternative ());
+        return this.identity != null && this.identity.projectIdentity ().equals (this.projectIdentity.get ()) && sceneCount == this.registry.getActiveBank ().getSceneBank ().getItemCount ();
     }
 
 
@@ -376,7 +345,7 @@ final class SessionBankHost
                 if (position < 0)
                     slots.add (SessionSlotSnapshot.empty ());
                 else
-                    slots.add (new SessionSlotSnapshot (true, position, slot.getName (128), slot.hasContent (), slot.isSelected (), slot.isMuted (), slot.isPlaying (), slot.isRecording (), slot.isPlayingQueued (), slot.isRecordingQueued (), slot.isStopQueued (), toRgb (slot.getColor ())));
+                    slots.add (new SessionSlotSnapshot (true, position, slot.getName (128), slot.hasContent (), slot.isSelected (), slot.isPlaying (), slot.isRecording (), slot.isPlayingQueued (), slot.isRecordingQueued (), slot.isStopQueued (), toRgb (slot.getColor ())));
             }
         }
         if (this.pendingPosition != null)
@@ -416,23 +385,6 @@ final class SessionBankHost
         return RgbColor.ofNormalized (checked.getRed (), checked.getGreen (), checked.getBlue ());
     }
 
-
-    record PreparedStop (long generation, SessionBankShape shape, boolean alternative) implements ControllerBridge.PreparedAction
-    {
-        PreparedStop
-        {
-            shape = Objects.requireNonNull (shape, "shape");
-        }
-    }
-
-
-    record PreparedLauncherAction (SessionActionEffect effect, boolean valid) implements ControllerBridge.PreparedAction { }
-
-    record PreparedCopy (CopySessionClipEffect effect, boolean valid) implements ControllerBridge.PreparedAction { }
-
-    record PreparedCreate (CreateSessionClipEffect effect, boolean valid) implements ControllerBridge.PreparedAction { }
-
-    record PreparedPosition (SetSessionBankPositionEffect effect, boolean valid) implements ControllerBridge.PreparedAction { }
 
     private record PendingPosition (String projectIdentity, SessionBankShape shape, int trackOffset, int sceneOffset) { }
 

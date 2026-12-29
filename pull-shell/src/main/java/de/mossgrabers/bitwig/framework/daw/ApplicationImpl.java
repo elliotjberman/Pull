@@ -5,7 +5,6 @@
 package de.mossgrabers.bitwig.framework.daw;
 
 import com.bitwig.extension.controller.api.Action;
-import com.bitwig.extension.controller.api.ActionCategory;
 import com.bitwig.extension.controller.api.Application;
 import com.bitwig.extension.controller.api.Arranger;
 
@@ -28,7 +27,6 @@ public class ApplicationImpl implements IApplication
     private final Application   application;
     private final Arranger      arranger;
     private final ZoomParameter horizontalZoomParameter;
-    private final ZoomParameter verticalZoomParameter;
 
 
     /**
@@ -45,7 +43,6 @@ public class ApplicationImpl implements IApplication
         this.arranger = arranger;
 
         this.horizontalZoomParameter = new ZoomParameter (valueChanger, this, true);
-        this.verticalZoomParameter = new ZoomParameter (valueChanger, this, true);
 
         this.application.canUndo ().markInterested ();
         this.application.canRedo ().markInterested ();
@@ -90,17 +87,6 @@ public class ApplicationImpl implements IApplication
 
     /** {@inheritDoc} */
     @Override
-    public void toggleEngineActive ()
-    {
-        if (this.application.hasActiveEngine ().get ())
-            this.application.deactivateEngine ();
-        else
-            this.application.activateEngine ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void setPanelLayout (final String panelLayout)
     {
         this.application.setPanelLayout (panelLayout);
@@ -112,54 +98,6 @@ public class ApplicationImpl implements IApplication
     public String getPanelLayout ()
     {
         return this.application.panelLayout ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void previousPanelLayout ()
-    {
-        this.application.previousPanelLayout ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void nextPanelLayout ()
-    {
-        this.application.nextPanelLayout ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isArrangeLayout ()
-    {
-        return PANEL_LAYOUT_ARRANGE.equals (this.getPanelLayout ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isMixerLayout ()
-    {
-        return PANEL_LAYOUT_MIX.equals (this.getPanelLayout ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isEditLayout ()
-    {
-        return PANEL_LAYOUT_EDIT.equals (this.getPanelLayout ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isPlayLayout ()
-    {
-        return PANEL_LAYOUT_PLAY.equals (this.getPanelLayout ());
     }
 
 
@@ -208,23 +146,6 @@ public class ApplicationImpl implements IApplication
     public void toggleFullScreen ()
     {
         this.application.toggleFullScreen ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleBrowserVisibility ()
-    {
-        this.application.toggleBrowserVisibility ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void duplicate ()
-    {
-        this.host.beforeProjectStructureMutation ();
-        this.application.duplicate ();
     }
 
 
@@ -300,54 +221,6 @@ public class ApplicationImpl implements IApplication
 
     /** {@inheritDoc} */
     @Override
-    public void arrowKeyLeft ()
-    {
-        this.application.arrowKeyLeft ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void arrowKeyUp ()
-    {
-        this.application.arrowKeyUp ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void arrowKeyRight ()
-    {
-        this.application.arrowKeyRight ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void arrowKeyDown ()
-    {
-        this.application.arrowKeyDown ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void enter ()
-    {
-        this.application.enter ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void escape ()
-    {
-        this.application.escape ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void zoomOut ()
     {
         this.arranger.zoomOut ();
@@ -383,14 +256,6 @@ public class ApplicationImpl implements IApplication
     public void decTrackHeight ()
     {
         this.arranger.zoomOutLaneHeightsAll ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IParameter getTrackHeightParameter ()
-    {
-        return this.verticalZoomParameter;
     }
 
 
@@ -474,39 +339,5 @@ public class ApplicationImpl implements IApplication
     private Action getAction (final String id)
     {
         return this.application.getAction (id);
-    }
-
-
-    /**
-     * Returns a list of action categories that is used by Bitwig Studio to group actions into
-     * categories.
-     *
-     * @return All action categories
-     */
-    public ActionCategory [] getActionCategories ()
-    {
-        return this.application.getActionCategories ();
-    }
-
-
-    /**
-     * Returns the action category associated with the given identifier.
-     *
-     * @param id the category identifier string, must not be `null`
-     * @return The category
-     */
-    public ActionCategory getActionCategory (final String id)
-    {
-        return this.application.getActionCategory (id);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void showHelp ()
-    {
-        final Action action = this.getAction ("show_online_learning");
-        if (action != null)
-            action.invoke ();
     }
 }

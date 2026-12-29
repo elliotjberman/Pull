@@ -33,20 +33,6 @@ public abstract class AbstractItemBank<T extends IItem> extends AbstractBank<T>
     }
 
 
-    /**
-     * Constructor. The size of the elements to store/cache is identical to the page size. Use for
-     * pre-configured lists.
-     *
-     * @param host The DAW host
-     * @param pageSize The number of elements in a page of the bank
-     * @param items The bank items
-     */
-    protected AbstractItemBank (final IHost host, final int pageSize, final List<T> items)
-    {
-        super (host, pageSize, items);
-    }
-
-
     /** {@inheritDoc} */
     @Override
     public boolean hasExistingItems ()
@@ -122,24 +108,6 @@ public abstract class AbstractItemBank<T extends IItem> extends AbstractBank<T>
     public int getScrollPosition ()
     {
         return this.getItem (0).getPosition ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getPositionOfLastItem ()
-    {
-        for (int i = this.getPageSize () - 1; i >= 0; i--)
-        {
-            final T item = this.getItem (i);
-            if (item.doesExist ())
-            {
-                final int pos = item.getPosition ();
-                if (pos >= 0)
-                    return pos;
-            }
-        }
-        return -1;
     }
 
 
