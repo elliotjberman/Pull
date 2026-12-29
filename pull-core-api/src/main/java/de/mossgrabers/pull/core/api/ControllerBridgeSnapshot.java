@@ -23,9 +23,10 @@ import java.util.Objects;
  * @param encoderConfiguration Raw installed encoder calibration and preferences
  * @param currentTrackBank Current main/effect bank, independent of Session topology
  * @param controllerHardware Raw identity read-back for the attached controller surface
+ * @param selectedDevice The followed device and the devices beside it
  * @param launcherClip Launcher clip of the selected track
  */
-public record ControllerBridgeSnapshot (TransportSnapshot transport, TrackSnapshot selectedTrack, SessionBankSnapshot sessionBank, ControllerLayoutSnapshot layout, NoteViewSnapshot noteView, NoteRepeatSnapshot noteRepeat, DrumContextSnapshot drum, ParameterBridgeSnapshot parameters, ControllerMappingFeedbackSnapshot controllerMappingFeedback, MasterSnapshot master, ProjectSnapshot project, AutomationSnapshot automation, EncoderConfigurationSnapshot encoderConfiguration, CurrentTrackBankSnapshot currentTrackBank, TransportSettingsSnapshot transportSettings, ControllerSettingsSnapshot controllerSettings, ApplicationUiSnapshot applicationUi, LegacyControllerPageRequests controllerPages, BrowserSnapshot browser, ControllerHardwareSnapshot controllerHardware, ControllerPageDisplaySnapshot pageDisplay, LauncherClipSnapshot launcherClip)
+public record ControllerBridgeSnapshot (TransportSnapshot transport, TrackSnapshot selectedTrack, SessionBankSnapshot sessionBank, ControllerLayoutSnapshot layout, NoteViewSnapshot noteView, NoteRepeatSnapshot noteRepeat, DrumContextSnapshot drum, ParameterBridgeSnapshot parameters, ControllerMappingFeedbackSnapshot controllerMappingFeedback, MasterSnapshot master, ProjectSnapshot project, AutomationSnapshot automation, EncoderConfigurationSnapshot encoderConfiguration, CurrentTrackBankSnapshot currentTrackBank, TransportSettingsSnapshot transportSettings, ControllerSettingsSnapshot controllerSettings, ApplicationUiSnapshot applicationUi, LegacyControllerPageRequests controllerPages, BrowserSnapshot browser, ControllerHardwareSnapshot controllerHardware, ControllerPageDisplaySnapshot pageDisplay, SelectedDeviceSnapshot selectedDevice, LauncherClipSnapshot launcherClip)
 {
     private static final ControllerBridgeSnapshot EMPTY = new ControllerBridgeSnapshot (TransportSnapshot.empty (), TrackSnapshot.empty (), SessionBankSnapshot.empty (), ControllerLayoutSnapshot.empty (), NoteViewSnapshot.empty (), NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty ());
 
@@ -56,14 +57,22 @@ public record ControllerBridgeSnapshot (TransportSnapshot transport, TrackSnapsh
         browser = Objects.requireNonNull (browser, "browser");
         controllerHardware = Objects.requireNonNull (controllerHardware, "controllerHardware");
         pageDisplay = Objects.requireNonNull (pageDisplay, "pageDisplay");
+        selectedDevice = Objects.requireNonNull (selectedDevice, "selectedDevice");
         launcherClip = Objects.requireNonNull (launcherClip, "launcherClip");
     }
 
 
-    /** Compatibility constructor without page display and launcher clip observations. */
+    /** The same state with newer parameter values. */
+    public ControllerBridgeSnapshot withParameters (final ParameterBridgeSnapshot newer)
+    {
+        return new ControllerBridgeSnapshot (this.transport, this.selectedTrack, this.sessionBank, this.layout, this.noteView, this.noteRepeat, this.drum, newer, this.controllerMappingFeedback, this.master, this.project, this.automation, this.encoderConfiguration, this.currentTrackBank, this.transportSettings, this.controllerSettings, this.applicationUi, this.controllerPages, this.browser, this.controllerHardware, this.pageDisplay, this.selectedDevice, this.launcherClip);
+    }
+
+
+    /** Compatibility constructor without page display observations, a selected device or a launcher clip. */
     public ControllerBridgeSnapshot (TransportSnapshot transport, TrackSnapshot selectedTrack, SessionBankSnapshot sessionBank, ControllerLayoutSnapshot layout, NoteViewSnapshot noteView, NoteRepeatSnapshot noteRepeat, DrumContextSnapshot drum, ParameterBridgeSnapshot parameters, ControllerMappingFeedbackSnapshot controllerMappingFeedback, MasterSnapshot master, ProjectSnapshot project, AutomationSnapshot automation, EncoderConfigurationSnapshot encoderConfiguration, CurrentTrackBankSnapshot currentTrackBank, TransportSettingsSnapshot transportSettings, ControllerSettingsSnapshot controllerSettings, ApplicationUiSnapshot applicationUi, LegacyControllerPageRequests controllerPages, BrowserSnapshot browser, ControllerHardwareSnapshot controllerHardware)
     {
-        this (transport, selectedTrack, sessionBank, layout, noteView, noteRepeat, drum, parameters, controllerMappingFeedback, master, project, automation, encoderConfiguration, currentTrackBank, transportSettings, controllerSettings, applicationUi, controllerPages, browser, controllerHardware, ControllerPageDisplaySnapshot.empty (), LauncherClipSnapshot.empty ());
+        this (transport, selectedTrack, sessionBank, layout, noteView, noteRepeat, drum, parameters, controllerMappingFeedback, master, project, automation, encoderConfiguration, currentTrackBank, transportSettings, controllerSettings, applicationUi, controllerPages, browser, controllerHardware, ControllerPageDisplaySnapshot.empty (), SelectedDeviceSnapshot.empty (), LauncherClipSnapshot.empty ());
     }
 
 

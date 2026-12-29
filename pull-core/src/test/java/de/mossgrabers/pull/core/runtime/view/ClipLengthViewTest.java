@@ -290,7 +290,7 @@ class ClipLengthViewTest
             final var e = ControllerBridgeSnapshot.empty ();
             final var transport = new TransportSnapshot (true, true, this.transportPlaying, false, false, false, false, false, false, 120, 0, this.numerator, this.denominator);
             final var clip = this.channelId.isEmpty () ? LauncherClipSnapshot.empty () : new LauncherClipSnapshot (this.channelId, this.sceneIndex, BLUE, this.loopEnabled, this.loopStart, this.loopLength, this.playStart, this.playStop, this.playing, this.progress, this.loopCount);
-            final var bridge = new ControllerBridgeSnapshot (transport, e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), e.pageDisplay (), clip);
+            final var bridge = new ControllerBridgeSnapshot (transport, e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), e.pageDisplay (), e.selectedDevice (), clip);
             return new ControllerSnapshot (this.sequence, this.sequence, new ShellCapabilities (Map.of ()), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());
         }
     }

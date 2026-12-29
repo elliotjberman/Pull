@@ -68,7 +68,7 @@ class ParameterSnapbackIntegrationTest
 {
     private static final ControlId SHIFT = PushControlIds.button ("SHIFT");
     private static final ControlId SETUP = PushControlIds.button ("SETUP");
-    private static final ControlId DEVICE = PushControlIds.button ("DEVICE");
+    private static final ControlId CLIP = PushControlIds.button ("CLIP");
 
 
     @org.junit.jupiter.api.io.TempDir
@@ -138,9 +138,9 @@ class ParameterSnapbackIntegrationTest
         runtime.tick ();
 
         final AtomicInteger stableNavigation = new AtomicInteger ();
-        route (inputs, DEVICE, InputPhase.BEGIN, stableNavigation::incrementAndGet);
-        assertEquals (Set.of (SHIFT, DEVICE), environment.snapshot ().pressedControls (), "the core sees a shell button held even while its command waits");
-        route (inputs, DEVICE, InputPhase.END, () -> {
+        route (inputs, CLIP, InputPhase.BEGIN, stableNavigation::incrementAndGet);
+        assertEquals (Set.of (SHIFT, CLIP), environment.snapshot ().pressedControls (), "the core sees a shell button held even while its command waits");
+        route (inputs, CLIP, InputPhase.END, () -> {
             // Stable button release has no navigation side effect.
         });
         assertEquals (Set.of (SHIFT), environment.snapshot ().pressedControls ());
@@ -281,7 +281,7 @@ class ParameterSnapbackIntegrationTest
         final PhysicalControlRegistry<ControlId> registry = PhysicalControlRegistry.<ControlId>builder (3)
             .register (SHIFT, InputKind.BUTTON)
             .register (SETUP, InputKind.BUTTON)
-            .register (DEVICE, InputKind.BUTTON)
+            .register (CLIP, InputKind.BUTTON)
             .build ();
         return new PhysicalInputRouter<> (
             registry,
@@ -312,7 +312,7 @@ class ParameterSnapbackIntegrationTest
 
     private static void route (final PhysicalInputRouter<ControlId> inputs, final ControlId control, final InputPhase phase, final Runnable stableCommand)
     {
-        final ControllerActionIntent stableAction = DEVICE.equals (control) && phase == InputPhase.BEGIN ? new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)) : null;
+        final ControllerActionIntent stableAction = CLIP.equals (control) && phase == InputPhase.BEGIN ? new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)) : null;
         inputs.route (control, InputKind.BUTTON, phase, phase == InputPhase.END ? 0 : 127, stableAction, stableCommand);
     }
 

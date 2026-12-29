@@ -10,8 +10,8 @@ for each complete behavior slice.
 ## Checklist
 
 - [x] Ordinary page displays, reusable components and one offline component/view catalog.
-- [x] Device remote encoders/touches and display through retained device/page targets.
-- [ ] Remaining Device menu/navigation lights and chain/layer controls/providers with verified target identities.
+- [x] Device list, parameter pages, Chains and the Device button.
+- [ ] Layer and drum-pad mix menus, navigation and lights with verified target identities.
 - [ ] Browser filtering/results/audition/operations; navigation lifecycle is already core-owned.
 - [ ] Crossfade and Layer Details actions, including exact targets and return.
 - [ ] Layer and Clip Color pad drawing and selection together; deferred until Note/Drum→Color note suppression and exact return can be owned.
@@ -40,13 +40,10 @@ deletion/undo. API 25 does not expose a device UUID or persistent controller-ove
 names, positions and wrappers cannot substitute. Preserved cross-track pins and hidden remapping
 remain outside the proved contract.
 
-Installed windows include eight siblings, displayed remote-page names, remotes, layers and sends
-per layer/pad, sixteen drum pads, and a 100-device reorder bank. Nested correctness still needs
-characterization beyond the tested nested remote slice. Display observations describe these windows
-without granting actuator authority. Remaining child families need verified actuator contexts,
-named layer parameter roles and primitive navigation/Boolean/UI operations. Include Chains, rows,
-preferences, touches, pin/window controls, feedback and held return. Trace permanent parameter bindings as well as mode
-callbacks. [Target identity and removal criteria](findings/parameter-target-proxy-coupling.md).
+The layer pages still use the frozen windows of eight layers, sixteen drum pads and the sends of
+each. Display observations describe these windows without granting actuator authority. Moving their
+rows needs verified layer contexts and layer selection, entry and send paging as primitive
+operations, together with their lights and held return. [Target identity and removal criteria](findings/parameter-target-proxy-coupling.md).
 
 ## Other families
 

@@ -27,6 +27,9 @@ public final class LegacyPageAliases
 
     public static ControllerPageRef reference (final PageId page)
     {
+        // Frozen handlers know the device list and its parameter pages by one name.
+        if (page.equals (PageId.DEVICE_BANKS))
+            return ControllerPageRef.core (page.value (), "DEVICE_PARAMS");
         final String alias = CORE_PAGES.entrySet ().stream ().filter (entry -> entry.getValue ().equals (page)).map (Map.Entry::getKey).findFirst ().orElse ("");
         return ControllerPageRef.core (page.value (), alias);
     }
@@ -48,6 +51,8 @@ public final class LegacyPageAliases
         result.put ("SETUP", PageId.SETUP);
         result.put ("RIBBON", PageId.RIBBON);
         result.put ("SCALES", PageId.SCALES);
+        result.put ("DEVICE_PARAMS", PageId.DEVICES);
+        result.put ("DEVICE_CHAINS", PageId.DEVICE_CHAINS);
         for (int index = 0; index < 8; index++)
             result.put ("SEND" + (index + 1), PageId.send (index));
         return java.util.Collections.unmodifiableMap (result);

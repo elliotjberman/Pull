@@ -41,29 +41,8 @@ class DeviceParameterControlsViewTest
             }
             assertTrue (f.result.desiredParameterBanks ().banks ().contains (ParameterBankId.SELECTED_DEVICE_REMOTE));
             assertTrue (hasText (f.result, "Remote 0"));
-            assertFalse (hasText (f.result, "Stale raw parameter"));
-            assertTrue (hasText (f.result, "Device menu"), "The frozen navigation menu remains visible");
-            assertFalse (f.result.desiredControllerActions ().bindings ().stream ().anyMatch (binding ->
-                binding.controlId ().equals (PushControlIds.button ("ROW1_1")) || binding.controlId ().equals (PushControlIds.button ("ROW2_1"))));
+            assertTrue (hasText (f.result, "Polymer"));
         }
-    }
-
-    @Test
-    void chainsUsesTheSameRetainedRemotesWithoutAddingTouchOrResetBehavior ()
-    {
-        final Fixture f = new Fixture ();
-        f.observedMode = "DEVICE_CHAINS";
-        f.observedKind = DevicePageState.Kind.CHAINS;
-        f.page ("DEVICE_CHAINS");
-        f.pressed = Set.of (DELETE);
-        f.touch (0, InputPhase.BEGIN);
-        assertTrue (f.result.effects ().isEmpty ());
-        assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty ());
-        f.turn (0, 1);
-        assertEquals (List.of (new AdjustParameterValueEffect (f.target (0), 10)), f.result.effects (), "a physical turn arrives while the encoder is touched");
-        f.touch (0, InputPhase.END);
-        assertTrue (f.result.effects ().isEmpty ());
-        assertTrue (hasText (f.result, "Chains"));
     }
 
     @Test
@@ -318,9 +297,9 @@ class DeviceParameterControlsViewTest
     }
 
     @Test
-    void mismatchedOwnerPageSlotOrModeSuppressesResetTouchTurnAndParameterFeedback ()
+    void mismatchedOwnerPageOrSlotSuppressesResetTouchTurnAndParameterFeedback ()
     {
-        for (int mismatch = 0; mismatch < 5; mismatch++)
+        for (int mismatch = 0; mismatch < 4; mismatch++)
         {
             final Fixture f = new Fixture ();
             switch (mismatch)
@@ -328,13 +307,12 @@ class DeviceParameterControlsViewTest
                 case 0 -> f.observedOwner = "other-source";
                 case 1 -> f.observedPage = 1;
                 case 2 -> f.slotOffset = 1;
-                case 3 -> f.observedOwner = "";
-                default -> f.observedMode = "DEVICE_CHAINS";
+                default -> f.observedOwner = "";
             }
             f.pressed = Set.of (DELETE, SHIFT);
             f.tick ();
             f.touch (0, InputPhase.BEGIN);
-            assertEquals (mismatch == 4 ? List.of () : List.of (new ConsumeControllerButtonEffect (DELETE)), f.result.effects ());
+            assertEquals (List.of (new ConsumeControllerButtonEffect (DELETE)), f.result.effects ());
             assertTrue (f.result.desiredParameterTouches ().targets ().isEmpty ());
             f.turn (0, 1);
             assertTrue (f.result.effects ().isEmpty ());
@@ -384,10 +362,10 @@ class DeviceParameterControlsViewTest
     }
 
     @Test
-    void absoluteRemotePageBeyondFirstWindowJoinsTheVisibleMenuAndLeavingDeviceRetiresTouch ()
+    void aParameterPageBeyondTheFirstEightWorksAndLeavingTheDevicePageRetiresTouch ()
     {
         final Fixture f = new Fixture ();
-        f.observedPage = 1;
+        f.observedPage = 9;
         f.parameterPage = 9;
         f.tick ();
         f.touch (0, InputPhase.BEGIN);
@@ -420,7 +398,7 @@ class DeviceParameterControlsViewTest
         private String observedOwner = "retained-device-page";
         private String parameterOwner = this.observedOwner;
         private String observedMode = "DEVICE_PARAMS";
-        private DevicePageState.Kind observedKind = DevicePageState.Kind.PARAMETERS;
+        private DevicePageState.Kind observedKind = DevicePageState.Kind.LAYER;
         private ParameterBankId layerBank;
         private int channelOffset;
         private boolean sendEnabled = true;
@@ -488,16 +466,17 @@ class DeviceParameterControlsViewTest
                         this.layerBank == ParameterBankId.GROOVE ? "project-groove" : this.layerBank == null ? "retained-device-remote" : "channel-" + role, this.layerBank == ParameterBankId.GROOVE ? "project" : this.layerBank == null ? this.parameterOwner : "layer-" + (selected ? 0 : this.channelOffset + index), this.parameterPage, this.layerBank == ParameterBankId.GROOVE ? slot.index () : this.layerBank != null ? role.equals ("send") ? selected ? index - 4 : this.layerBank.ordinal () - ParameterBankId.LAYER_SEND1.ordinal () : 0 : index + this.slotOffset, this.layerBank != null && this.layerBank.isLayer () ? this.parameterOwner : "")));
             }
             final List<DevicePageState.Channel> channels = java.util.stream.IntStream.range (0, 8).mapToObj (index -> new DevicePageState.Channel (true, "layer-" + (this.channelOffset + index), "Layer", "LAYER", new de.mossgrabers.pull.core.api.output.RgbColor (50, 50, 50), index == 0, true, false, false, false, false, false, false, 0, 0)).toList ();
-            final var device = new DevicePageState.Device (true, "Device", true, true, true, false, false, this.layerBank != null, this.layerBank != null, 0,
-                List.of ("Device menu"), List.of ("Page A", "Page B"), this.observedPage, List.of ());
-            final var selection = new DevicePageState.Selection (true, this.layerBank != null, true, true, this.channelOffset, 0, 0, false, false, false, 0);
+            final var device = new DevicePageState.Device (true, true, true);
+            final var selected = new SelectedDeviceSnapshot (new DeviceLocation ("track", List.of ("Polymer"), 0), Set.of (), false, false,
+                java.util.Collections.nCopies (12, "Page"), this.observedPage, List.of (), this.observedOwner);
+            final var selection = new DevicePageState.Selection (this.layerBank != null, true, true, this.channelOffset, 0, 0, false, false, false, 0);
             final var page = new DevicePageState (this.observedKind, device, channels, channels.get (0),
                 List.of (new DevicePageState.Parameter (true, "Stale raw parameter", 0, 0, "Stale raw value", true, false)), List.of (), selection, this.observedOwner);
             final var e = ControllerBridgeSnapshot.empty ();
             final var bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (),
                 new ParameterBridgeSnapshot (parameters, Map.of (), this.leases), e.controllerMappingFeedback (), e.master (), e.project (),
                 new AutomationSnapshot ("project", this.writingAutomation, true), CONFIG, e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (),
-                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (this.observedMode, this.layerBank == ParameterBankId.GROOVE ? new EditingPageState.Groove (true, List.of ()) : page), e.launcherClip ());
+                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (this.observedMode, this.layerBank == ParameterBankId.GROOVE ? new EditingPageState.Groove (true, List.of ()) : page), selected, e.launcherClip ());
             return new ControllerSnapshot (this.revision, this.revision, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge,
                 ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);
         }

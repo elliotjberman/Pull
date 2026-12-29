@@ -20,6 +20,9 @@ public record PageId (String value)
     public static final PageId INFO = new PageId ("info");
     public static final PageId FRAME = new PageId ("frame");
     public static final PageId SCALES = new PageId ("scales");
+    public static final PageId DEVICES = new PageId ("devices");
+    public static final PageId DEVICE_BANKS = new PageId ("device-banks");
+    public static final PageId DEVICE_CHAINS = new PageId ("device-chains");
 
     public PageId
     {

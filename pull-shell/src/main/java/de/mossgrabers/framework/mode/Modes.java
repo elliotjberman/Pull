@@ -165,16 +165,6 @@ public enum Modes
 
 
     /**
-     * Returns true if the given mode ID is one of the device modes.
-     *
-     * @param modeId The mode ID to test
-     * @return True if it is a device mode
-     */
-    public static boolean isDeviceMode (final Modes modeId)
-    {
-        return LAYER_MODES.contains (modeId) || DEVICE_PARAMS == modeId;
-    }
-    /**
      * Get an offset mode.
      *
      * @param mode The base mode

@@ -253,14 +253,6 @@ public interface IModel
 
 
     /**
-     * Returns true if the cursor device is pointing to a device on the master track.
-     *
-     * @return True if the cursor device is pointing to a device on the master track
-     */
-    boolean isCursorDeviceOnMasterTrack ();
-
-
-    /**
      * Get a new bank for monitoring slots on the cursor track. Needs to be called once during
      * initialization.
      *

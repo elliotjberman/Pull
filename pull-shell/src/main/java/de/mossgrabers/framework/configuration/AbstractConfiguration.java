@@ -21,7 +21,6 @@ import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.framework.daw.constants.Resolution;
 import de.mossgrabers.framework.daw.data.ICursorDevice;
 import de.mossgrabers.framework.daw.data.IDeviceMetadata;
-import de.mossgrabers.framework.daw.data.bank.IDeviceBank;
 import de.mossgrabers.framework.daw.data.bank.IDrumPadBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
 import de.mossgrabers.framework.daw.midi.ArpeggiatorMode;
@@ -1257,8 +1256,6 @@ public abstract class AbstractConfiguration implements Configuration
             if (effectTrackBank != null)
                 effectTrackBank.setSkipDisabledItems (exclude);
             final ICursorDevice cursorDevice = model.getCursorDevice ();
-            final IDeviceBank deviceBank = cursorDevice.getDeviceBank ();
-            deviceBank.setSkipDisabledItems (exclude);
             cursorDevice.getLayerBank ().setSkipDisabledItems (exclude);
             final IDrumPadBank drumPadBank = cursorDevice.getDrumPadBank ();
             if (drumPadBank != null)

@@ -276,8 +276,8 @@ class BoundedControllerBridgeTest
     {
         final BridgeFixture fixture = new BridgeFixture ();
         final var page = pageState (1, de.mossgrabers.pull.core.api.ControllerPageRef.core ("test-page"), 0);
-        final var device = pageState (1, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("DEVICE_PARAMS"), 0);
-        final var chains = pageState (2, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("DEVICE_CHAINS"), 0);
+        final var device = pageState (1, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("DEVICE_LAYER"), 0);
+        final var layerPan = pageState (2, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("DEVICE_LAYER_PAN"), 0);
         final var details = pageState (3, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("TRACK_DETAILS"), 0);
         for (int index = 1; index <= 8; index++)
         {
@@ -285,7 +285,7 @@ class BoundedControllerBridgeTest
             for (final var kind: List.of (de.mossgrabers.pull.core.api.event.InputKind.RELATIVE, de.mossgrabers.pull.core.api.event.InputKind.TOUCH))
             {
                 assertTrue (fixture.bridge.supportsPageInput (device, knob, kind));
-                assertTrue (fixture.bridge.supportsPageInput (chains, knob, kind));
+                assertTrue (fixture.bridge.supportsPageInput (layerPan, knob, kind));
                 assertTrue (fixture.bridge.supportsPageInput (page, knob, kind));
             }
             assertFalse (fixture.bridge.supportsPageInput (page, knob, de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
@@ -1346,7 +1346,7 @@ class BoundedControllerBridgeTest
     void realCoreConsumesReplayedLegacyRequestsAndKeepsPageProjectionOutOfHostEffects () throws Exception
     {
         final BridgeFixture fixture = new BridgeFixture ();
-        fixture.surface.getModeManager ().register (Modes.DEVICE_PARAMS, relaxedProxy (IMode.class));
+        fixture.surface.getModeManager ().register (Modes.CLIP, relaxedProxy (IMode.class));
         fixture.surface.getViewManager ().register (Views.PLAY, relaxedProxy (IView.class));
         fixture.surface.getViewManager ().setActive (Views.PLAY);
         final java.nio.file.Path classes = java.nio.file.Path.of ("../pull-core/target/classes").toAbsolutePath ().normalize ();
@@ -1370,10 +1370,10 @@ class BoundedControllerBridgeTest
             assertEquals (ActivationResult.State.ACTIVE, activation.state (), activation.message ());
             final var original = fixture.surface.getModeManager ().pageState ().effectivePage ();
             assertEquals (de.mossgrabers.pull.core.api.ControllerPageRef.Kind.CORE, original.kind ());
-            fixture.surface.getModeManager ().setActive (Modes.DEVICE_PARAMS);
+            fixture.surface.getModeManager ().setActive (Modes.CLIP);
             assertEquals (original, fixture.surface.getModeManager ().pageState ().effectivePage (), "legacy calls only submit requests");
             environment.tick (manager);
-            assertEquals (de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("DEVICE_PARAMS"), fixture.surface.getModeManager ().pageState ().effectivePage ());
+            assertEquals (de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("CLIP"), fixture.surface.getModeManager ().pageState ().effectivePage ());
             assertTrue (fixture.surface.getModeManager ().requests (true).requests ().isEmpty ());
             fixture.surface.getModeManager ().requestCapturedPage (original);
             environment.tick (manager);

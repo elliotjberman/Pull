@@ -4,6 +4,7 @@
 package de.mossgrabers.pull.shell.runtime;
 
 
+import de.mossgrabers.controller.ableton.push.PushConfiguration;
 import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
 import de.mossgrabers.framework.command.trigger.clip.NewClipAction;
 import de.mossgrabers.framework.configuration.AbstractConfiguration;
@@ -63,6 +64,7 @@ import de.mossgrabers.pull.core.api.ParameterBridgeSnapshot;
 import de.mossgrabers.pull.core.api.ParameterTargetRef;
 import de.mossgrabers.pull.core.api.ProjectSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
+import de.mossgrabers.pull.core.api.SelectedDeviceSnapshot;
 import de.mossgrabers.pull.core.api.SessionBankSnapshot;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.ControllerMappingFeedbackSnapshot;
@@ -76,6 +78,7 @@ import de.mossgrabers.pull.core.api.effect.SetParameterEnabledEffect;
 import de.mossgrabers.pull.core.api.effect.SetParameterNormalizedValueEffect;
 import de.mossgrabers.pull.core.api.effect.ResetParameterEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
+import de.mossgrabers.pull.core.api.effect.DeviceEffect;
 import de.mossgrabers.pull.core.api.effect.TrackEffect;
 import de.mossgrabers.pull.core.api.effect.ClipEffect;
 import de.mossgrabers.pull.core.api.effect.SceneEffect;
@@ -129,6 +132,7 @@ final class BoundedControllerBridge implements ControllerBridge
     private final SessionBankHost sessionBank;
     private final CurrentTrackBankHost currentTrackBank;
     private final TrackChanges trackChanges;
+    private SelectedDeviceHost selectedDevice;
     private final ControllerSettingsHost controllerSettings;
     private final ApplicationUiHost applicationUi;
     private final Map<MidiStateKey, MidiState> noteInputMidiState = new HashMap<> ();
@@ -231,6 +235,12 @@ final class BoundedControllerBridge implements ControllerBridge
      */
     void installNoteParameters (final RetainedNoteParameters notes) { this.parameterTargets.installNoteParameters (notes); }
 
+    void installSelectedDevice (final SelectedDeviceHost device, final PushConfiguration configuration)
+    {
+        this.selectedDevice = device;
+        configuration.addSettingObserver (AbstractConfiguration.EXCLUDE_DEACTIVATED_ITEMS, () -> device.setSkipDeactivated (configuration.areDeactivatedItemsExcluded ()));
+    }
+
     @Override
     public boolean refresh (final long monotonicTimeNanos, final DesiredBridgeSubscriptions subscriptions, final DesiredParameterBanks parameterBanks)
     {
@@ -301,7 +311,9 @@ final class BoundedControllerBridge implements ControllerBridge
         this.masterCommands.refresh (monotonicTimeNanos, masterRequested, projectRequested);
         final MasterSnapshot master = masterRequested ? this.masterCommands.snapshot () : MasterSnapshot.empty ();
         final ProjectSnapshot project = projectRequested ? this.masterCommands.projectSnapshot () : ProjectSnapshot.empty ();
-        final ControllerBridgeSnapshot refreshed = new ControllerBridgeSnapshot (transportState, selected, sessionBankState, layout, noteView, noteRepeat, this.drumSnapshot, parameters, controllerMappingFeedback, master, project, requested.includes (BridgeSubscription.AUTOMATION) && this.automation != null ? this.automation.snapshot () : AutomationSnapshot.empty (), requested.includes (BridgeSubscription.ENCODER_CONFIGURATION) ? new EncoderConfigurationSnapshot (true, this.valueChanger.getUpperBound (), this.valueChanger.getStepSize (), this.surface.getConfiguration ().getKnobSensitivityDefault (), this.surface.getConfiguration ().getKnobSensitivitySlow ()) : EncoderConfigurationSnapshot.empty (), currentTrackBankState, requested.includes (BridgeSubscription.TRANSPORT_SETTINGS) && this.transportSettings != null ? this.transportSettings.snapshot () : TransportSettingsSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? this.controllerSettings.snapshot () : de.mossgrabers.pull.core.api.ControllerSettingsSnapshot.empty (), this.applicationUi.refresh (requested.includes (BridgeSubscription.APPLICATION_UI)), this.surface.getModeManager ().requests (requested.includes (BridgeSubscription.CONTROLLER_PAGES)), requested.includes (BridgeSubscription.BROWSER) ? this.browser : BrowserSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_HARDWARE) ? this.captureControllerHardware () : ControllerHardwareSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_PAGE_DISPLAY) ? this.pageDisplayObserver.capture (this.surface, this.model, this.parameterTargets.deviceParameterOwner (), this.parameterTargets.noteParameterOwner ()) : de.mossgrabers.pull.core.api.ControllerPageDisplaySnapshot.empty (), requested.includes (BridgeSubscription.LAUNCHER_CLIP) ? this.selectedTarget.launcherClip () : LauncherClipSnapshot.empty ());
+        final ControllerBridgeSnapshot refreshed = new ControllerBridgeSnapshot (transportState, selected, sessionBankState, layout, noteView, noteRepeat, this.drumSnapshot, parameters, controllerMappingFeedback, master, project, requested.includes (BridgeSubscription.AUTOMATION) && this.automation != null ? this.automation.snapshot () : AutomationSnapshot.empty (), requested.includes (BridgeSubscription.ENCODER_CONFIGURATION) ? new EncoderConfigurationSnapshot (true, this.valueChanger.getUpperBound (), this.valueChanger.getStepSize (), this.surface.getConfiguration ().getKnobSensitivityDefault (), this.surface.getConfiguration ().getKnobSensitivitySlow ()) : EncoderConfigurationSnapshot.empty (), currentTrackBankState, requested.includes (BridgeSubscription.TRANSPORT_SETTINGS) && this.transportSettings != null ? this.transportSettings.snapshot () : TransportSettingsSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? this.controllerSettings.snapshot () : de.mossgrabers.pull.core.api.ControllerSettingsSnapshot.empty (), this.applicationUi.refresh (requested.includes (BridgeSubscription.APPLICATION_UI)), this.surface.getModeManager ().requests (requested.includes (BridgeSubscription.CONTROLLER_PAGES)), requested.includes (BridgeSubscription.BROWSER) ? this.browser : BrowserSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_HARDWARE) ? this.captureControllerHardware () : ControllerHardwareSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_PAGE_DISPLAY) ? this.pageDisplayObserver.capture (this.surface, this.model, this.parameterTargets.deviceParameterOwner (), this.parameterTargets.noteParameterOwner ()) : de.mossgrabers.pull.core.api.ControllerPageDisplaySnapshot.empty (),
+            this.selectedDevice != null && requested.includes (BridgeSubscription.SELECTED_DEVICE) ? this.selectedDevice.snapshot (this.parameterTargets.deviceParameterOwner ()) : SelectedDeviceSnapshot.empty (),
+            requested.includes (BridgeSubscription.LAUNCHER_CLIP) ? this.selectedTarget.launcherClip () : LauncherClipSnapshot.empty ());
         if (refreshed.equals (this.snapshot))
             return false;
 
@@ -483,29 +495,7 @@ final class BoundedControllerBridge implements ControllerBridge
     {
         if (!this.parameterTargets.applyLeases (retainedTargets (prepared), Objects.requireNonNull (parameterBanks, "parameterBanks")))
             return false;
-        this.snapshot = new ControllerBridgeSnapshot (
-            this.snapshot.transport (),
-            this.snapshot.selectedTrack (),
-            this.snapshot.sessionBank (),
-            this.snapshot.layout (),
-            this.snapshot.noteView (),
-            this.snapshot.noteRepeat (),
-            this.snapshot.drum (),
-            this.parameterTargets.snapshot (),
-            this.snapshot.controllerMappingFeedback (),
-            this.snapshot.master (),
-            this.snapshot.project (),
-            this.snapshot.automation (),
-            this.snapshot.encoderConfiguration (),
-            this.snapshot.currentTrackBank (),
-            this.snapshot.transportSettings (),
-            this.snapshot.controllerSettings (),
-            this.snapshot.applicationUi (),
-            this.snapshot.controllerPages (),
-            this.snapshot.browser (),
-            this.snapshot.controllerHardware (),
-            this.snapshot.pageDisplay (),
-            this.snapshot.launcherClip ());
+        this.snapshot = this.snapshot.withParameters (this.parameterTargets.snapshot ());
         return true;
     }
 
@@ -613,7 +603,9 @@ final class BoundedControllerBridge implements ControllerBridge
             return new PreparedParameterEnabled (this.parameterTargets.prepare (enabled));
         if (effect instanceof final AcquireParameterTouchEffect touch)
             return new PreparedParameterTouch (this.parameterTargets.prepare (touch));
-        if (effect instanceof TrackEffect || effect instanceof ClipEffect || effect instanceof SceneEffect || effect instanceof SetSessionBankPositionEffect || effect instanceof StopSessionBankEffect)
+        if (effect instanceof DeviceEffect && this.selectedDevice == null)
+            throw new IllegalArgumentException ("The selected device is not installed");
+        if (effect instanceof TrackEffect || effect instanceof DeviceEffect || effect instanceof ClipEffect || effect instanceof SceneEffect || effect instanceof SetSessionBankPositionEffect || effect instanceof StopSessionBankEffect)
             return new PreparedLookup (effect);
         if (effect instanceof final NavigateTrackParentEffect action)
             return this.currentTrackBank.prepare (action);
@@ -715,6 +707,7 @@ final class BoundedControllerBridge implements ControllerBridge
         switch (effect)
         {
             case final TrackEffect track -> this.trackChanges.apply (track);
+            case final DeviceEffect device -> this.selectedDevice.apply (device);
             case final ClipEffect clip -> this.sessionBank.apply (clip);
             case final SceneEffect scene -> this.sessionBank.apply (scene);
             case final SetSessionBankPositionEffect position -> this.sessionBank.apply (position);
@@ -903,7 +896,7 @@ final class BoundedControllerBridge implements ControllerBridge
                 case "push.button.row1-1", "push.button.row1-2", "push.button.row1-3", "push.button.row1-4", "push.button.row1-5", "push.button.row1-6", "push.button.row1-8" -> true;
                 default -> false;
             };
-        return java.util.Set.of ("NOTE", "CROSSFADER", "GROOVE", "DEVICE_PARAMS", "DEVICE_CHAINS", "DEVICE_LAYER", "DEVICE_LAYER_VOLUME", "DEVICE_LAYER_PAN",
+        return java.util.Set.of ("NOTE", "CROSSFADER", "GROOVE", "DEVICE_LAYER", "DEVICE_LAYER_VOLUME", "DEVICE_LAYER_PAN",
             "DEVICE_LAYER_SEND1", "DEVICE_LAYER_SEND2", "DEVICE_LAYER_SEND3", "DEVICE_LAYER_SEND4", "DEVICE_LAYER_SEND5", "DEVICE_LAYER_SEND6", "DEVICE_LAYER_SEND7", "DEVICE_LAYER_SEND8").contains (page.effectivePage ().legacyAlias ()) &&
             (kind == de.mossgrabers.pull.core.api.event.InputKind.RELATIVE || kind == de.mossgrabers.pull.core.api.event.InputKind.TOUCH) &&
             de.mossgrabers.controller.ableton.push.mode.CorePageMode.containsInput (control, kind);

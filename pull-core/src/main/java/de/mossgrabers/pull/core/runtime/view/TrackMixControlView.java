@@ -65,7 +65,7 @@ public final class TrackMixControlView implements ControllerView
         // The variant and every target are fixed here; a later modifier or selection cannot retarget them.
         if (snapshot.pressedControls ().contains (SHIFT))
             return this.presses.begin (BUTTON, binding.intent (ControllerActionId.SET_CONTROLLER_PREFERENCE), new ButtonPresses.Press ().then (latest -> this.updateVu (latest, true)));
-        return this.presses.begin (BUTTON, binding.intent (ControllerActionId.SWITCH_PARAMETER_CONTEXT), new PagePress (snapshot));
+        return this.presses.begin (BUTTON, binding.intent (ControllerActionId.SWITCH_PARAMETER_CONTEXT), this.pagePress (snapshot));
     }
 
     @Override
@@ -100,33 +100,16 @@ public final class TrackMixControlView implements ControllerView
         return first.exists () ? first.channelId () : null;
     }
 
-    /** Enters the page on press. Releasing a long press returns to the captured page, even after an intervening one. */
-    private final class PagePress extends ButtonPresses.Press
+
+    /** Mix toggles between the selected track and the last global page; from anywhere else it is momentary. */
+    private MomentaryPagePress pagePress (final ControllerSnapshot snapshot)
     {
-        private final ControllerPageRef previous;
-        private boolean entered;
-
-        private PagePress (final ControllerSnapshot snapshot)
-        {
-            final PageNavigation navigation = TrackMixControlView.this.navigation;
-            final String visible = navigation.legacyAlias ();
-            final PageNavigation.Origin origin = navigation.origin ();
-            final String destination = "TRACK".equals (visible) ? snapshot.bridge ().controllerSettings ().globalMixMode () : "TRACK";
-            final String firstTrack = firstUnselectedTrack (snapshot);
-            this.previous = !"TRACK".equals (visible) && !GLOBAL_MODES.contains (visible) ? navigation.state ().selected () : ControllerPageRef.none ();
-            this.then (latest -> {
-                this.entered = !destination.isBlank () && navigation.select (origin, navigation.resolve (destination));
-                return !this.entered || firstTrack == null ? List.of () : List.of (new TrackEffect (firstTrack, TrackEffect.Action.SELECT));
-            });
-        }
-
-        @Override
-        void onRelease (final ControllerSnapshot snapshot)
-        {
-            if (this.longSeen () && this.previous.isPresent ()) this.then (latest -> {
-                if (this.entered) TrackMixControlView.this.navigation.select (this.previous);
-                return List.of ();
-            });
-        }
+        final String visible = this.navigation.legacyAlias ();
+        final String destination = "TRACK".equals (visible) ? snapshot.bridge ().controllerSettings ().globalMixMode () : "TRACK";
+        final String firstTrack = firstUnselectedTrack (snapshot);
+        return new MomentaryPagePress (this.navigation,
+            destination.isBlank () ? ControllerPageRef.none () : this.navigation.resolve (destination),
+            "TRACK".equals (visible) || GLOBAL_MODES.contains (visible) ? ControllerPageRef.none () : this.navigation.state ().selected (),
+            firstTrack == null ? List.of () : List.of (new TrackEffect (firstTrack, TrackEffect.Action.SELECT)));
     }
 }
