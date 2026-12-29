@@ -160,12 +160,12 @@ final class SelectedDeviceHost
             case MOVE_LEFT ->
             {
                 if (target.index () > 0)
-                    this.swap (target.index () - 1, device.afterDeviceInsertionPoint ());
+                    move (device, this.chain.getItemAt (target.index () - 1).beforeDeviceInsertionPoint ());
             }
             case MOVE_RIGHT ->
             {
                 if (target.index () + 1 < target.chain ().size ())
-                    this.swap (target.index () + 1, device.beforeDeviceInsertionPoint ());
+                    move (device, this.chain.getItemAt (target.index () + 1).afterDeviceInsertionPoint ());
             }
             case SELECT_PARENT -> this.selected.selectParent ();
             case SELECT_LAYER ->
@@ -177,11 +177,10 @@ final class SelectedDeviceHost
     }
 
 
-    /** The neighbour moves to the other side, so its old slot then holds the device that was asked to move. */
-    private void swap (final int neighbour, final InsertionPoint otherSide)
+    /** Bitwig selects whatever was moved, so this moves the device itself and not its neighbour. */
+    private static void move (final Device device, final InsertionPoint destination)
     {
-        final Device slot = this.chain.getItemAt (neighbour);
-        otherSide.moveDevices (slot);
-        slot.selectInEditor ();
+        destination.moveDevices (device);
+        device.selectInEditor ();
     }
 }

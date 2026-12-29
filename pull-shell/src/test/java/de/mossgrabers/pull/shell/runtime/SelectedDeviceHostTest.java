@@ -69,8 +69,8 @@ class SelectedDeviceHostTest
         assertRequests (0, Action.SELECT, "Synth.selectInEditor");
         assertRequests (2, Action.REMOVE, "Tool.deleteObject");
         assertRequests (0, Action.DUPLICATE, "after Synth: copy Synth");
-        assertRequests (1, Action.MOVE_LEFT, "after EQ: move Synth", "Synth.selectInEditor");
-        assertRequests (1, Action.MOVE_RIGHT, "before EQ: move Tool", "Tool.selectInEditor");
+        assertRequests (1, Action.MOVE_LEFT, "before Synth: move EQ", "EQ.selectInEditor");
+        assertRequests (1, Action.MOVE_RIGHT, "after Tool: move EQ", "EQ.selectInEditor");
         assertRequests (0, Action.MOVE_LEFT);
         assertRequests (2, Action.MOVE_RIGHT);
         assertRequests (0, new Switch (Property.ENABLED, false), "Synth.isEnabled=false");

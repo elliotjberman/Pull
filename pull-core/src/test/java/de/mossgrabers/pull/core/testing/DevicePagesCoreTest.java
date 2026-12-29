@@ -49,6 +49,23 @@ class DevicePagesCoreTest
     }
 
     @Test
+    void afterDeletingTheSelectedDeviceTheOthersCanStillBeReached ()
+    {
+        final Fixture f = new Fixture ();
+        f.chain = names (11);
+        f.selected = -1;
+        f.observe ();
+        f.tap ("DEVICE");
+        assertEquals (List.of (AVAILABLE, AVAILABLE), List.of (f.light ("ROW2_1"), f.light ("ROW2_8")));
+        assertEquals (List.of (f.effect (2, Action.SELECT)), f.tap ("ROW2_3"));
+        assertEquals (List.of (f.effect (8, Action.SELECT)), f.tap ("ARROW_RIGHT"));
+        assertEquals (OFF, f.light ("ARROW_LEFT"));
+        f.press ("SHIFT");
+        assertEquals (OFF, f.light ("ARROW_RIGHT"), "there is no device to move");
+        assertEquals (List.of (), f.tap ("ARROW_RIGHT"));
+    }
+
+    @Test
     void duplicateAndDeleteActOnTheDeviceUnderTheKeyInsteadOfSelectingIt ()
     {
         final Fixture f = new Fixture ();

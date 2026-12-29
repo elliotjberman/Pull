@@ -53,12 +53,12 @@ final class DeviceListView implements ControllerView
         }).changingParameters ();
     }
 
-    /** The device under a key, or null. */
+    /** The device under a key, or null. Works without a selected device too: Bitwig has none after deleting it. */
     private static DeviceLocation device (final ControlId key, final ControllerSnapshot snapshot)
     {
         final DeviceLocation selected = snapshot.bridge ().selectedDevice ().location ();
         final int index = DevicePages.firstVisible (selected.index ()) + KEYS.indexOf (key);
-        return selected.index () >= 0 && index < selected.chain ().size () ? selected.sibling (index) : null;
+        return index < selected.chain ().size () ? selected.sibling (index) : null;
     }
 
     @Override

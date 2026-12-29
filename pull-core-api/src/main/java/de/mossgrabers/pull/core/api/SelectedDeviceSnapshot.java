@@ -34,6 +34,6 @@ public record SelectedDeviceSnapshot (DeviceLocation location, Set<Property> on,
 
     public static SelectedDeviceSnapshot empty () { return EMPTY; }
 
-    /** Whether there is a device. False for a moment while Bitwig still reports the chain of the previous one. */
+    /** Whether a device is selected. Deleting it leaves the devices beside it in the chain with none selected. */
     public boolean exists () { return this.location.index () >= 0; }
 }

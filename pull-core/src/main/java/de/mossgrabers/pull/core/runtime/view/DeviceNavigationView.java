@@ -48,10 +48,8 @@ final class DeviceNavigationView extends NavigationView
         final var device = snapshot.bridge ().selectedDevice ();
         final int selected = this.devices ? device.location ().index () : device.selectedPage ();
         final int count = this.devices ? device.location ().chain ().size () : device.pages ().size ();
-        if (!device.exists () || selected < 0)
-            return false;
         if (this.devices && shift)
-            return right ? selected < count - 1 : selected > 0;
+            return selected >= 0 && (right ? selected < count - 1 : selected > 0);
         return right ? DevicePages.firstVisible (selected) + 8 < count : selected >= 8;
     }
 }
