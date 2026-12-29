@@ -1,16 +1,23 @@
 # Session launcher contract
 
-Core API 50 moves Session actions and feedback into the reloadable `SessionView`, using the shared
-interaction lifecycle. Shell Session/Workspace views retain only neutral hardware and bank setup.
+Session actions and feedback live in the reloadable `SessionView`, using the shared interaction
+lifecycle. Shell Session/Workspace views retain only neutral hardware and bank setup.
 The installed windows are 8×8 and 8×4, with at most 64 slot and eight scene launch presses.
 
-A launcher location contains project identity, bank generation/shape, track channel identity and
-absolute scene position. It is an address in a ready, aligned window, not a durable clip-content ID.
-Selected-track changes alone do not invalidate it. Prepare and apply both verify live addressability.
+Core sends one `ClipEffect` per change to a slot and one `SceneEffect` per change to a scene. A
+`ClipLocation` is the track's permanent channel ID, the absolute scene position and the number of
+scenes at that time. Bitwig gives scenes no ID, and adding or removing one moves the scenes after it,
+so a position with another scene count names nothing. Dragging a scene to another place keeps the
+count and cannot be noticed. The shell looks the slot or scene up in the visible window when it
+applies the change and does nothing if it is not there. Selection does not matter.
+
+A new clip below the last scene can add scenes, so a pad waiting for its own clip compares
+only track and position, then launches with the current count. Core forgets a copied clip when it
+leaves the window, when the scene count changes and when the project changes.
 
 Core owns modifiers, select-on-launch, armed-empty-pad preferences, copy-source lifetime, create/record
 sequencing, birds-eye/page navigation, Stop chords, scene variants and colors/blink rates. Only an
-actual launch acquires a matching main/alternate release, captured at BEGIN. Modifier-only actions
+actual launch acquires a release; the shell remembers whether it was the main or the alternative one. Modifier-only actions
 have no orphan release. A normal quick tap retains create/record intent until later host read-back;
 then it submits launch and matching release in order. Pending continuations fence core replacement;
 view or target loss cancels them. Paging selects only after the requested window is observed aligned. A workspace change that alters
@@ -22,8 +29,8 @@ bank proxy methods enter it before Bitwig submission, so core and frozen callers
 cleanup. Opaque application edits, history and project navigation conservatively end outstanding
 holds before submission, even when the eventual edit affects something else. Ordinary selection,
 arming and parameter writes preserve holds. Handlers do not call Session cleanup. The ledger also
-releases on core replacement, fault or exit. External scene edits or proxy rebinding can remove addressability
-first; cleanup then retires with a diagnostic and never mutates a replacement target.
+releases on core replacement, fault or exit. A scene added or removed in Bitwig
+leaves a held launch without a release: it is given up with a diagnostic and never sent to another clip.
 
 API 25 `launchRelease()` / `launchReleaseAlt()` are void submissions. Configured release can leave
 playback unchanged. This contract preserves correctly targeted release submission; it does not

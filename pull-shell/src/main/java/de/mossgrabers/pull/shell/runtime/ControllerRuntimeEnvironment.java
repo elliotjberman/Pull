@@ -1009,7 +1009,7 @@ final class ControllerRuntimeEnvironment implements CoreRuntimeEnvironment
 
     private static boolean isSessionBankEffect (final CoreEffect effect)
     {
-        return effect instanceof StopSessionBankEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SessionActionEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CopySessionClipEffect || effect instanceof de.mossgrabers.pull.core.api.effect.CreateSessionClipEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
+        return effect instanceof StopSessionBankEffect || effect instanceof de.mossgrabers.pull.core.api.effect.ClipEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SceneEffect || effect instanceof de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
     }
 
 

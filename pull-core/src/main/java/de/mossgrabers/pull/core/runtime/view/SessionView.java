@@ -4,7 +4,6 @@ package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.effect.*;
-import de.mossgrabers.pull.core.api.effect.SessionActionEffect.Action;
 import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.LightBlink;
 import de.mossgrabers.pull.core.api.output.RgbColor;
@@ -46,9 +45,10 @@ public final class SessionView implements ControllerView
     private final boolean scenesEnabled;
     private final ViewProfile profile;
     // One entry per physical launcher control; the shared router owns admission and cancellation.
-    private final Map<ControlId, SessionActionEffect> releases = new LinkedHashMap<> ();
+    private final Map<ControlId, CoreEffect> releases = new LinkedHashMap<> ();
     private final Map<ControlId, PendingClip> pending = new LinkedHashMap<> ();
-    private SessionLocation copySource;
+    private ClipLocation copySource;
+    private String project = "";
     private PendingNavigation navigation;
 
     private SessionView (final int rows, final boolean scenesEnabled)
@@ -73,8 +73,11 @@ public final class SessionView implements ControllerView
     @Override
     public void reconcile (final ControllerSnapshot snapshot)
     {
-        if (this.copySource != null && !this.addressable (this.copySource, snapshot)) this.copySource = null;
-        this.pending.values ().removeIf (intent -> !this.addressable (intent.target (), snapshot));
+        final String current = snapshot.bridge ().project ().projectIdentity ();
+        final boolean sameProject = current.equals (this.project);
+        this.project = current;
+        if (!sameProject || this.copySource != null && !this.visible (this.copySource, snapshot)) this.copySource = null;
+        this.pending.entrySet ().removeIf (entry -> !sameProject || this.waitingFor (entry.getKey (), entry.getValue (), snapshot) == null);
     }
 
     @Override
@@ -83,8 +86,6 @@ public final class SessionView implements ControllerView
         if (STOP.equals (control)) return TrackInputTargets.stop (control, snapshot);
         if (PADS.contains (control) || SCENES.contains (control))
         {
-            final SessionLocation location = this.location (control, snapshot);
-            if (location != null) return new InputTarget.SessionLocation (location);
             final var bank = snapshot.bridge ().sessionBank ();
             return new InputTarget.Composite (List.of (new InputTarget.SessionBank (control, bank.generation (), bank.shape ()),
                 new InputTarget.Context (control, "project", snapshot.bridge ().project ().projectIdentity ())));
@@ -115,28 +116,27 @@ public final class SessionView implements ControllerView
 
     private List<CoreEffect> pressPad (final ControlId control, final ControllerSnapshot snapshot)
     {
-        final SessionLocation target = this.pending.containsKey (control) ? null : this.location (control, snapshot);
+        final ClipLocation target = this.pending.containsKey (control) ? null : this.clip (control, snapshot);
         if (target == null) return List.of ();
-        final var bank = snapshot.bridge ().sessionBank ();
-        final var slot = slot (target, bank);
+        final var slot = slot (control, snapshot);
         final var settings = snapshot.bridge ().controllerSettings ().session ();
         if (!settings.available ()) return List.of ();
         final List<CoreEffect> effects = new ArrayList<> ();
-        if (settings.selectOnLaunch ()) effects.add (new SessionActionEffect (target, Action.SELECT));
-        if (!bank.tracks ().get (target.trackIndex ()).recordArmed () || slot.hasContent ())
+        if (settings.selectOnLaunch ()) effects.add (new ClipEffect (target, ClipEffect.Action.SELECT));
+        if (!snapshot.bridge ().sessionBank ().tracks ().get (column (control)).recordArmed () || slot.hasContent ())
             effects.add (this.launch (control, target, held (snapshot, SHIFT)));
         else if (settings.actionForArmedPad () == 0)
         {
             if (!slot.recording ())
             {
-                effects.add (new SessionActionEffect (target, Action.START_RECORDING));
+                effects.add (new ClipEffect (target, ClipEffect.Action.RECORD));
                 this.pending.put (control, new PendingClip (target, false, false));
             }
             else effects.add (this.launch (control, target, false));
         }
         else if (settings.actionForArmedPad () == 1)
         {
-            effects.add (new CreateSessionClipEffect (target, settings.newClipLengthBeats ()));
+            effects.add (new ClipEffect (target, new ClipEffect.Create (settings.newClipLengthBeats ())));
             this.pending.put (control, new PendingClip (target, true, false));
         }
         return effects;
@@ -144,19 +144,24 @@ public final class SessionView implements ControllerView
 
     private List<CoreEffect> pressScene (final ControlId control, final ControllerSnapshot snapshot)
     {
-        final SessionLocation target = this.location (control, snapshot);
-        if (target == null) return List.of ();
-        final List<CoreEffect> effects = new ArrayList<> (selectScene (control, target, snapshot));
-        if (!effects.isEmpty ()) effects.add (this.launch (control, target, held (snapshot, SHIFT)));
+        final List<CoreEffect> effects = new ArrayList<> (this.selectScene (control, snapshot));
+        if (effects.isEmpty ()) return effects;
+        this.releases.put (control, this.onScene (control, SceneEffect.Action.RELEASE, snapshot).getFirst ());
+        effects.addAll (this.onScene (control, held (snapshot, SHIFT) ? SceneEffect.Action.LAUNCH_ALTERNATIVE : SceneEffect.Action.LAUNCH, snapshot));
         return effects;
     }
 
-    private static List<CoreEffect> selectScene (final ControlId control, final SessionLocation target, final ControllerSnapshot snapshot)
+    private List<CoreEffect> selectScene (final ControlId control, final ControllerSnapshot snapshot)
     {
-        final var scene = scene (control, snapshot);
-        if (!scene.exists ()) return List.of ();
-        final SessionActionEffect select = new SessionActionEffect (target, Action.SELECT);
-        return scene.name ().isBlank () ? List.of (select) : List.of (select, new ShowHostNotificationEffect (scene.name ()));
+        final List<CoreEffect> effects = new ArrayList<> (this.onScene (control, SceneEffect.Action.SELECT, snapshot));
+        if (!effects.isEmpty () && !scene (control, snapshot).name ().isBlank ()) effects.add (new ShowHostNotificationEffect (scene (control, snapshot).name ()));
+        return effects;
+    }
+
+    private List<CoreEffect> onScene (final ControlId control, final SceneEffect.Action action, final ControllerSnapshot snapshot)
+    {
+        if (!this.ready (snapshot) || !scene (control, snapshot).exists ()) return List.of ();
+        return List.of (new SceneEffect (scene (control, snapshot).position (), sceneCount (snapshot), action));
     }
 
     private static SessionSceneSnapshot scene (final ControlId control, final ControllerSnapshot snapshot)
@@ -170,35 +175,29 @@ public final class SessionView implements ControllerView
         final Set<ControlId> pads = Set.copyOf (PADS.subList (64 - this.rows * 8, 64));
         final List<Shortcut> shortcuts = new ArrayList<> (List.of (
             new Shortcut (Set.of (SHIFT, SELECT), InputKind.PAD, pads, this::jump),
-            this.onClip (SELECT, pads, (target, snapshot) -> exists (target, snapshot) ? List.of (new SessionActionEffect (target, Action.SELECT)) : List.of ()),
-            this.onClip (DELETE, pads, (target, snapshot) -> exists (target, snapshot) ? List.of (new SessionActionEffect (target, Action.REMOVE)) : List.of ()),
+            this.onClip (SELECT, pads, (pad, clip, snapshot) -> slot (pad, snapshot).exists () ? new ClipEffect (clip, ClipEffect.Action.SELECT) : null),
+            this.onClip (DELETE, pads, (pad, clip, snapshot) -> slot (pad, snapshot).exists () ? new ClipEffect (clip, ClipEffect.Action.REMOVE) : null),
             this.onClip (DUPLICATE, pads, this::copyOrPaste),
-            this.onClip (STOP, pads, (target, snapshot) -> List.of (new TrackEffect (target.channelId (), held (snapshot, SHIFT) ? TrackEffect.Action.STOP_IMMEDIATELY : TrackEffect.Action.STOP))),
-            this.onClip (BROWSE, pads, (target, snapshot) -> List.of (new SessionActionEffect (target, Action.BROWSE))),
+            this.onClip (STOP, pads, (pad, clip, snapshot) -> new TrackEffect (clip.channelId (), held (snapshot, SHIFT) ? TrackEffect.Action.STOP_IMMEDIATELY : TrackEffect.Action.STOP)),
+            this.onClip (BROWSE, pads, (pad, clip, snapshot) -> new ClipEffect (clip, ClipEffect.Action.BROWSE)),
             new Shortcut (Set.of (STOP), InputKind.BUTTON, Set.copyOf (TRACKS), SessionView::stopVisibleTrack),
             new Shortcut (Set.of (SHIFT), InputKind.BUTTON, Set.of (STOP), SessionView::stopBank),
             new Shortcut (Set.of (SELECT), InputKind.BUTTON, Set.of (STOP), SessionView::stopBank)));
+        final Set<ControlId> scenes = Set.copyOf (SCENES.subList (0, this.rows));
         if (this.scenesEnabled) shortcuts.addAll (List.of (
-            this.onScene (SELECT, SessionView::selectScene),
-            this.onScene (DELETE, (control, target, snapshot) -> scene (control, snapshot).exists () ? List.of (new SessionActionEffect (target, Action.REMOVE)) : List.of ()),
-            this.onScene (DUPLICATE, (control, target, snapshot) -> scene (control, snapshot).exists () ? List.of (new SessionActionEffect (target, Action.DUPLICATE)) : List.of ())));
+            new Shortcut (Set.of (SELECT), InputKind.BUTTON, scenes, this::selectScene),
+            new Shortcut (Set.of (DELETE), InputKind.BUTTON, scenes, (scene, snapshot) -> this.onScene (scene, SceneEffect.Action.REMOVE, snapshot)),
+            new Shortcut (Set.of (DUPLICATE), InputKind.BUTTON, scenes, (scene, snapshot) -> this.onScene (scene, SceneEffect.Action.DUPLICATE, snapshot))));
         return shortcuts;
     }
 
-    private Shortcut onClip (final ControlId held, final Set<ControlId> pads, final java.util.function.BiFunction<SessionLocation, ControllerSnapshot, List<CoreEffect>> action)
+    private Shortcut onClip (final ControlId held, final Set<ControlId> pads, final ClipAction action)
     {
         return new Shortcut (Set.of (held), InputKind.PAD, pads, (pad, snapshot) -> {
             // A pad still waiting for its new clip does nothing else.
-            final SessionLocation target = this.pending.containsKey (pad) ? null : this.location (pad, snapshot);
-            return target == null ? List.of () : action.apply (target, snapshot);
-        });
-    }
-
-    private Shortcut onScene (final ControlId held, final SceneAction action)
-    {
-        return new Shortcut (Set.of (held), InputKind.BUTTON, Set.copyOf (SCENES.subList (0, this.rows)), (scene, snapshot) -> {
-            final SessionLocation target = this.location (scene, snapshot);
-            return target == null ? List.of () : action.run (scene, target, snapshot);
+            final ClipLocation clip = this.pending.containsKey (pad) ? null : this.clip (pad, snapshot);
+            final CoreEffect effect = clip == null ? null : action.on (pad, clip, snapshot);
+            return effect == null ? List.of () : List.of (effect);
         });
     }
 
@@ -211,29 +210,26 @@ public final class SessionView implements ControllerView
         final int index = PADS.indexOf (pad);
         final int trackPage = bank.trackOffset () / 8;
         final int scenePage = bank.sceneOffset () / this.rows;
-        return List.of (new SetSessionBankPositionEffect (bank.generation (), bank.shape (),
+        return List.of (new SetSessionBankPositionEffect (bank.generation (),
             (trackPage / 8 * 8 + index % 8) * 8, (scenePage / this.rows * this.rows + 7 - index / 8) * this.rows));
     }
 
-    private List<CoreEffect> copyOrPaste (final SessionLocation target, final ControllerSnapshot snapshot)
+    private CoreEffect copyOrPaste (final ControlId pad, final ClipLocation clip, final ControllerSnapshot snapshot)
     {
-        final var slot = slot (target, snapshot.bridge ().sessionBank ());
-        if (slot.exists () && slot.hasContent ()) this.copySource = target;
-        else if (this.copySource != null) return List.of (new CopySessionClipEffect (this.copySource, target));
-        return List.of ();
+        if (slot (pad, snapshot).hasContent ()) this.copySource = clip;
+        else if (this.copySource != null) return new ClipEffect (clip, new ClipEffect.CopyFrom (this.copySource));
+        return null;
     }
 
-    private static SessionSlotSnapshot slot (final SessionLocation target, final SessionBankSnapshot bank)
+    private static SessionSlotSnapshot slot (final ControlId pad, final ControllerSnapshot snapshot)
     {
-        return bank.clips ().slot (target.trackIndex (), target.scenePosition () - bank.sceneOffset ());
+        return snapshot.bridge ().sessionBank ().clips ().slot (column (pad), row (pad));
     }
 
-    private static boolean exists (final SessionLocation target, final ControllerSnapshot snapshot) { return slot (target, snapshot.bridge ().sessionBank ()).exists (); }
-
-    private SessionActionEffect launch (final ControlId control, final SessionLocation target, final boolean alternate)
+    private CoreEffect launch (final ControlId control, final ClipLocation clip, final boolean alternative)
     {
-        this.releases.put (control, new SessionActionEffect (target, alternate ? Action.RELEASE_ALT : Action.RELEASE));
-        return new SessionActionEffect (target, alternate ? Action.LAUNCH_ALT : Action.LAUNCH);
+        this.releases.put (control, new ClipEffect (clip, ClipEffect.Action.RELEASE));
+        return new ClipEffect (clip, alternative ? ClipEffect.Action.LAUNCH_ALTERNATIVE : ClipEffect.Action.LAUNCH);
     }
 
     private List<CoreEffect> finish (final ControlId control)
@@ -252,16 +248,18 @@ public final class SessionView implements ControllerView
         {
             final var entry = iterator.next ();
             final var intent = entry.getValue ();
-            if (!this.addressable (intent.target (), snapshot))
+            final ClipLocation clip = this.waitingFor (entry.getKey (), intent, snapshot);
+            if (clip == null)
             {
                 iterator.remove ();
                 continue;
             }
-            final var slot = snapshot.bridge ().sessionBank ().clips ().slot (intent.target ().trackIndex (), intent.target ().scenePosition () - snapshot.bridge ().sessionBank ().sceneOffset ());
-            if (intent.created () ? !slot.hasContent () : !slot.recording ()) continue;
+            final var slot = slot (entry.getKey (), snapshot);
+            // While playback is stopped Bitwig only queues the recording; launching it starts both.
+            if (intent.created () ? !slot.hasContent () : !slot.recording () && !slot.recordingQueued ()) continue;
             iterator.remove ();
-            if (intent.created ()) effects.add (new SessionActionEffect (intent.target (), Action.SELECT));
-            effects.add (this.launch (entry.getKey (), intent.target (), false));
+            if (intent.created ()) effects.add (new ClipEffect (clip, ClipEffect.Action.SELECT));
+            effects.add (this.launch (entry.getKey (), clip, false));
             if (intent.created ()) effects.add (new SetTransportStateEffect (TransportState.LAUNCHER_OVERDUB, true));
             if (intent.released ()) effects.add (this.releases.remove (entry.getKey ()));
         }
@@ -284,7 +282,7 @@ public final class SessionView implements ControllerView
         final int position = Math.max (0, (tracks ? bank.trackOffset () : bank.sceneOffset ()) + (previous ? -1 : 1) * (page ? tracks ? 8 : this.rows : 1));
         if (page) this.navigation = new PendingNavigation (snapshot.bridge ().project ().projectIdentity (), bank.shape (), bank.generation (),
             tracks ? position : bank.trackOffset (), scenes ? position : bank.sceneOffset (), scenes);
-        return List.of (new SetSessionBankPositionEffect (bank.generation (), bank.shape (), tracks ? position : -1, scenes ? position : -1));
+        return List.of (new SetSessionBankPositionEffect (bank.generation (), tracks ? position : -1, scenes ? position : -1));
     }
 
     private List<CoreEffect> advanceNavigation (final ControllerSnapshot snapshot)
@@ -301,11 +299,7 @@ public final class SessionView implements ControllerView
         if (!this.ready (snapshot)) return List.of ();
         this.navigation = null;
         if (bank.trackOffset () != intent.trackOffset () || bank.sceneOffset () != intent.sceneOffset ()) return List.of ();
-        if (intent.scene ())
-        {
-            if (!bank.clips ().scenes ().getFirst ().exists ()) return List.of ();
-            return List.of (new SessionActionEffect (new SessionLocation (intent.project (), bank.generation (), bank.shape (), -1, "", bank.sceneOffset ()), Action.SELECT));
-        }
+        if (intent.scene ()) return this.onScene (SCENES.getFirst (), SceneEffect.Action.SELECT, snapshot);
         final var track = bank.tracks ().getFirst ();
         return track.exists () ? List.of (new TrackEffect (track.channelId (), TrackEffect.Action.SELECT)) : List.of ();
     }
@@ -327,7 +321,7 @@ public final class SessionView implements ControllerView
     private static List<CoreEffect> stopBank (final ControlId stop, final ControllerSnapshot snapshot)
     {
         final var bank = snapshot.bridge ().sessionBank ();
-        return bank.shape ().isPresent () ? List.of (new StopSessionBankEffect (bank.generation (), bank.shape (), true)) : List.of ();
+        return bank.shape ().isPresent () ? List.of (new StopSessionBankEffect (bank.generation ())) : List.of ();
     }
 
     private boolean ready (final ControllerSnapshot snapshot)
@@ -336,26 +330,33 @@ public final class SessionView implements ControllerView
         return snapshot.bridge ().project ().available () && bank.shape ().tracks () == 8 && bank.shape ().scenes () == this.rows && bank.clips ().aligned ();
     }
 
-    private SessionLocation location (final ControlId control, final ControllerSnapshot snapshot)
+    /** The slot a pad stands for, or null while the window is not ready or has no track there. */
+    private ClipLocation clip (final ControlId pad, final ControllerSnapshot snapshot)
     {
-        if (!this.ready (snapshot)) return null;
+        if (!this.ready (snapshot) || row (pad) >= this.rows) return null;
         final var bank = snapshot.bridge ().sessionBank ();
-        final int pad = PADS.indexOf (control);
-        final int column = pad < 0 ? -1 : pad % 8;
-        final int row = pad < 0 ? SCENES.indexOf (control) : 7 - pad / 8;
-        if (row < 0 || row >= this.rows || column >= 0 && !bank.tracks ().get (column).exists ()) return null;
-        return new SessionLocation (snapshot.bridge ().project ().projectIdentity (), bank.generation (), bank.shape (), column,
-            column < 0 ? "" : bank.tracks ().get (column).channelId (), bank.sceneOffset () + row);
+        final TrackSnapshot track = bank.tracks ().get (column (pad));
+        return track.exists () ? new ClipLocation (track.channelId (), bank.sceneOffset () + row (pad), sceneCount (snapshot)) : null;
     }
 
-    private boolean addressable (final SessionLocation target, final ControllerSnapshot snapshot)
+    /** The slot a pad is waiting for, or null when the pad shows another one. A clip below the last scene can add scenes, so their number may differ. */
+    private ClipLocation waitingFor (final ControlId pad, final PendingClip intent, final ControllerSnapshot snapshot)
     {
-        if (!this.ready (snapshot)) return false;
-        final var bank = snapshot.bridge ().sessionBank ();
-        final int row = target.scenePosition () - bank.sceneOffset ();
-        return target.projectIdentity ().equals (snapshot.bridge ().project ().projectIdentity ()) && target.generation () == bank.generation () && target.shape ().equals (bank.shape ()) &&
-            row >= 0 && row < this.rows && target.trackIndex () >= 0 && bank.tracks ().get (target.trackIndex ()).channelId ().equals (target.channelId ());
+        final ClipLocation clip = this.clip (pad, snapshot);
+        return clip != null && clip.channelId ().equals (intent.target ().channelId ()) && clip.scene () == intent.target ().scene () ? clip : null;
     }
+
+    private boolean visible (final ClipLocation clip, final ControllerSnapshot snapshot)
+    {
+        final var bank = snapshot.bridge ().sessionBank ();
+        final int row = clip.scene () - bank.sceneOffset ();
+        return this.ready (snapshot) && clip.sceneCount () == sceneCount (snapshot) && row >= 0 && row < this.rows &&
+            bank.tracks ().stream ().anyMatch (track -> track.channelId ().equals (clip.channelId ()));
+    }
+
+    private static int column (final ControlId pad) { return PADS.indexOf (pad) % 8; }
+    private static int row (final ControlId pad) { return 7 - PADS.indexOf (pad) / 8; }
+    private static int sceneCount (final ControllerSnapshot snapshot) { return snapshot.bridge ().sessionBank ().clips ().sceneNavigation ().itemCount (); }
 
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)
@@ -404,8 +405,8 @@ public final class SessionView implements ControllerView
         else if (slot.playing ()) { color = slot.color (); blinks.put (control, new LightBlink (GREEN, false)); }
         else if (slot.hasContent ())
         {
-            color = slot.muted () ? DIM : slot.color ();
-            if (!slot.muted () && slot.selected ()) blinks.put (control, new LightBlink (WHITE, false));
+            color = slot.color ();
+            if (slot.selected ()) blinks.put (control, new LightBlink (WHITE, false));
         }
         else color = slot.exists () && armed && stripe ? AMBER : OFF;
         lights.put (control, color);
@@ -472,7 +473,7 @@ public final class SessionView implements ControllerView
     }
 
     @FunctionalInterface
-    private interface SceneAction { List<CoreEffect> run (ControlId control, SessionLocation target, ControllerSnapshot snapshot); }
-    private record PendingClip (SessionLocation target, boolean created, boolean released) { }
+    private interface ClipAction { CoreEffect on (ControlId pad, ClipLocation clip, ControllerSnapshot snapshot); }
+    private record PendingClip (ClipLocation target, boolean created, boolean released) { }
     private record PendingNavigation (String project, SessionBankShape shape, long generation, int trackOffset, int sceneOffset, boolean scene) { }
 }
