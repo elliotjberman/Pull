@@ -6,9 +6,6 @@ import de.mossgrabers.controller.ableton.push.controller.PushColorManager;
 import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
 import de.mossgrabers.controller.ableton.push.mode.BaseMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceLayerMode;
-import de.mossgrabers.controller.ableton.push.mode.device.DeviceChainsMode;
-import de.mossgrabers.framework.daw.data.empty.EmptyParameter;
-import de.mossgrabers.controller.ableton.push.mode.device.DeviceParamsMode;
 import de.mossgrabers.framework.controller.ContinuousID;
 import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.controller.display.IGraphicDisplay;
@@ -30,22 +27,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PushDevicePageObserverTest
 {
-    @Test
-    void deviceNamesAndBankOptionsAreRawBoundedObservations ()
-    {
-        final Fixture fixture = new Fixture ();
-        final DeviceParamsMode mode = new DeviceParamsMode (fixture.surface, fixture.model);
-        fixture.activate (Modes.DEVICE_PARAMS, mode);
-        assertTrue (fixture.capture ().parameters ().isEmpty (), "Device remotes come only from retained named targets");
-        assertEquals (8, fixture.capture ().device ().siblings ().size ());
-        assertEquals (8, fixture.capture ().device ().chains ().size (), "host may report more chains than eight physical choices");
-        assertTrue (fixture.capture ().selection ().showDevices ());
-        mode.setShowDevices (false);
-        assertFalse (fixture.capture ().selection ().showDevices ());
-        assertEquals ("Host page 7", fixture.capture ().device ().parameterPages ().get (7));
-        assertTrue (fixture.requests.isEmpty ());
-    }
-
     @Test
     void aDrumBankObserverGapMarksLayerObservationsUnaligned ()
     {
@@ -76,24 +57,6 @@ class PushDevicePageObserverTest
         assertEquals (DevicePageState.Kind.LAYER_PAN, f.capture ().kind ());
     }
 
-    @Test
-    void deviceAndChainsKnobsRemainInertWithoutCoreOwnership ()
-    {
-        final Fixture fixture = new Fixture ();
-        final DeviceParamsMode params = new DeviceParamsMode (fixture.surface, fixture.model);
-        fixture.activate (Modes.DEVICE_PARAMS, params);
-        final var knob = fixture.surface.getContinuous (ContinuousID.KNOB1);
-        assertSame (EmptyParameter.INSTANCE, knob.getBoundParameter ());
-        knob.getBoundParameter ().inc (1);
-        params.onKnobTouch (0, true);
-        params.onKnobTouch (0, false);
-        assertTrue (fixture.requests.isEmpty ());
-        fixture.activate (Modes.DEVICE_CHAINS, new DeviceChainsMode (fixture.surface, fixture.model));
-        assertSame (EmptyParameter.INSTANCE, knob.getBoundParameter ());
-        knob.getBoundParameter ().inc (1);
-        assertTrue (fixture.requests.isEmpty ());
-    }
-
     private static final class Fixture
     {
         private long pageRevision;
@@ -103,7 +66,6 @@ class PushDevicePageObserverTest
         private final TwosComplementValueChanger changer = new TwosComplementValueChanger (128, 1);
         private final PushControlSurface surface = ParameterTargetHostTest.emptySurface (this.changer);
         private final IParameter trackParameter = this.parameter ();
-        private final IParameterPageBank pages = proxy (IParameterPageBank.class, (method, args) -> switch (method) { case "getPageSize" -> 8; case "getItem" -> "Host page " + args[0]; case "getSelectedItemIndex" -> 2; default -> null; });
         private final IParameterBank trackParameters = this.parameters (this.trackParameter);
         private final ISendBank sends = proxy (ISendBank.class, (method, args) -> switch (method) { case "getPageSize" -> 8; case "getItem" -> this.send ((int) args[0]); default -> null; });
         private final ICursorTrack cursor = proxy (ICursorTrack.class, (method, args) -> this.channel ("pinned-cursor", false, method, args));
@@ -112,11 +74,9 @@ class PushDevicePageObserverTest
         private final ITrackBank trackBank = proxy (ITrackBank.class, (method, args) -> switch (method) { case "getPageSize" -> 8; case "getItem" -> this.tracks[(int) args[0]]; case "getSelectedItem" -> Optional.of (this.tracks[0]); case "hasExistingItems" -> true; default -> null; });
         private final ILayerBank layerBank = proxy (ILayerBank.class, (method, args) -> "getPageSize".equals (method) ? 8 : this.layerBank (method, args));
         private final IDrumPadBank drumBank = proxy (IDrumPadBank.class, (method, args) -> this.layerBank (method, args));
-        private final IDeviceBank devices = proxy (IDeviceBank.class, (method, args) -> switch (method) { case "getPageSize" -> 8; case "getItem" -> proxy (IDevice.class, (name, values) -> switch (name) { case "doesExist" -> true; case "getName" -> "Host device " + args[0]; default -> null; }); default -> null; });
         private final ICursorDevice device = proxy (ICursorDevice.class, (method, args) -> switch (method) {
-            case "doesExist", "hasLayers", "isEnabled" -> true; case "hasDrumPads" -> this.hasDrumPads;
+            case "doesExist", "hasLayers" -> true; case "hasDrumPads" -> this.hasDrumPads;
             case "getLayerBank" -> this.layerBank; case "getDrumPadBank" -> this.drumBank; case "getParameterBank" -> this.trackParameters;
-            case "getDeviceBank" -> this.devices; case "getName" -> "Observed device"; case "getSlotChains" -> java.util.stream.IntStream.range (0, 20).mapToObj (index -> "Chain " + index).toArray (String[]::new);
             default -> null;
         });
         private final IModel model = proxy (IModel.class, (method, args) -> switch (method) {
@@ -150,7 +110,7 @@ class PushDevicePageObserverTest
         }
         private DevicePageState capture () { return PushDevicePageObserver.capture (this.surface, this.model); }
         private IParameterBank parameters (final IParameter parameter)
-        { return proxy (IParameterBank.class, (method, args) -> switch (method) { case "getPageSize" -> 8; case "getItem" -> parameter; case "getPageBank" -> this.pages; default -> null; }); }
+        { return proxy (IParameterBank.class, (method, args) -> switch (method) { case "getPageSize" -> 8; case "getItem" -> parameter; default -> null; }); }
         private Object layerBank (final String method, final Object[] args)
         { return switch (method) { case "getPageSize" -> 16; case "getItem" -> this.layers[(int) args[0]]; case "getSelectedItem" -> Optional.of (this.layers[0]); case "hasExistingItems" -> true; case "getEditSendName" -> "Send " + args[0]; default -> null; }; }
         private Object channel (final String id, final boolean layer, final String method, final Object[] args)

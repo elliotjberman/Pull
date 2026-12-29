@@ -99,7 +99,6 @@ class PushBehaviorParityTest
         assertEquals (ColorEx.fromRGB (200, 200, 200), configuration.getColorBackgroundLighter ());
         assertEquals (ColorEx.BLACK, configuration.getColorBorder ());
         assertEquals (ColorEx.BLACK, configuration.getColorText ());
-        assertEquals (Modes.DEVICE_LAYER, configuration.getCurrentLayerMixMode ());
     }
 
 

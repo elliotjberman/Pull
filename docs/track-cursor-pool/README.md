@@ -84,9 +84,8 @@ A retained track does not make a numbered launcher slot an immutable clip identi
 The Device page’s eight encoder turns and touches now use named retained remotes, with Shift,
 Delete/reset, touch cancellation and automation cleanup handled by the shared core lifecycle. Its
 parameter values and touch display use those same observed targets. The old Device provider, direct
-touch/reset body and duplicate raw parameter sampling are removed. Distinct Device menu rows,
-hierarchy navigation and lights remain frozen. Chains uses the same retained remotes; its previously
-inert touch/reset behavior stays inert.
+touch/reset body and duplicate raw parameter sampling are removed. The device list, the parameter
+pages and Chains share these remotes.
 
 Bitwig allows one main remote page following Device selection. The pool observes the existing
 framework page; each retained child creates its own named independent page. A child first selects

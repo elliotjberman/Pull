@@ -24,7 +24,6 @@ public class ModelSetup
     private int []               additionalDrumDevices      = {};
     private final Set<TrackBankPageSize> additionalTrackBanks = new HashSet<> ();
 
-    private int                  numDevicesInBank           = 8;
     private int                  numDeviceLayers            = 8;
 
     private int                  numParamPages              = 8;
@@ -168,17 +167,6 @@ public class ModelSetup
     public int getNumParams ()
     {
         return this.numParams;
-    }
-
-
-    /**
-     * Get the number of devices to monitor.
-     *
-     * @return The number of devices to monitor
-     */
-    public int getNumDevicesInBank ()
-    {
-        return this.numDevicesInBank;
     }
 
 

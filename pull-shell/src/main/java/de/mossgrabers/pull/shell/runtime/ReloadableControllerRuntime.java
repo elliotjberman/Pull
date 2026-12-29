@@ -194,13 +194,17 @@ public final class ReloadableControllerRuntime implements AutoCloseable
             throw new IllegalStateException ("Reloadable controller runtime has no Bitwig host");
 
         this.retainedCursors = new RetainedCursorHost (this.controllerHost, valueChanger, model.getProject ()::getIdentity, this.log);
+        SelectedDeviceHost selectedDevice = null;
         if (model.getCursorDevice () instanceof final de.mossgrabers.bitwig.framework.daw.data.CursorDeviceImpl cursorDevice &&
             cursorDevice.getParameterBank () instanceof final de.mossgrabers.bitwig.framework.daw.data.bank.ParameterBankImpl parameters)
+        {
+            selectedDevice = new SelectedDeviceHost (cursorDevice.getCursorDevice (), parameters.getRemoteControlsPage (), cursorDevice.getLayerBank ());
             this.retainedDevicePages = new RetainedDevicePageHost (this.retainedCursors.pool (), new BitwigRetainedDevicePages (
                 cursorDevice.getCursorDevice (), parameters.getRemoteControlsPage (),
                 ((de.mossgrabers.bitwig.framework.daw.data.bank.LayerBankImpl) cursorDevice.getLayerBank ()).getNativeBank (),
                 ((de.mossgrabers.bitwig.framework.daw.data.bank.DrumPadBankImpl) cursorDevice.getDrumPadBank ()).getNativeBank (),
                 this.retainedCursors.deviceTracks (), valueChanger));
+        }
         this.retainedNotes = new RetainedNoteParameters (this.retainedCursors.pool (), this.retainedCursors.tracks (RetainedCursorPool.Profile.NOTE_EDITOR),
             () -> surface.getModeManager ().get (de.mossgrabers.framework.mode.Modes.NOTE) instanceof de.mossgrabers.framework.mode.INoteEditorMode mode ? mode.getNoteEditor () : null,
             model.getProject ()::getIdentity);
@@ -221,6 +225,8 @@ public final class ReloadableControllerRuntime implements AutoCloseable
             this.retainedCursors,
             this.retainedDevicePages == null ? RetainedDeviceParameters.UNAVAILABLE : this.retainedDevicePages);
         controllerBridge.installNoteParameters (this.retainedNotes);
+        if (selectedDevice != null)
+            controllerBridge.installSelectedDevice (selectedDevice, surface.getConfiguration ());
         this.environment = new ControllerRuntimeEnvironment (this.clipHost, controllerBridge, this.log, System::nanoTime);
         this.supervisor = new CoreReloadSupervisor (this.environment, this.log, null);
         this.eventHandler = this.supervisor::handle;

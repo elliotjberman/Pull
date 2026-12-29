@@ -15,7 +15,6 @@ import java.util.function.BooleanSupplier;
 
 import com.bitwig.extension.controller.api.Application;
 import com.bitwig.extension.controller.api.Arranger;
-import com.bitwig.extension.controller.api.BooleanValue;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.CursorDeviceFollowMode;
 import com.bitwig.extension.controller.api.CursorTrack;
@@ -72,7 +71,6 @@ public class ModelImpl extends AbstractModel
     private final ControllerHost           controllerHost;
     private final CursorTrack              bwCursorTrack;
     private final Track                    rootTrackGroup;
-    private final BooleanValue             masterTrackEqualsValue;
     private final Map<Integer, ISlotBank>  slotBanks               = HashMap.newHashMap (1);
     private final SceneBank                sceneBank;
     private final List<AbstractTrackBankImpl> pendingTrackBanks = new ArrayList<> ();
@@ -194,9 +192,6 @@ public class ModelImpl extends AbstractModel
         if (numResults > 0)
             this.browser = new BrowserImpl (this.host, controllerHost.createPopupBrowser (), this.bwCursorTrack, mainCursorDevice, this.modelSetup.getNumFilterColumnEntries (), numResults);
 
-        this.masterTrackEqualsValue = mainCursorDevice.channel ().createEqualsValue (master);
-        this.masterTrackEqualsValue.markInterested ();
-
         this.currentMainTrackBank = this.trackBank;
         this.currentTrackBank = this.currentMainTrackBank;
 
@@ -299,14 +294,6 @@ public class ModelImpl extends AbstractModel
         if (!this.getTransport ().isPlaying ())
             this.controllerHost.requestFlush ();
         this.controllerHost.scheduleTask (this::flushWorkaround, 100);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isCursorDeviceOnMasterTrack ()
-    {
-        return this.masterTrackEqualsValue.get ();
     }
 
 

@@ -2013,8 +2013,7 @@ class PullControllerCoreTest
 
         assertPage (host, "DEVICE_PARAMS");
         host.bridge (ordinaryTrackBridge (3, "DEVICE_PARAMS"));
-        assertFalse ("TRACK".equals (page (host)));
-        assertEquals (Optional.of (InputRouteMode.OBSERVE), host.effects ().desiredInputRoutes ().mode (PushControlIds.button ("ROW1_1"), InputKind.BUTTON));
+        assertPage (host, "DEVICE_PARAMS");
     }
 
 

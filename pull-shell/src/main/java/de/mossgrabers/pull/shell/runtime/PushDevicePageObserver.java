@@ -21,7 +21,6 @@ import de.mossgrabers.pull.core.api.DevicePageState;
 import de.mossgrabers.pull.core.api.DevicePageState.*;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /** Copies existing cached model values on the controller thread. No rendering, setters, or new proxies. */
@@ -37,7 +36,7 @@ public final class PushDevicePageObserver
         if (kind == Kind.NONE) return DevicePageState.empty ();
         if (kind == Kind.TRACK_DETAILS)
         {
-            final Selection settings = new Selection (false, false, false, true, 0, 0, 0, false, false,
+            final Selection settings = new Selection (false, false, true, 0, 0, 0, false, false,
                 model.getCursorTrack ().isPinned (), surface.getConfiguration ().getMidiEditChannel ());
             return new DevicePageState (kind, Device.empty (), List.of (), Channel.empty (), List.of (), List.of (), settings);
         }
@@ -54,20 +53,17 @@ public final class PushDevicePageObserver
         for (int index = 0; index < 8 && offset + index < bank.getPageSize (); index++)
             channels.add (channel (bank.getItem (offset + index) instanceof IChannel value ? value : null, model, surface));
         final List<Parameter> parameters = new ArrayList<> (8);
-        final boolean deviceFamily = mode instanceof DeviceParamsMode || mode instanceof DeviceLayerMode;
-        final Selection selection = new Selection (mode instanceof DeviceParamsMode params && params.isShowDevices (),
-            drum, bank.hasExistingItems (), aligned, offset,
+        final Device device = mode instanceof DeviceLayerMode ? new Device (cursor.doesExist (), cursor.hasLayers (), cursor.hasDrumPads ()) : Device.empty ();
+        final Selection selection = new Selection (drum, bank.hasExistingItems (), aligned, offset,
             kind == Kind.LAYER_SEND ? modeId.ordinal () - Modes.DEVICE_LAYER_SEND1.ordinal () : 0,
             surface.getConfiguration ().getMixSendOffset (), surface.isShiftPressed (), mode.isKnobTouched (7),
             model.getCursorTrack ().isPinned (), surface.getConfiguration ().getMidiEditChannel ());
-        return new DevicePageState (kind, deviceFamily ? device (cursor) : Device.empty (), channels,
+        return new DevicePageState (kind, device, channels,
             channel (selectedChannel, model, surface), parameters, sends (layer ? bank : null, selectedChannel), selection);
     }
 
     private static Kind kind (final BaseMode<?> mode, final Modes id)
     {
-        if (mode instanceof DeviceChainsMode) return Kind.CHAINS;
-        if (mode instanceof DeviceParamsMode) return Kind.PARAMETERS;
         if (id == Modes.DEVICE_LAYER_VOLUME) return Kind.LAYER_VOLUME;
         if (id == Modes.DEVICE_LAYER_PAN) return Kind.LAYER_PAN;
         if (id.ordinal () >= Modes.DEVICE_LAYER_SEND1.ordinal () && id.ordinal () <= Modes.DEVICE_LAYER_SEND8.ordinal ()) return Kind.LAYER_SEND;
@@ -76,23 +72,6 @@ public final class PushDevicePageObserver
         if (mode instanceof TrackDetailsMode) return Kind.TRACK_DETAILS;
         if (mode instanceof CrossfadeMode) return Kind.CROSSFADE;
         return Kind.NONE;
-    }
-
-    private static Device device (final ICursorDevice cursor)
-    {
-        final List<String> siblings = new ArrayList<> (8);
-        final List<String> pages = new ArrayList<> (8);
-        final var deviceBank = cursor.getDeviceBank ();
-        final var pageBank = cursor.getParameterBank ().getPageBank ();
-        for (int index = 0; index < 8; index++)
-        {
-            if (index < deviceBank.getPageSize ()) siblings.add (text (deviceBank.getItem (index).doesExist () ? deviceBank.getItem (index).getName () : ""));
-            if (index < pageBank.getPageSize ()) pages.add (text (pageBank.getItem (index)));
-        }
-        return new Device (cursor.doesExist (), text (cursor.getName ()), cursor.isEnabled (), cursor.isExpanded (),
-            cursor.isParameterPageSectionVisible (), cursor.isPinned (), cursor.isWindowOpen (), cursor.hasLayers (),
-            cursor.hasDrumPads (), cursor.getIndex (), siblings, pages, pageBank.getSelectedItemIndex (),
-            Arrays.stream (cursor.getSlotChains ()).limit (8).map (PushDevicePageObserver::text).toList ());
     }
 
     private static Channel channel (final IChannel channel, final IModel model, final PushControlSurface surface)

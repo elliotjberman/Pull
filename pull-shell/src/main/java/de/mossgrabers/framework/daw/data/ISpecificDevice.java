@@ -15,7 +15,7 @@ import de.mossgrabers.framework.observer.IValueObserver;
  *
  * @author Jürgen Moßgraber
  */
-public interface ISpecificDevice extends IDevice
+public interface ISpecificDevice extends IItem
 {
     /**
      * Get the identifier of the device if any.
@@ -26,51 +26,9 @@ public interface ISpecificDevice extends IDevice
 
 
     /**
-     * Is the device expanded?
+     * Is the device nested inside another device?
      *
-     * @return True if the device is expanded
-     */
-    boolean isExpanded ();
-
-
-    /**
-     * Toggle the expanded state of the device.
-     */
-    void toggleExpanded ();
-
-
-    /**
-     * Is the remote control section of the device expanded?
-     *
-     * @return True if the remote control section of the device is expanded
-     */
-    boolean isParameterPageSectionVisible ();
-
-
-    /**
-     * Toggle the parameter section visibility state of the device.
-     */
-    void toggleParameterPageSectionVisible ();
-
-
-    /**
-     * Is the device window open?
-     *
-     * @return True if the device window is open
-     */
-    boolean isWindowOpen ();
-
-
-    /**
-     * Toggle the window of an external device on/off.
-     */
-    void toggleWindowOpen ();
-
-
-    /**
-     * Is the device nested?
-     *
-     * @return True if the device is nested into another device
+     * @return True if the device is nested
      */
     boolean isNested ();
 

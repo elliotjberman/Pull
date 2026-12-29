@@ -16,6 +16,7 @@ import de.mossgrabers.bitwig.framework.daw.data.bank.ParameterBankImpl;
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.ModelSetup;
+import de.mossgrabers.framework.daw.data.AbstractItemImpl;
 import de.mossgrabers.framework.daw.data.ISpecificDevice;
 import de.mossgrabers.framework.daw.data.bank.IDrumPadBank;
 import de.mossgrabers.framework.daw.data.bank.ILayerBank;
@@ -28,8 +29,9 @@ import de.mossgrabers.framework.observer.IValueObserver;
  *
  * @author Jürgen Moßgraber
  */
-public class SpecificDeviceImpl extends DeviceImpl implements ISpecificDevice
+public class SpecificDeviceImpl extends AbstractItemImpl implements ISpecificDevice
 {
+    protected final Device                      device;
     private final IParameterBank                parameterBank;
     private final ILayerBank                    layerBank;
     private final IDrumPadBank                  drumPadBank;
@@ -64,18 +66,15 @@ public class SpecificDeviceImpl extends DeviceImpl implements ISpecificDevice
      */
     public SpecificDeviceImpl (final IHost host, final IValueChanger valueChanger, final Device device, final int numSends, final int numParamPages, final int numParams, final int numDeviceLayers, final int numDrumPadLayers)
     {
-        super (device, -1);
+        super (-1);
 
-        this.device.isPlugin ().markInterested ();
-        this.device.isExpanded ().markInterested ();
-        this.device.isRemoteControlsSectionVisible ().markInterested ();
-        this.device.isWindowOpen ().markInterested ();
+        this.device = device;
+        this.device.exists ().markInterested ();
+        this.device.position ().markInterested ();
+        this.device.name ().markInterested ();
         this.device.isNested ().markInterested ();
         this.device.hasDrumPads ().markInterested ();
         this.device.hasLayers ().markInterested ();
-        this.device.hasSlots ().markInterested ();
-        this.device.slotNames ().markInterested ();
-        this.device.presetName ().markInterested ();
 
         final int checkedNumParamPages = numParamPages >= 0 ? numParamPages : 8;
         final int checkedNumParams = numParams >= 0 ? numParams : 8;
@@ -105,18 +104,12 @@ public class SpecificDeviceImpl extends DeviceImpl implements ISpecificDevice
     @Override
     public void enableObservers (final boolean enable)
     {
-        super.enableObservers (enable);
-
-        Util.setIsSubscribed (this.device.isPlugin (), enable);
-        Util.setIsSubscribed (this.device.isExpanded (), enable);
-        Util.setIsSubscribed (this.device.isRemoteControlsSectionVisible (), enable);
-        Util.setIsSubscribed (this.device.isWindowOpen (), enable);
+        Util.setIsSubscribed (this.device.exists (), enable);
+        Util.setIsSubscribed (this.device.position (), enable);
+        Util.setIsSubscribed (this.device.name (), enable);
         Util.setIsSubscribed (this.device.isNested (), enable);
         Util.setIsSubscribed (this.device.hasDrumPads (), enable);
         Util.setIsSubscribed (this.device.hasLayers (), enable);
-        Util.setIsSubscribed (this.device.hasSlots (), enable);
-        Util.setIsSubscribed (this.device.slotNames (), enable);
-        Util.setIsSubscribed (this.device.presetName (), enable);
 
         if (this.parameterBank != null)
             this.parameterBank.enableObservers (enable);
@@ -127,57 +120,57 @@ public class SpecificDeviceImpl extends DeviceImpl implements ISpecificDevice
 
     /** {@inheritDoc} */
     @Override
+    public boolean doesExist ()
+    {
+        return this.device.exists ().get ();
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public int getPosition ()
+    {
+        return this.device.position ().get ();
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public String getName ()
+    {
+        return this.device.name ().get ();
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public String getName (final int limit)
+    {
+        return this.device.name ().getLimited (limit);
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void addNameObserver (final IValueObserver<String> observer)
+    {
+        this.device.name ().addValueObserver (observer::update);
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public void select ()
+    {
+        this.device.selectInEditor ();
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
     public String getID ()
     {
         return "";
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isExpanded ()
-    {
-        return this.device.isExpanded ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleExpanded ()
-    {
-        this.device.isExpanded ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isParameterPageSectionVisible ()
-    {
-        return this.device.isRemoteControlsSectionVisible ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleParameterPageSectionVisible ()
-    {
-        this.device.isRemoteControlsSectionVisible ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isWindowOpen ()
-    {
-        return this.device.isWindowOpen ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleWindowOpen ()
-    {
-        this.device.isWindowOpen ().toggle ();
     }
 
 
