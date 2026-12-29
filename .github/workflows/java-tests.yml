@@ -26,6 +26,9 @@ jobs:
       - name: Test Pull live lease
         run: tools/test-pull-live-lock
 
+      - name: Test studio switch
+        run: python3 -m unittest tools/test_studio.py
+
       - name: Test Push debugger surface server
         run: python3 -m unittest tools/test_push_debug_surface_server.py
 
