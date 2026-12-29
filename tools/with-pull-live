@@ -5,13 +5,16 @@ set -euo pipefail
 usage ()
 {
     cat >&2 <<'USAGE'
-Usage: tools/with-pull-live [--owner LABEL] [--wait] [--elliot-asked] [-- COMMAND [ARG ...]]
+Usage: tools/with-pull-live [--owner LABEL] [--wait] [--push] [--elliot-asked] [-- COMMAND [ARG ...]]
 
-Holds the one shared Bitwig/Push lease while COMMAND (or a shell) runs.
+Holds the one shared lease on Bitwig, Ableton Live and the Push while COMMAND
+(or a shell) runs.
   --owner LABEL   Say what you are doing; Elliot and other agents see it.
   --wait          Queue until the lease is free, Elliot is out of the studio and
                   the Mac's screen is unlocked. Without it, fail at once with
                   status 75 when any of those is not so.
+  --push          This turn needs the Push, so it also waits until no app other
+                  than Bitwig has it. Turns that don't need it can go first.
   --elliot-asked  Run while Elliot is in the studio. Only when Elliot
                   asked you, in this session, to use Bitwig now.
 Agent sessions can use the shorter tools/studio use and done.
@@ -27,6 +30,7 @@ owner="${PULL_LIVE_OWNER:-}"
 studio_file="${lock_dir}/studio"
 requests_dir="${lock_dir}/requests"
 wait_for_turn=false
+needs_push=false
 elliot_asked=false
 
 while (( $# > 0 ))
@@ -39,6 +43,10 @@ do
             ;;
         --wait)
             wait_for_turn=true
+            shift
+            ;;
+        --push)
+            needs_push=true
             shift
             ;;
         --elliot-asked)
@@ -110,6 +118,7 @@ describe_session ()
     printf 'session=%s\n' "$session"
     printf 'pid=%s\n' "$$"
     printf 'elliot_asked=%s\n' "$elliot_asked"
+    printf 'needs_push=%s\n' "$needs_push"
     printf 'started=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 }
 
@@ -125,6 +134,18 @@ screen_is_locked ()
         [[ "$(ioreg -n Root -d1 -a 2>/dev/null | grep -A1 '<key>IOConsoleLocked</key>')" == *'<true/>'* ]]
 }
 
+# Only one app at a time can have the Push. Bitwig having it is fine, because the lease covers Bitwig.
+push_is_taken ()
+{
+    [[ -n "$(ioreg -p IOService -l -w0 -r -n 'Ableton Push 2' 2>/dev/null |
+        sed -nE '/"pid [0-9]+, (MIDIServer|Bitwig)/d; /"UsbExclusiveOwner"/p')" ]]
+}
+
+lacks_push ()
+{
+    [[ "$needs_push" == true ]] && push_is_taken
+}
+
 is_my_turn ()
 {
     [[ "$wait_for_turn" == true && "$elliot_asked" != true ]] || return 0
@@ -134,8 +155,14 @@ is_my_turn ()
         [[ "$file" != "$waiting_file" ]] || return 0
         pid="${file##*-}"
         pid="${pid%.waiting}"
-        kill -0 "$pid" 2>/dev/null && return 1
-        rm -f "$file"
+        if ! kill -0 "$pid" 2>/dev/null
+        then
+            rm -f "$file"
+        # A session waiting for the Push keeps its place without holding up the ones behind it.
+        elif ! { grep -qx 'needs_push=true' "$file" 2>/dev/null && push_is_taken; }
+        then
+            return 1
+        fi
     done
     return 0
 }
@@ -171,6 +198,9 @@ explain_refusal ()
     elif screen_is_locked
     then
         echo "The Mac's screen is locked, so the line for Bitwig is paused until Elliot unlocks it." >&2
+    elif lacks_push
+    then
+        echo "Another app has the Push. This turn waits until it is free." >&2
     else
         echo "The Pull live environment is already in use." >&2
         [[ ! -f "$owner_file" ]] || grep -v '^token=' "$owner_file" | sed 's/^/  /' >&2 || true
@@ -186,7 +216,7 @@ trap 'exit 129' HUP
 give_up_after=0
 [[ "$elliot_asked" != true ]] || give_up_after=$(( SECONDS + 5 ))
 announced=false
-until ! kept_out_by_elliot && is_my_turn && ! screen_is_locked && take_lock
+until ! kept_out_by_elliot && is_my_turn && ! screen_is_locked && ! lacks_push && take_lock
 do
     if [[ "$wait_for_turn" != true ]] && (( SECONDS >= give_up_after ))
     then

@@ -48,6 +48,7 @@
 
   ul { list-style: none; }
   li, #now { font-size: max(.2 * var(--big), 1rem); letter-spacing: -.02em; }
+  #now:not(:empty) { margin-bottom: .4em; }
   li { padding: .2em 0; opacity: .55; transition: opacity .3s ease; }
   li:hover { opacity: 1; }
   li.active { font-size: max(.44 * var(--big), 1.4rem); line-height: 1.05; letter-spacing: -.04em; opacity: 1; }
@@ -120,7 +121,8 @@ function show(state) {
   light(state.mode);
   document.title = state.mode === 'in' ? 'In the studio' : 'Out of the studio';
   draw(state.agent, state.waiting);
-  say(state.mode === 'in' && state.agent && !state.agent.asked ? 'Still finishing' : '');
+  if (state.mode === 'in') say(state.agent && !state.agent.asked ? 'Still finishing' : '');
+  else say(state.push_blocked_by && !state.agent ? `${state.push_blocked_by} has the Push` : '');
 }
 
 async function load(path, options) {
