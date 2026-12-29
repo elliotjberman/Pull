@@ -21,22 +21,6 @@ public interface IValueChanger
 
 
     /**
-     * Set the upper bound.
-     *
-     * @param upperBound The new upper bound
-     */
-    void setUpperBound (int upperBound);
-
-
-    /**
-     * The value for de-/increasing the value by '1' without any scaling.
-     *
-     * @param stepSize The step size
-     */
-    void setStepSize (int stepSize);
-
-
-    /**
      * Get the value for de-/increasing the value by '1' without any scaling.
      *
      * @return The step size
@@ -110,17 +94,6 @@ public interface IValueChanger
      * @return The decoded value (-63 to 63)
      */
     int decode (int control);
-
-
-    /**
-     * Change a value by the amount of the control value, step size and sensitivity. The result is
-     * in the range of 0 and upperBound - 1.
-     *
-     * @param control The control value, depending on the specific encoding
-     * @param value The current value
-     * @return The new value
-     */
-    int changeValue (int control, int value);
 
 
     /**

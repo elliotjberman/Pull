@@ -98,30 +98,12 @@ public interface INoteClip extends IClip, IPinnable
 
 
     /**
-     * Moves the step to a different row.
-     *
-     * @param position The position of the note
-     * @param newRow The new note row
-     */
-    void moveStepY (NotePosition position, int newRow);
-
-
-    /**
      * If there is a note started at this position, it will update the mute state of the note.
      *
      * @param position The position of the note
      * @param isMuted Is the note muted?
      */
     void updateStepMuteState (NotePosition position, boolean isMuted);
-
-
-    /**
-     * If there is a note started at this position, it will change the mute state of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepMuteState (NotePosition position, int control);
 
 
     /**
@@ -134,15 +116,6 @@ public interface INoteClip extends IClip, IPinnable
 
 
     /**
-     * If there is a note started at this position, it will change the duration of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepDuration (NotePosition position, int control);
-
-
-    /**
      * If there is a note started at this position, it will update the velocity of the note.
      *
      * @param position The position of the note
@@ -152,138 +125,12 @@ public interface INoteClip extends IClip, IPinnable
 
 
     /**
-     * If there is a note started at this position, it will change the velocity of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepVelocity (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the velocity spread of the note.
-     *
-     * @param position The position of the note
-     * @param velocitySpread The velocity spread of the note
-     */
-    void updateStepVelocitySpread (NotePosition position, double velocitySpread);
-
-
-    /**
-     * If there is a note started at this position, it will change the velocity spread of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepVelocitySpread (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the release velocity of the note.
-     *
-     * @param position The position of the note
-     * @param releaseVelocity The release velocity of the note
-     */
-    void updateStepReleaseVelocity (NotePosition position, double releaseVelocity);
-
-
-    /**
-     * If there is a note started at this position, it will change the release velocity of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepReleaseVelocity (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the pressure of the note.
-     *
-     * @param position The position of the note
-     * @param pressure The pressure of the note from 0 to +1
-     */
-    void updateStepPressure (NotePosition position, double pressure);
-
-
-    /**
-     * If there is a note started at this position, it will change the pressure of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepPressure (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the timbre of the note.
-     *
-     * @param position The position of the note
-     * @param timbre The timbre of the note from -1 to +1
-     */
-    void updateStepTimbre (NotePosition position, double timbre);
-
-
-    /**
-     * If there is a note started at this position, it will change the timbre of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepTimbre (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the panning of the note.
-     *
-     * @param position The position of the note
-     * @param panning The panning of the note, -1 for left, +1 for right
-     */
-    void updateStepPan (NotePosition position, double panning);
-
-
-    /**
-     * If there is a note started at this position, it will change the panning of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepPan (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the transposition of the note.
-     *
-     * @param position The position of the note
-     * @param semitones The transposition of the note in semi-tones, from -24 to +24
-     */
-    void updateStepTranspose (NotePosition position, double semitones);
-
-
-    /**
-     * If there is a note started at this position, it will change the transposition of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepTranspose (NotePosition position, int control);
-
-
-    /**
      * If there is a note started at this position, it will update the gain of the note.
      *
      * @param position The position of the note
      * @param gain The gain to set
      */
     void updateStepGain (NotePosition position, double gain);
-
-
-    /**
-     * If there is a note started at this position, it will change the gain of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepGain (NotePosition position, int control);
 
 
     /**
@@ -297,24 +144,6 @@ public interface INoteClip extends IClip, IPinnable
 
 
     /**
-     * If there is a note started at this position, it will update the chance of the note.
-     *
-     * @param position The position of the note
-     * @param chance The chance to set (0..1)
-     */
-    void updateStepChance (NotePosition position, double chance);
-
-
-    /**
-     * If there is a note started at this position, it will change the chance of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepChance (NotePosition position, int control);
-
-
-    /**
      * If there is a note started at this position, it will update the on/off state of occurrence of
      * the note.
      *
@@ -325,26 +154,6 @@ public interface INoteClip extends IClip, IPinnable
 
 
     /**
-     * If there is a note started at this position, it will change the occurrence of the note to the
-     * next or previous.
-     *
-     * @param position The position of the note
-     * @param increase True to increase otherwise decrease
-     */
-    void setStepPrevNextOccurrence (NotePosition position, boolean increase);
-
-
-    /**
-     * If there is a note started at this position, it will change the occurrence of the note to the
-     * next or previous.
-     *
-     * @param position The position of the note
-     * @param occurrence The occurrence to set
-     */
-    void setStepOccurrence (NotePosition position, NoteOccurrenceType occurrence);
-
-
-    /**
      * If there is a note started at this position, it will update the on/off state of the
      * recurrence of the note.
      *
@@ -352,16 +161,6 @@ public interface INoteClip extends IClip, IPinnable
      * @param isEnabled True to enabled
      */
     void updateStepIsRecurrenceEnabled (NotePosition position, boolean isEnabled);
-
-
-    /**
-     * If there is a note started at this position, it will update the recurrence length of the
-     * note.
-     *
-     * @param position The position of the note
-     * @param recurrenceLength The recurrence length to set
-     */
-    void updateStepRecurrenceLength (NotePosition position, int recurrenceLength);
 
 
     /**
@@ -396,16 +195,6 @@ public interface INoteClip extends IClip, IPinnable
 
 
     /**
-     * If there is a note started at this position, it will change the recurrence length of the
-     * note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepRecurrenceLength (NotePosition position, int control);
-
-
-    /**
      * If there is a note started at this position, it will update the on/off state of repeat of the
      * note.
      *
@@ -422,79 +211,6 @@ public interface INoteClip extends IClip, IPinnable
      * @param value The value
      */
     void updateStepRepeatCount (NotePosition position, int value);
-
-
-    /**
-     * If there is a note started at this position, it will change the repeat count of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepRepeatCount (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the repeat curve of the note.
-     *
-     * @param position The position of the note
-     * @param value The value
-     */
-    void updateStepRepeatCurve (NotePosition position, double value);
-
-
-    /**
-     * If there is a note started at this position, it will change the repeat curve of the note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepRepeatCurve (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the repeat velocity curve of the
-     * note.
-     *
-     * @param position The position of the note
-     * @param value The value
-     */
-    void updateStepRepeatVelocityCurve (NotePosition position, double value);
-
-
-    /**
-     * If there is a note started at this position, it will change the repeat velocity curve of the
-     * note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepRepeatVelocityCurve (NotePosition position, int control);
-
-
-    /**
-     * If there is a note started at this position, it will update the repeat velocity end of the
-     * note.
-     *
-     * @param position The position of the note
-     * @param value The value
-     */
-    void updateStepRepeatVelocityEnd (NotePosition position, double value);
-
-
-    /**
-     * If there is a note started at this position, it will change the repeat velocity end of the
-     * note.
-     *
-     * @param position The position of the note
-     * @param control The change value
-     */
-    void changeStepRepeatVelocityEnd (NotePosition position, int control);
-
-
-    /**
-     * Clear all notes on all channels.
-     */
-    void clearAll ();
 
 
     /**
@@ -570,16 +286,6 @@ public interface INoteClip extends IClip, IPinnable
 
 
     /**
-     * Get the highest row (note) which contains data of a step.
-     *
-     * @param channel The MIDI channel
-     * @param step The step
-     * @return The highest note or -1 if all rows are empty
-     */
-    int getHighestRow (int channel, int step);
-
-
-    /**
      * Scroll the clip view to the given page. Depends on the number of the steps of a page.
      *
      * @param page The page to select
@@ -629,26 +335,4 @@ public interface INoteClip extends IClip, IPinnable
      * @return The range of the transpose attribute e.g. 96.0 for [-96,96]
      */
     double getStepTransposeRange ();
-
-
-    /**
-     * Get the next note from the given position. It starts with searching the rows of the current
-     * column downwards (lower notes) and then advancing to the next column.
-     *
-     * @param activeNotePosition Where to start the search for the next note
-     * @param ignoreChannel Ignores the MIDI channel if true
-     * @return The position of the next note or null if none is found
-     */
-    NotePosition getNextNote (NotePosition activeNotePosition, boolean ignoreChannel);
-
-
-    /**
-     * Get the previous note from the given position. It starts with searching the rows of the
-     * current column upwards (higher notes) and then advancing to the previous column.
-     *
-     * @param activeNotePosition Where to start the search for the previous note
-     * @param ignoreChannel Ignores the MIDI channel if true
-     * @return The position of the next note or null if none is found
-     */
-    NotePosition getPreviousNote (NotePosition activeNotePosition, boolean ignoreChannel);
 }

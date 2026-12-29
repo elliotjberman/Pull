@@ -44,14 +44,6 @@ public class EnumSettingImpl extends AbstractSetting implements IEnumSetting
 
     /** {@inheritDoc} */
     @Override
-    public String get ()
-    {
-        return this.enumValue.get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void addValueObserver (final IValueObserver<String> observer)
     {
         this.enumValue.addValueObserver (observer::update);

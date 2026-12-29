@@ -59,7 +59,7 @@ public abstract class BaseMode<B extends IItem> extends AbstractParameterMode<Pu
      */
     protected BaseMode (final String name, final PushControlSurface surface, final IModel model, final IBank<B> bank)
     {
-        super (name, surface, model, true, bank, DEFAULT_KNOB_IDS);
+        super (name, surface, model, bank, DEFAULT_KNOB_IDS);
     }
 
 

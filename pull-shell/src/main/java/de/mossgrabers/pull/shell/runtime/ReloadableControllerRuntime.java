@@ -535,19 +535,6 @@ public final class ReloadableControllerRuntime implements AutoCloseable
 
 
     /**
-     * Get the current core-owned light for a physical fill pad.
-     *
-     * @param note The physical grid note
-     * @return The hardware-independent RGB color
-     */
-    public RgbColor fillLightColor (final int note)
-    {
-        final ControlId control = controlForNote (note);
-        return control == null || this.environment == null || this.closed ? OFF : this.environment.fillLightColor (control);
-    }
-
-
-    /**
      * Get the output generation used to force a complete replay after core activation.
      *
      * @return The output generation, or zero before connection

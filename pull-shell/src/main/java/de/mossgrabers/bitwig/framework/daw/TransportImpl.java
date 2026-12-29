@@ -14,7 +14,6 @@ import com.bitwig.extension.controller.api.Arranger;
 import com.bitwig.extension.controller.api.BeatTimeFormatter;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.SettableBeatTimeValue;
-import com.bitwig.extension.controller.api.SettableEnumValue;
 import com.bitwig.extension.controller.api.TimeSignatureValue;
 import com.bitwig.extension.controller.api.Transport;
 
@@ -22,11 +21,7 @@ import de.mossgrabers.bitwig.framework.daw.data.MetronomeVolumeParameterImpl;
 import de.mossgrabers.bitwig.framework.daw.data.ParameterImpl;
 import de.mossgrabers.bitwig.framework.daw.data.Util;
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
-import de.mossgrabers.framework.daw.IApplication;
 import de.mossgrabers.framework.daw.ITransport;
-import de.mossgrabers.framework.daw.constants.LaunchQuantization;
-import de.mossgrabers.framework.daw.constants.PostRecordingAction;
-import de.mossgrabers.framework.daw.constants.TransportConstants;
 import de.mossgrabers.framework.parameter.IParameter;
 import de.mossgrabers.framework.utils.StringUtils;
 
@@ -38,18 +33,6 @@ import de.mossgrabers.framework.utils.StringUtils;
  */
 public class TransportImpl implements ITransport, AutoCloseable
 {
-    /** No pre-roll. */
-    private static final String              PREROLL_NONE            = "none";
-    /** 1 bar pre-roll. */
-    private static final String              PREROLL_1_BAR           = "one_bar";
-    /** 2 bar pre-roll. */
-    private static final String              PREROLL_2_BARS          = "two_bars";
-    /** 4 bar pre-Wroll. */
-    private static final String              PREROLL_4_BARS          = "four_bars";
-
-    private static final String              ACTION_JUMP_TO_END      = "jump_to_end_of_arrangement";
-
-
     private static final BeatTimeFormatter   BEAT_POSITION_FORMATTER = formatAsBeats (1);
     private static final BeatTimeFormatter   BEAT_LENGTH_FORMATTER   = formatAsBeats (0);
 
@@ -74,8 +57,6 @@ public class TransportImpl implements ITransport, AutoCloseable
     }
 
     private final ControllerHost host;
-    private final IApplication   application;
-    private final IValueChanger  valueChanger;
     private final Transport      transport;
     private final Supplier<String> projectIdentity;
     private final PendingHostOperation pendingRewind;
@@ -91,16 +72,13 @@ public class TransportImpl implements ITransport, AutoCloseable
      * Constructor
      *
      * @param host The host
-     * @param application The application
      * @param bwArranger The Bitwig arranger
      * @param valueChanger The value changer
      * @param projectIdentity The subscribed current project identity
      */
-    public TransportImpl (final ControllerHost host, final IApplication application, final Arranger bwArranger, final IValueChanger valueChanger, final Supplier<String> projectIdentity)
+    public TransportImpl (final ControllerHost host, final Arranger bwArranger, final IValueChanger valueChanger, final Supplier<String> projectIdentity)
     {
         this.host = host;
-        this.application = application;
-        this.valueChanger = valueChanger;
         this.transport = host.createTransport ();
         this.projectIdentity = Objects.requireNonNull (projectIdentity, "projectIdentity");
         this.pendingRewind = new PendingHostOperation (host::scheduleTask);
@@ -198,15 +176,6 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public void restart ()
-    {
-        this.pendingRewind.cancel ();
-        this.transport.restart ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void stop ()
     {
         this.pendingRewind.cancel ();
@@ -254,15 +223,6 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public void startRecording ()
-    {
-        this.pendingRewind.cancel ();
-        this.transport.record ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void toggleRecording ()
     {
         this.transport.isArrangerRecordEnabled ().toggle ();
@@ -290,14 +250,6 @@ public class TransportImpl implements ITransport, AutoCloseable
     public boolean isArrangerOverdub ()
     {
         return this.transport.isArrangerOverdubEnabled ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleOverdub ()
-    {
-        this.transport.isArrangerOverdubEnabled ().toggle ();
     }
 
 
@@ -359,81 +311,9 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public boolean isMetronomeTicksOn ()
-    {
-        return this.transport.isMetronomeTickPlaybackEnabled ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleMetronomeTicks ()
-    {
-        this.transport.isMetronomeTickPlaybackEnabled ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setMetronomeTicks (final boolean on)
-    {
-        this.transport.isMetronomeTickPlaybackEnabled ().set (on);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IParameter getMetronomeVolumeParameter ()
     {
         return this.metronomeVolumeParameter;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getMetronomeVolumeStr ()
-    {
-        return this.transport.metronomeVolume ().displayedValue ().getLimited (6) + " dB";
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getMetronomeVolume ()
-    {
-        return this.valueChanger.fromNormalizedValue (this.transport.metronomeVolume ().get ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeMetronomeVolume (final int control)
-    {
-        this.transport.metronomeVolume ().inc (Double.valueOf (this.valueChanger.calcKnobChange (control)), Integer.valueOf (this.valueChanger.getUpperBound ()));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setMetronomeVolume (final int value)
-    {
-        this.transport.metronomeVolume ().set (Integer.valueOf (value), Integer.valueOf (this.valueChanger.getUpperBound ()));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isPrerollMetronomeEnabled ()
-    {
-        return this.transport.isMetronomeAudibleDuringPreRoll ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void togglePrerollMetronome ()
-    {
-        this.transport.isMetronomeAudibleDuringPreRoll ().toggle ();
     }
 
 
@@ -479,22 +359,6 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public void resetAutomationOverrides ()
-    {
-        this.transport.resetAutomationOverrides ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void returnToArrangement ()
-    {
-        this.transport.returnToArrangement ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public String getPositionText ()
     {
         return this.transport.getPosition ().getFormatted ((beatTime, isAbsolute, timeSignatureNumerator, timeSignatureDenominator, timeSignatureTicks) -> StringUtils.formatTimeLong (this.getTempo (), beatTime, true));
@@ -506,15 +370,6 @@ public class TransportImpl implements ITransport, AutoCloseable
     public String getBeatText ()
     {
         return this.transport.getPosition ().getFormatted (BEAT_POSITION_FORMATTER);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPositionToEnd ()
-    {
-        this.pendingRewind.cancel ();
-        this.application.invokeAction (ACTION_JUMP_TO_END);
     }
 
 
@@ -576,36 +431,6 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public void selectLoopStart ()
-    {
-        this.pendingRewind.cancel ();
-        final double beats = this.transport.arrangerLoopStart ().get ();
-        if (beats >= 0)
-            this.transport.setPosition (beats);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public double getLoopStart ()
-    {
-        return this.transport.arrangerLoopStart ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void selectLoopEnd ()
-    {
-        this.pendingRewind.cancel ();
-        final double pos = this.transport.arrangerLoopStart ().get ();
-        if (pos >= 0)
-            this.transport.setPosition (pos + this.transport.arrangerLoopDuration ().get ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public String getLoopLengthBeatText ()
     {
         return this.transport.arrangerLoopDuration ().getFormatted (BEAT_LENGTH_FORMATTER);
@@ -626,22 +451,6 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public double getLoopEnd ()
-    {
-        return this.getLoopStart () + this.transport.arrangerLoopDuration ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPunchIn (final boolean enable)
-    {
-        this.transport.isPunchInEnabled ().set (enable);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void togglePunchIn ()
     {
         this.transport.isPunchInEnabled ().toggle ();
@@ -650,33 +459,9 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public boolean isPunchInEnabled ()
-    {
-        return this.transport.isPunchInEnabled ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPunchOut (final boolean enable)
-    {
-        this.transport.isPunchOutEnabled ().set (enable);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void togglePunchOut ()
     {
         this.transport.isPunchOutEnabled ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isPunchOutEnabled ()
-    {
-        return this.transport.isPunchOutEnabled ().get ();
     }
 
 
@@ -723,106 +508,9 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public String formatTempoNoFraction (final double tempo)
-    {
-        return new DecimalFormat ("###").format (tempo);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public double scaleTempo (final double tempo, final int maxValue)
-    {
-        final double v = tempo - TransportConstants.MIN_TEMPO;
-        return v * (maxValue - 1) / (TransportConstants.MAX_TEMPO - TransportConstants.MIN_TEMPO);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void setTempoIndication (final boolean isTouched)
     {
         this.transport.tempo ().setIndication (isTouched);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setCrossfade (final int value)
-    {
-        this.crossfadeParameter.setValue (value);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IParameter getCrossfadeParameter ()
-    {
-        return this.crossfadeParameter;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getCrossfade ()
-    {
-        return this.crossfadeParameter.getValue ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changeCrossfade (final int control)
-    {
-        this.crossfadeParameter.inc (this.valueChanger.calcKnobChange (control));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getPrerollMeasures ()
-    {
-        final String preroll = this.transport.preRoll ().get ();
-
-        switch (preroll)
-        {
-            case PREROLL_NONE:
-                return 0;
-            case PREROLL_1_BAR:
-                return 1;
-            case PREROLL_2_BARS:
-                return 2;
-            case PREROLL_4_BARS:
-                return 4;
-            default:
-                return 0;
-        }
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPrerollMeasures (final int preroll)
-    {
-        final SettableEnumValue preRollValue = this.transport.preRoll ();
-        switch (preroll)
-        {
-            case 0:
-                preRollValue.set (PREROLL_NONE);
-                break;
-            case 1:
-                preRollValue.set (PREROLL_1_BAR);
-                break;
-            case 2:
-                preRollValue.set (PREROLL_2_BARS);
-                break;
-            case 4:
-                preRollValue.set (PREROLL_4_BARS);
-                break;
-            default:
-                this.host.errorln ("Unknown Preroll length: " + preroll);
-                break;
-        }
     }
 
 
@@ -844,67 +532,9 @@ public class TransportImpl implements ITransport, AutoCloseable
 
     /** {@inheritDoc} */
     @Override
-    public void setTimeSignature (final int numerator, final int denominator)
-    {
-        final TimeSignatureValue timeSignature = this.transport.timeSignature ();
-        timeSignature.numerator ().set (numerator);
-        timeSignature.denominator ().set (denominator);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public int getQuartersPerMeasure ()
     {
         return 4 * this.getNumerator () / this.getDenominator ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public PostRecordingAction getClipLauncherPostRecordingAction ()
-    {
-        return PostRecordingAction.lookup (this.transport.clipLauncherPostRecordingAction ().get ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setClipLauncherPostRecordingAction (final PostRecordingAction action)
-    {
-        this.transport.clipLauncherPostRecordingAction ().set (action.getIdentifier ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public double getClipLauncherPostRecordingTimeOffset ()
-    {
-        return this.transport.getClipLauncherPostRecordingTimeOffset ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setClipLauncherPostRecordingTimeOffset (final double beats)
-    {
-        this.transport.getClipLauncherPostRecordingTimeOffset ().set (beats);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public LaunchQuantization getDefaultLaunchQuantization ()
-    {
-        return LaunchQuantization.lookup (this.transport.defaultLaunchQuantization ().get ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setDefaultLaunchQuantization (final LaunchQuantization launchQuantization)
-    {
-        this.transport.defaultLaunchQuantization ().set (launchQuantization.getValue ());
     }
 
 

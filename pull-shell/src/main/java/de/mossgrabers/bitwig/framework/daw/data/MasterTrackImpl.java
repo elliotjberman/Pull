@@ -57,14 +57,6 @@ public class MasterTrackImpl extends TrackImpl implements IMasterTrack
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void addSelectionObserver (final IItemSelectionObserver observer)
-    {
-        this.observers.add (observer);
-    }
-
-
     /**
      * Handle selection changes. Notifies all registered observers.
      *

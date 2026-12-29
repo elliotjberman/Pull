@@ -61,25 +61,9 @@ public class MixerImpl implements IMixer
 
     /** {@inheritDoc} */
     @Override
-    public void toggleClipLauncherSectionVisibility ()
-    {
-        this.mixer.isClipLauncherSectionVisible ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isCrossFadeSectionVisible ()
     {
         return this.mixer.isCrossFadeSectionVisible ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleCrossFadeSectionVisibility ()
-    {
-        this.mixer.isCrossFadeSectionVisible ().toggle ();
     }
 
 
@@ -93,25 +77,9 @@ public class MixerImpl implements IMixer
 
     /** {@inheritDoc} */
     @Override
-    public void toggleDeviceSectionVisibility ()
-    {
-        this.mixer.isDeviceSectionVisible ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isIoSectionVisible ()
     {
         return this.mixer.isIoSectionVisible ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleIoSectionVisibility ()
-    {
-        this.mixer.isIoSectionVisible ().toggle ();
     }
 
 
@@ -125,25 +93,9 @@ public class MixerImpl implements IMixer
 
     /** {@inheritDoc} */
     @Override
-    public void toggleMeterSectionVisibility ()
-    {
-        this.mixer.isMeterSectionVisible ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isSendSectionVisible ()
     {
         return this.mixer.isSendSectionVisible ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleSendsSectionVisibility ()
-    {
-        this.mixer.isSendSectionVisible ().toggle ();
     }
 
 

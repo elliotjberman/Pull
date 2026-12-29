@@ -191,18 +191,6 @@ public enum Scale
 
 
     /**
-     * Tests if the given note is in the scale.
-     *
-     * @param key The note in the octave to test (0-11)
-     * @return True if it is in the scale
-     */
-    public boolean isInScale (final int key)
-    {
-        return this.scaleKeys.contains (Integer.valueOf (key));
-    }
-
-
-    /**
      * Get the index of the note in the scale.
      *
      * @param note A note 0-127

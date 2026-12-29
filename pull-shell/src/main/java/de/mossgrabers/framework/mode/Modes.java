@@ -116,8 +116,6 @@ public enum Modes
     WORKSPACE;
 
 
-    /** The name of the Volume mode. */
-    public static final String      NAME_VOLUME        = "Volume";
     /** The name of the Cross-fade mode. */
     public static final String      NAME_CROSSFADE     = "Crossfade";
     /** The name of the Layer mode. */
@@ -131,7 +129,6 @@ public enum Modes
 
     private static final Set<Modes> TRACK_MODES        = EnumSet.of (TRACK, TRACK_DETAILS, VOLUME, PAN, CROSSFADER, REC_ARM, SEND1, SEND2, SEND3, SEND4, SEND5, SEND6, SEND7, SEND8);
     private static final Set<Modes> LAYER_MODES        = EnumSet.of (DEVICE_LAYER, DEVICE_LAYER_VOLUME, DEVICE_LAYER_PAN, DEVICE_LAYER_SEND1, DEVICE_LAYER_SEND2, DEVICE_LAYER_SEND3, DEVICE_LAYER_SEND4, DEVICE_LAYER_SEND5, DEVICE_LAYER_SEND6, DEVICE_LAYER_SEND7, DEVICE_LAYER_SEND8, DEVICE_LAYER_DETAILS);
-    private static final Set<Modes> MASTER_MODES       = EnumSet.of (MASTER, MASTER_TEMP, FRAME);
 
 
     /**
@@ -164,18 +161,6 @@ public enum Modes
     public static boolean isLayerMode (final Modes modeId)
     {
         return LAYER_MODES.contains (modeId);
-    }
-
-
-    /**
-     * Returns true if the given mode ID is one of the master modes.
-     *
-     * @param modeId The mode ID to test
-     * @return True if it is a master mode
-     */
-    public static boolean isMasterMode (final Modes modeId)
-    {
-        return MASTER_MODES.contains (modeId);
     }
 
 

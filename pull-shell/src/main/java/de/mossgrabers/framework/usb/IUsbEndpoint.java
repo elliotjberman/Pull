@@ -21,14 +21,4 @@ public interface IUsbEndpoint
      * @param timeout Timeout for the sending task
      */
     void send (IMemoryBlock memoryBlock, int timeout);
-
-
-    /**
-     * Send data asynchronously to the end-point.
-     *
-     * @param memoryBlock The memory block with the data to send
-     * @param callback Callback when the sending has finished
-     * @param timeout Timeout for the sending task
-     */
-    void sendAsync (IMemoryBlock memoryBlock, IUsbCallback callback, int timeout);
 }

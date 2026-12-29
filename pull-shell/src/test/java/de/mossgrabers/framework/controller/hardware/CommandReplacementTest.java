@@ -95,6 +95,29 @@ class CommandReplacementTest
 
 
     @Test
+    void aButtonConsumedWhileItsCommandWaitsStaysConsumedUntilTheNextPress ()
+    {
+        final FakeButton button = new FakeButton ();
+        final List<ButtonEvent> commandEvents = new ArrayList<> ();
+        final List<Runnable> waiting = new ArrayList<> ();
+        button.bind ( (event, velocity) -> commandEvents.add (event));
+        button.installEventArbitrator ( (event, velocity, command) -> waiting.add (command));
+
+        button.trigger (ButtonEvent.DOWN, 1.0);
+        button.setConsumed ();
+        button.trigger (ButtonEvent.UP, 0.0);
+        waiting.forEach (Runnable::run);
+        assertEquals (List.of (ButtonEvent.DOWN), commandEvents);
+
+        waiting.clear ();
+        button.trigger (ButtonEvent.DOWN, 1.0);
+        button.trigger (ButtonEvent.UP, 0.0);
+        waiting.forEach (Runnable::run);
+        assertEquals (List.of (ButtonEvent.DOWN, ButtonEvent.DOWN, ButtonEvent.UP), commandEvents);
+    }
+
+
+    @Test
     void consumedLegacyGestureClearsItsLeaseBeforeNextExclusiveGesture ()
     {
         final FakeButton button = new FakeButton ();
@@ -202,27 +225,6 @@ class CommandReplacementTest
         assertThrows (IllegalArgumentException.class, () -> button.installEventArbitrator (null));
         button.installEventArbitrator ( (event, velocity, legacy) -> legacy.run ());
         assertThrows (IllegalStateException.class, () -> button.installEventArbitrator ( (event, velocity, legacy) -> legacy.run ()));
-    }
-
-
-    @Test
-    void replacesTouchBehaviorWithoutBindingHardwareAgain ()
-    {
-        final FakeContinuousControl control = new FakeContinuousControl ();
-        final AtomicInteger originalCalls = new AtomicInteger ();
-        final AtomicInteger replacementCalls = new AtomicInteger ();
-        control.bindTouch ((event, velocity) -> originalCalls.incrementAndGet (), null, null, 0, 0);
-
-        control.replaceTouchCommand ((event, velocity) -> replacementCalls.incrementAndGet ());
-        control.triggerTouch (true);
-
-        assertEquals (1, control.hardwareTouchBindingCount);
-        assertEquals (0, originalCalls.get ());
-        assertEquals (1, replacementCalls.get ());
-        assertThrows (IllegalArgumentException.class, () -> control.replaceTouchCommand (null));
-        assertThrows (IllegalStateException.class, () -> new FakeContinuousControl ().replaceTouchCommand ((event, velocity) -> {
-            // Not reached.
-        }));
     }
 
 

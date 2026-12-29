@@ -160,32 +160,6 @@ public class RecordCommand<S extends IControlSurface<C>, C extends Configuration
     }
 
 
-    /**
-     * Returns true if record is on (depending on shift/select state).
-     *
-     * @return True if enabled
-     */
-    public boolean isActive ()
-    {
-        switch (this.getActiveAction ())
-        {
-            case RECORD:
-                return this.transport.isRecording ();
-            case LAUNCHER_OVERDUB:
-                return this.getLauncherOverdubState ();
-            default:
-            case NEW_CLIP:
-                return false;
-        }
-    }
-
-
-    protected boolean getLauncherOverdubState ()
-    {
-        return this.transport.isLauncherOverdub ();
-    }
-
-
     private ActiveAction getActiveAction ()
     {
         if (this.recordTrigger != null && this.surface.isPressed (this.recordTrigger))

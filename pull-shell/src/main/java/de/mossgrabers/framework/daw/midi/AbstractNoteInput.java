@@ -12,8 +12,6 @@ package de.mossgrabers.framework.daw.midi;
 public abstract class AbstractNoteInput implements INoteInput
 {
     protected INoteRepeat noteRepeat;
-    protected boolean     isMPEEnabled            = false;
-    protected int         mpePitchBendSensitivity = 48;
 
 
     /**

@@ -42,20 +42,6 @@ public class NoteRepeatCommand<S extends IControlSurface<C>, C extends Configura
      *
      * @param model The model
      * @param surface The surface
-     */
-    public NoteRepeatCommand (final IModel model, final S surface)
-    {
-        super (model, surface);
-
-        this.editMode = EditMode.NONE;
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param model The model
-     * @param surface The surface
      * @param isMode If true there is an edit mode for adjusting the setting (Modes.NOTE_REPEAT)
      *            otherwise there must be a view (Views.NOTE_REPEAT).
      */

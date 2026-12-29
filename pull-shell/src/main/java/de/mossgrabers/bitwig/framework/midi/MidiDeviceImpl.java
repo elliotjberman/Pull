@@ -42,14 +42,6 @@ public class MidiDeviceImpl implements IMidiAccess
 
     /** {@inheritDoc} */
     @Override
-    public IMidiOutput createOutput (final int index)
-    {
-        return new MidiOutputImpl (this.host.getControllerHost (), index);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IMidiInput createInput (final String name, final String... filters)
     {
         return this.createInput (0, name, filters);

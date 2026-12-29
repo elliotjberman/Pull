@@ -39,15 +39,4 @@ public abstract class AbstractSetting implements ISetting
         else
             this.setting.disable ();
     }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setVisible (final boolean visible)
-    {
-        if (visible)
-            this.setting.show ();
-        else
-            this.setting.hide ();
-    }
 }

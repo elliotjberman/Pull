@@ -15,12 +15,6 @@ import de.mossgrabers.framework.observer.IObserverManagement;
 public interface INoteRepeat extends IObserverManagement
 {
     /**
-     * Toggle if note repeat is active.
-     */
-    void toggleActive ();
-
-
-    /**
      * True if note repeat is enabled.
      *
      * @return True if note repeat is enabled

@@ -78,14 +78,6 @@ public class MarkerBankImpl extends AbstractItemBankImpl<CueMarkerBank, IMarker>
 
     /** {@inheritDoc} */
     @Override
-    public void addMarker ()
-    {
-        ((TransportImpl) this.transport).getTransport ().addCueMarkerAtPlaybackPosition ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void selectPreviousItem ()
     {
         this.findAndSelect (false);

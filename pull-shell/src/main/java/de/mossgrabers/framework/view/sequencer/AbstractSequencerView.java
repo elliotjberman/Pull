@@ -395,20 +395,6 @@ public abstract class AbstractSequencerView<S extends IControlSurface<C>, C exte
      * Set or add a note to the active/related note edit mode. Removes the node if already edited.
      * Activates the editor mode.
      *
-     * @param notePosition The position of the note
-     * @param addNote Add the note to the edited notes otherwise clear the already selected and add
-     *            only the new one
-     */
-    public void editNote (final NotePosition notePosition, final boolean addNote)
-    {
-        this.editNote (this.getClip (), notePosition, addNote);
-    }
-
-
-    /**
-     * Set or add a note to the active/related note edit mode. Removes the node if already edited.
-     * Activates the editor mode.
-     *
      * @param clip The MIDI clip
      * @param notePosition The position of the note
      * @param addNote Add the note to the edited notes otherwise clear the already selected and add

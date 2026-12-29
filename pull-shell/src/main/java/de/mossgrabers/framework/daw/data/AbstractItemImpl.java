@@ -21,15 +21,6 @@ public abstract class AbstractItemImpl implements IItem
 
     /**
      * Constructor.
-     */
-    protected AbstractItemImpl ()
-    {
-        this (-1);
-    }
-
-
-    /**
-     * Constructor.
      *
      * @param index The index of the item in a page
      */

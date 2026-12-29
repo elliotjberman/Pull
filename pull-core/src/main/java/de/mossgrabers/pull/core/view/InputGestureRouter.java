@@ -34,8 +34,7 @@ public final class InputGestureRouter
     public Dispatch capture (final CoreEvent event, final CompiledWorkspace current, final ControllerSnapshot snapshot)
     {
         final Dispatch dispatch = this.admit (event, current, snapshot);
-        // The shell reports a press of some buttons it still owns only as the action it runs.
-        if (event instanceof ControllerActionEvent || dispatch.edge != null && dispatch.edge.phase == InputPhase.BEGIN)
+        if (dispatch.edge != null && dispatch.edge.phase == InputPhase.BEGIN)
             this.checkShortcuts (dispatch, current, snapshot);
         return dispatch;
     }
@@ -44,21 +43,22 @@ public final class InputGestureRouter
     private void checkShortcuts (final Dispatch dispatch, final CompiledWorkspace current, final ControllerSnapshot snapshot)
     {
         final Gesture gesture = dispatch.gesture;
-        final Key pressed = dispatch.edge == null ? null : dispatch.edge.key;
+        final Key pressed = dispatch.edge.key;
         final Set<ControlId> down = this.viewSnapshot (snapshot).pressedControls ();
         final Set<ControlId> used = new LinkedHashSet<> ();
         if (gesture != null)
         {
-            gesture.shortcut = this.shortcut (current, pressed, down);
+            // The shell still runs its own command for a button it owns, so such a press completes nothing.
+            gesture.shortcut = gesture.coreOwned ? this.shortcut (current, pressed, down) : null;
             gesture.resetting = gesture.shortcut == null && gesture.binding.parameterTouch && down.contains (Shortcut.DELETE);
             if (gesture.shortcut != null) used.addAll (gesture.shortcut.shortcut ().held ());
             if (gesture.resetting) used.add (Shortcut.DELETE);
         }
-        final boolean button = pressed == null || pressed.kind == InputKind.BUTTON && !pressed.control.equals (Shortcut.SHIFT);
+        final boolean button = pressed.kind == InputKind.BUTTON && !pressed.control.equals (Shortcut.SHIFT);
         if (button || !used.isEmpty ()) used.addAll (Shortcut.MODIFIERS);
         used.retainAll (down);
         used.remove (Shortcut.SHIFT);
-        if (pressed != null) used.remove (pressed.control);
+        used.remove (pressed.control);
         used.forEach (control -> this.use (control, dispatch.immediateEffects));
         if (gesture == null || gesture.shortcut == null || pressed.kind == InputKind.TOUCH) return;
         gesture.receivers = dispatch.receivers = List.of ();

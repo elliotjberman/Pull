@@ -73,15 +73,6 @@ public interface IView extends IFeatureGroup
 
 
     /**
-     * Selects a track in the current page of the current track bank and makes the track visible in
-     * the DAW.
-     *
-     * @param index The index of the track in the page
-     */
-    void selectTrack (int index);
-
-
-    /**
      * Get the key manager.
      *
      * @return The key manager

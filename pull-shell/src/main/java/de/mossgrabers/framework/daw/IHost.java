@@ -44,20 +44,6 @@ public interface IHost
 
 
     /**
-     * Get the version number of the host.
-     *
-     * @return The major and minor version
-     */
-    int [] getVersion ();
-
-
-    /**
-     * Restart the extension.
-     */
-    void restart ();
-
-
-    /**
      * Schedules the given task for execution after the given delay.
      *
      * @param task The task to execute

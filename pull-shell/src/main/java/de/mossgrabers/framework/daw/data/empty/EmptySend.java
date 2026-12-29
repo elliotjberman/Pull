@@ -4,7 +4,6 @@
 
 package de.mossgrabers.framework.daw.data.empty;
 
-import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.daw.data.ISend;
 
 
@@ -31,14 +30,6 @@ public class EmptySend extends EmptyParameter implements ISend
 
     /** {@inheritDoc} */
     @Override
-    public ColorEx getColor ()
-    {
-        return ColorEx.BLACK;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isEnabled ()
     {
         return false;
@@ -50,13 +41,5 @@ public class EmptySend extends EmptyParameter implements ISend
     public void setEnabled (final boolean enabled)
     {
         // No target.
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleEnabled ()
-    {
-        // Intentionally empty
     }
 }

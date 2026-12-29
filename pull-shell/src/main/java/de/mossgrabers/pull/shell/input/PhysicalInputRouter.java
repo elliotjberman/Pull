@@ -276,7 +276,7 @@ public final class PhysicalInputRouter<C>
     {
         if (this.nextSequence == Long.MAX_VALUE)
             throw new IllegalStateException ("Physical input sequence exhausted");
-        return new PhysicalInputEvent<> (this.nextSequence++, this.nanoTime.getAsLong (), generation, input.control (), input.kind (), phase, value, phase == InputPhase.BEGIN ? Optional.ofNullable (stableAction) : Optional.empty ());
+        return new PhysicalInputEvent<> (this.nextSequence++, this.nanoTime.getAsLong (), generation, input.control (), input.kind (), phase, value, Optional.ofNullable (stableAction));
     }
 
 
@@ -294,9 +294,7 @@ public final class PhysicalInputRouter<C>
                 if (existing == null)
                 {
                     final InputRoute route = this.resolveRoute (input);
-                    // An exclusive route owns the physical gesture itself. Carrying the stable
-                    // command's semantic label would discard that physical identity when the event
-                    // crosses into core, which makes distinct row buttons look identical.
+                    // An exclusive route suppresses the stable command, so its action never happens.
                     final ControllerActionIntent routedStableAction = route == InputRoute.EXCLUSIVE ? null : stableAction;
                     final StableDispatch stableDispatch = route == InputRoute.EXCLUSIVE ? StableDispatch.SUPPRESS :
                         this.stableDispatchBarrier.test (input.control (), input.kind (), routedStableAction) ? StableDispatch.DEFER : StableDispatch.RUN;
@@ -311,7 +309,7 @@ public final class PhysicalInputRouter<C>
             else
                 binding = this.gestureBindings.getOrDefault (input, GestureBinding.NONE);
 
-            final PhysicalInputEvent<C> event = this.newEvent (input, phase, value, binding.generation (), binding.stableAction ());
+            final PhysicalInputEvent<C> event = this.newEvent (input, phase, value, binding.generation (), null);
             this.deliverEdge (binding, event, stableCommand);
             return binding.route ();
         }
@@ -349,8 +347,11 @@ public final class PhysicalInputRouter<C>
                 // EXCLUSIVE ownership freezes suppression before any stable barrier is consulted.
             }
         }
-        if (binding.route () != InputRoute.NONE || event.stableAction ().isPresent ())
+        if (binding.route () != InputRoute.NONE)
             this.eventSink.accept (event);
+        // The action comes in addition to a watched press, never instead: the core must know which button is held.
+        if (event.phase () == InputPhase.BEGIN && binding.stableAction () != null)
+            this.eventSink.accept (this.newEvent (new PhysicalInputAddress<> (event.control (), event.kind ()), event.phase (), event.value (), binding.generation (), binding.stableAction ()));
     }
 
 

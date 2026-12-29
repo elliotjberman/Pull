@@ -26,14 +26,6 @@ public interface ISpecificDevice extends IDevice
 
 
     /**
-     * Returns true if the device is a non-DAW plug-in.
-     *
-     * @return True if the device is a non-DAW plug-in
-     */
-    boolean isPlugin ();
-
-
-    /**
      * Is the device expanded?
      *
      * @return True if the device is expanded
@@ -100,27 +92,11 @@ public interface ISpecificDevice extends IDevice
 
 
     /**
-     * Remove an observer for changes of drum pads support.
-     *
-     * @param observer The observer to remove
-     */
-    void removeHasDrumPadsObserver (IValueObserver<Boolean> observer);
-
-
-    /**
      * Does the device support layers? Might still have no layer.
      *
      * @return True if the device has layers
      */
     boolean hasLayers ();
-
-
-    /**
-     * Does the device have slots?
-     *
-     * @return True if the device has slots
-     */
-    boolean hasSlots ();
 
 
     /**
@@ -145,12 +121,4 @@ public interface ISpecificDevice extends IDevice
      * @return The bank
      */
     IDrumPadBank getDrumPadBank ();
-
-
-    /**
-     * Get the name of the preset.
-     *
-     * @return The preset name, if any otherwise an empty string
-     */
-    String getPresetName ();
 }

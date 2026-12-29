@@ -610,17 +610,6 @@ public abstract class AbstractDrumView<S extends IControlSurface<C>, C extends C
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void resetOctave ()
-    {
-        this.keyManager.clearPressedKeys ();
-        this.scales.resetDrumOctave ();
-        this.updateNoteMapping ();
-        this.getDrumDevice ().getDrumPadBank ().scrollTo (this.scales.getDrumOffset (), true);
-    }
-
-
     /**
      * Hook for playing notes with grids which do not use MIDI notes.
      *
@@ -906,17 +895,6 @@ public abstract class AbstractDrumView<S extends IControlSurface<C>, C extends C
         final Optional<ITrack> sel = this.model.getCurrentTrackBank ().getSelectedItem ();
         if (sel.isPresent () && sel.get ().getIndex () == trackIndex)
             this.keyManager.setKeyPressed (note, velocity);
-    }
-
-
-    /**
-     * Set the selected pad.
-     *
-     * @param selectedPad The selected pad
-     */
-    public void setSelectedPad (final int selectedPad)
-    {
-        this.setSelectedPad (selectedPad, 127);
     }
 
 

@@ -64,7 +64,4 @@ public class SessionView extends AbstractView<PushControlSurface, PushConfigurat
 
     @Override
     public boolean isOctaveDownButtonOn () { return false; }
-
-    @Override
-    public void resetOctave () { }
 }

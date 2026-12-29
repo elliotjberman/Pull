@@ -50,7 +50,6 @@ public final class PushControllerPageManager extends ModeManager
     @Override public Modes getPreviousID () { return alias (this.projected.previous ()); }
     @Override public boolean isTemporary () { return this.projected.temporary ().isPresent (); }
     @Override public IMode getActive () { return this.activeBody == null ? this.coreAdapter : this.activeBody; }
-    @Override public IMode getPrevious () { return this.body (this.projected.previous ()); }
 
     public DesiredControllerPageState pageState () { return this.projected; }
     public ControllerPageRef captureSelectedPage () { return this.projected.selected (); }

@@ -36,24 +36,6 @@ public interface IMode extends IFeatureGroup
 
 
     /**
-     * Get the value of the parameter that is controlled by the knob.
-     *
-     * @param index The index of the knob
-     * @return The value or -1
-     */
-    int getKnobValue (int index);
-
-
-    /**
-     * Get the color for a knob or fader, which is controlled by the mode.
-     *
-     * @param index The index of the knob
-     * @return A color index
-     */
-    int getKnobColor (int index);
-
-
-    /**
      * A knob has been touched.
      *
      * @param index The index of the knob
@@ -80,14 +62,6 @@ public interface IMode extends IFeatureGroup
 
 
     /**
-     * Get the index of the touched knob, if any.
-     *
-     * @return The index or -1 if none is touched
-     */
-    int getTouchedKnob ();
-
-
-    /**
      * Check if a knob is touched.
      *
      * @param index The index of the knob
@@ -104,14 +78,6 @@ public interface IMode extends IFeatureGroup
      * @param event The button event
      */
     void onButton (int row, int index, ButtonEvent event);
-
-
-    /**
-     * Select an item.
-     *
-     * @param index The items index
-     */
-    void selectItem (int index);
 
 
     /**
@@ -149,14 +115,6 @@ public interface IMode extends IFeatureGroup
 
 
     /**
-     * Select an item page.
-     *
-     * @param page The index of the page
-     */
-    void selectItemPage (int page);
-
-
-    /**
      * Is there a previous item that can be selected?
      *
      * @return True if there is an item
@@ -186,16 +144,6 @@ public interface IMode extends IFeatureGroup
      * @return True if there is an item
      */
     boolean hasNextItemPage ();
-
-
-    /**
-     * Formats the position range of the currently active page of the bank. If no bank is set or
-     * there is no page an empty string is returned.
-     *
-     * @param format The format to use (e.g. "%d - %d")
-     * @return The formatted range
-     */
-    String formatPageRange (final String format);
 
 
     /**

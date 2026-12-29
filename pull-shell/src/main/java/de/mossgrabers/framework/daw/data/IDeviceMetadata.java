@@ -17,12 +17,4 @@ public interface IDeviceMetadata
      * @return The name
      */
     String name ();
-
-
-    /**
-     * Get the long name of the device for identification (e.g. adds type).
-     *
-     * @return The full name
-     */
-    String fullName ();
 }

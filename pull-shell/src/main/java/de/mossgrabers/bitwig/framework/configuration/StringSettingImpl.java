@@ -44,14 +44,6 @@ public class StringSettingImpl extends AbstractSetting implements IStringSetting
 
     /** {@inheritDoc} */
     @Override
-    public String get ()
-    {
-        return this.stringValue.get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void addValueObserver (final IValueObserver<String> observer)
     {
         this.stringValue.addValueObserver (observer::update);

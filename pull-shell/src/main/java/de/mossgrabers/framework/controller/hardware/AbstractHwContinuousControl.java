@@ -123,18 +123,6 @@ public abstract class AbstractHwContinuousControl extends AbstractHwInputControl
 
     /** {@inheritDoc} */
     @Override
-    public void replaceTouchCommand (final TriggerCommand command)
-    {
-        if (this.touchCommand == null)
-            throw new IllegalStateException ("Cannot replace the command of a control without a touch binding");
-        if (command == null)
-            throw new IllegalArgumentException ("command must not be null");
-        this.touchCommand = command;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public final void installTouchEventArbitrator (final ButtonEventArbitrator arbitrator)
     {
         if (this.touchCommand == null)
@@ -188,15 +176,6 @@ public abstract class AbstractHwContinuousControl extends AbstractHwInputControl
     public boolean isLongTouched ()
     {
         return this.legacyTouchState == ButtonEvent.LONG;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void addOutput (final IntSupplier supplier, final IntConsumer consumer)
-    {
-        this.supplier = supplier;
-        this.consumer = consumer;
     }
 
 

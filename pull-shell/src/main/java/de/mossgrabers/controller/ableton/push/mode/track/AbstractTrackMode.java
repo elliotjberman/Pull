@@ -17,7 +17,6 @@ import de.mossgrabers.framework.daw.data.ISend;
 import de.mossgrabers.framework.daw.data.ITrack;
 import de.mossgrabers.framework.daw.data.bank.ISendBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
-import de.mossgrabers.framework.daw.resource.ChannelType;
 import de.mossgrabers.framework.featuregroup.ModeManager;
 import de.mossgrabers.framework.mode.Modes;
 import de.mossgrabers.framework.parameter.IParameter;
@@ -311,28 +310,5 @@ public abstract class AbstractTrackMode extends BaseMode<ITrack>
         if (mode != null && mode.ordinal () >= Modes.SEND1.ordinal () && mode.ordinal () <= Modes.SEND8.ordinal ())
             return 2 + mode.ordinal () - Modes.SEND1.ordinal ();
         return -1;
-    }
-
-
-    protected String formatPanValue (final int value)
-    {
-        final double bipolarValue = 2.0 * this.model.getValueChanger ().toNormalizedValue (value) - 1.0;
-        final int amount = (int) Math.round (100.0 * Math.abs (bipolarValue));
-        if (amount == 0)
-            return "C";
-        return (bipolarValue < 0 ? "L " : "R ") + amount;
-    }
-
-
-    /**
-     * Update the group type, if it is an opened group.
-     *
-     * @param track The track for which to get the type
-     * @return The type
-     */
-    protected ChannelType updateType (final ITrack track)
-    {
-        final ChannelType type = track.getType ();
-        return type == ChannelType.GROUP && track.isGroupExpanded () ? ChannelType.GROUP_OPEN : type;
     }
 }

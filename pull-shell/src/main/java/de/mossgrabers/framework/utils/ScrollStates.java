@@ -21,17 +21,6 @@ public class ScrollStates
 
 
     /**
-     * Can it go left?
-     *
-     * @return True if left is active
-     */
-    public boolean canScrollLeft ()
-    {
-        return this.canScrollLeft;
-    }
-
-
-    /**
      * Set left state.
      *
      * @param canScrollLeft True to enable going left
@@ -39,17 +28,6 @@ public class ScrollStates
     public void setCanScrollLeft (final boolean canScrollLeft)
     {
         this.canScrollLeft = canScrollLeft;
-    }
-
-
-    /**
-     * Can it go right?
-     *
-     * @return True if right is active
-     */
-    public boolean canScrollRight ()
-    {
-        return this.canScrollRight;
     }
 
 
@@ -65,17 +43,6 @@ public class ScrollStates
 
 
     /**
-     * Can it go up?
-     *
-     * @return True if up is active
-     */
-    public boolean canScrollUp ()
-    {
-        return this.canScrollUp;
-    }
-
-
-    /**
      * Set up state.
      *
      * @param canScrollUp True to enable going up
@@ -83,17 +50,6 @@ public class ScrollStates
     public void setCanScrollUp (final boolean canScrollUp)
     {
         this.canScrollUp = canScrollUp;
-    }
-
-
-    /**
-     * Can it go down?
-     *
-     * @return True if down is active
-     */
-    public boolean canScrollDown ()
-    {
-        return this.canScrollDown;
     }
 
 

@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 
 
 /**
@@ -65,23 +64,6 @@ public class FeatureGroupManager<E extends Enum<E>, F extends IFeatureGroup>
     public F get (final E featureGroupId)
     {
         return this.featureGroups.get (featureGroupId);
-    }
-
-
-    /**
-     * Get the feature group with the given name.
-     *
-     * @param featureGroupName The name of a feature group
-     * @return The feature group or null if no feature group with that name is registered
-     */
-    public E get (final String featureGroupName)
-    {
-        for (final Entry<E, F> entry: this.featureGroups.entrySet ())
-        {
-            if (featureGroupName.equals (entry.getValue ().getName ()))
-                return entry.getKey ();
-        }
-        return null;
     }
 
 
@@ -240,17 +222,6 @@ public class FeatureGroupManager<E extends Enum<E>, F extends IFeatureGroup>
     public void setPreviousID (final E featureGroupID)
     {
         this.previousID = featureGroupID;
-    }
-
-
-    /**
-     * Get the previous view.
-     *
-     * @return The previous view, might be null if not set
-     */
-    public F getPrevious ()
-    {
-        return this.previousID == null ? null : this.get (this.previousID);
     }
 
 

@@ -41,13 +41,4 @@ public class PushMasterVolumeCommand extends AbstractContinuousCommand<PushContr
 
         this.model.getMasterTrack ().changeVolume (value);
     }
-
-
-    /**
-     * Notify the active mode.
-     */
-    public void notifyMode ()
-    {
-        this.surface.getDisplay ().notify ("Master Volume");
-    }
 }

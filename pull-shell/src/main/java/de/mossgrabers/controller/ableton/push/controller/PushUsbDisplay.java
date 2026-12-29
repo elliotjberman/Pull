@@ -157,15 +157,4 @@ public class PushUsbDisplay
             }
         }
     }
-
-
-    /**
-     * Check if the send executor is shutdown.
-     *
-     * @return True if shutdown
-     */
-    public boolean isShutdown ()
-    {
-        return this.sendExecutor.isShutdown ();
-    }
 }

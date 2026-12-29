@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
@@ -52,24 +51,19 @@ class SessionBankHostTest
 
 
     @Test
-    void rejectsAStopPreparedForAFormerVisibleBankIdentity ()
+    void aStopForAFormerWindowDoesNothing ()
     {
         final Fixture fixture = new Fixture ();
         fixture.host.refresh ();
-        final SessionBankSnapshot initial = fixture.host.snapshot ();
-        final StopSessionBankEffect effect = new StopSessionBankEffect (initial.generation (), initial.shape (), true);
-        final SessionBankHost.PreparedStop prepared = fixture.host.prepare (effect);
+        final StopSessionBankEffect stop = new StopSessionBankEffect (fixture.host.snapshot ().generation ());
 
         fixture.first.channelId = "replacement";
-        fixture.host.apply (prepared);
+        fixture.host.apply (stop);
+        fixture.host.refresh ();
+        fixture.host.apply (stop);
         assertTrue (fixture.stopAlternatives.isEmpty ());
 
-        fixture.host.refresh ();
-        assertEquals (initial.generation () + 1, fixture.host.snapshot ().generation ());
-        assertThrows (IllegalArgumentException.class, () -> fixture.host.prepare (effect));
-
-        final SessionBankSnapshot replacement = fixture.host.snapshot ();
-        fixture.host.apply (fixture.host.prepare (new StopSessionBankEffect (replacement.generation (), replacement.shape (), true)));
+        fixture.host.apply (new StopSessionBankEffect (fixture.host.snapshot ().generation ()));
         assertEquals (List.of (Boolean.TRUE), fixture.stopAlternatives);
     }
 

@@ -8,7 +8,6 @@ import de.mossgrabers.framework.configuration.Configuration;
 import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.controller.display.IDisplay;
 import de.mossgrabers.framework.controller.display.IGraphicDisplay;
-import de.mossgrabers.framework.controller.grid.ILightGuide;
 import de.mossgrabers.framework.controller.grid.IPadGrid;
 import de.mossgrabers.framework.controller.hardware.BindType;
 import de.mossgrabers.framework.controller.hardware.IHwAbsoluteKnob;
@@ -25,7 +24,6 @@ import de.mossgrabers.framework.daw.midi.IMidiOutput;
 import de.mossgrabers.framework.featuregroup.ModeManager;
 import de.mossgrabers.framework.featuregroup.ViewManager;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
@@ -116,14 +114,6 @@ public interface IControlSurface<C extends Configuration>
 
 
     /**
-     * Get the light guide.
-     *
-     * @return The light guide
-     */
-    ILightGuide getLightGuide ();
-
-
-    /**
      * Get the MIDI output.
      *
      * @return The output
@@ -146,15 +136,6 @@ public interface IControlSurface<C extends Configuration>
      *            the outgoing note.
      */
     void setKeyTranslationTable (int [] table);
-
-
-    /**
-     * Get the mapping of MIDI notes to the MIDI notes sent to the DAW.
-     *
-     * @return The table has 128 items. The index is the incoming note, the value at the index the
-     *         outgoing note.
-     */
-    int [] getKeyTranslationTable ();
 
 
     /**
@@ -217,50 +198,12 @@ public interface IControlSurface<C extends Configuration>
 
 
     /**
-     * Test if the trigger with the given button ID is long pressed.
-     *
-     * @param buttonID The ID of the button to test
-     * @return True if long pressed
-     */
-    boolean isLongPressed (ButtonID buttonID);
-
-
-    /**
      * Sets a trigger as consumed which prevents LONG and UP events following a DOWN event for a
      * trigger.
      *
      * @param buttonID The trigger to set as consumed
      */
     void setTriggerConsumed (ButtonID buttonID);
-
-
-    /**
-     * Test if the consumed flag is set for a trigger.
-     *
-     * @param buttonID The trigger to set as consumed
-     * @return The consumed flag
-     */
-    boolean isTriggerConsumed (ButtonID buttonID);
-
-
-    /**
-     * Update the lighting of a trigger (if the trigger has light), sending on the default midi
-     * channel.
-     *
-     * @param cc The trigger
-     * @param value The color / brightness depending on the controller
-     */
-    void setTrigger (int cc, int value);
-
-
-    /**
-     * Update the lighting of a trigger (if the trigger has light).
-     *
-     * @param channel The MIDI channel to use
-     * @param cc The trigger
-     * @param value The color / brightness depending on the controller
-     */
-    void setTrigger (int channel, int cc, int value);
 
 
     /**
@@ -299,23 +242,6 @@ public interface IControlSurface<C extends Configuration>
      * @return The button or null if not created
      */
     IHwButton getButton (ButtonID buttonID);
-
-
-    /**
-     * Get a light that was created with the given ID.
-     *
-     * @param outputID The output ID
-     * @return The light or null if not created
-     */
-    IHwLight getLight (OutputID outputID);
-
-
-    /**
-     * Get all lights.
-     *
-     * @return The lights
-     */
-    Collection<IHwLight> getLights ();
 
 
     /**
@@ -478,30 +404,6 @@ public interface IControlSurface<C extends Configuration>
      * @return The surface factory
      */
     IHwSurfaceFactory getSurfaceFactory ();
-
-
-    /**
-     * Unbind MIDI commands from all input controls.
-     */
-    void unbindAllInputControls ();
-
-
-    /**
-     * Re-bind MIDI commands from all input controls.
-     */
-    void rebindAllInputControls ();
-
-
-    /**
-     * Unbind MIDI commands from the grid.
-     */
-    void unbindGrid ();
-
-
-    /**
-     * Bind MIDI commands again to the grid.
-     */
-    void rebindGrid ();
 
 
     /**

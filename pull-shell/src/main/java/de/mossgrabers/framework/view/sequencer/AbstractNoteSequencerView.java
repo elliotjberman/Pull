@@ -349,14 +349,6 @@ public abstract class AbstractNoteSequencerView<S extends IControlSurface<C>, C 
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void resetOctave ()
-    {
-        this.updateOctave (this.offsetY);
-    }
-
-
     /**
      * Calculates how many semi-notes are between the first and last 'pad'.
      *

@@ -30,19 +30,6 @@ public final class LightInfo
 
 
     /**
-     * Constructor.
-     *
-     * @param color The main color
-     * @param blinkColor If a different code is necessary for blinking (if supported by controller)
-     * @param fast Blink fast if true
-     */
-    public LightInfo (final int color, final int blinkColor, final boolean fast)
-    {
-        this.setColors (color, blinkColor, fast);
-    }
-
-
-    /**
      * Set all pad info values at once.
      *
      * @param color The color
@@ -72,18 +59,6 @@ public final class LightInfo
     public int getColor ()
     {
         return this.color;
-    }
-
-
-    /**
-     * Set the color of the pad.
-     *
-     * @param color The color
-     */
-    public void setColor (final int color)
-    {
-        this.color = color;
-        this.encode ();
     }
 
 

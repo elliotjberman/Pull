@@ -22,7 +22,6 @@ import de.mossgrabers.framework.daw.data.bank.ISendBank;
 import de.mossgrabers.framework.daw.data.empty.EmptyParameter;
 import de.mossgrabers.framework.daw.data.empty.EmptySendBank;
 import de.mossgrabers.framework.daw.resource.ChannelType;
-import de.mossgrabers.framework.observer.IValueObserver;
 import de.mossgrabers.framework.parameter.IParameter;
 
 
@@ -34,8 +33,6 @@ import de.mossgrabers.framework.parameter.IParameter;
 public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements IChannel
 {
     private static final int                    MAX_RESOLUTION = 16384;
-    private static final int                    CLIP_BORDER    = 16241;
-    private static final UUID                   EQ_PLUS_ID     = UUID.fromString ("e4815188-ba6f-4d14-bcfc-2dcb8f778ccb");
 
     protected final IValueChanger               valueChanger;
 
@@ -49,9 +46,6 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
 
     private int                                 vuLeft;
     private int                                 vuRight;
-    private int                                 vuPeakLeft;
-    private int                                 vuPeakRight;
-    private int                                 vuPeakLastVolume;
 
 
     /**
@@ -189,22 +183,6 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
 
     /** {@inheritDoc} */
     @Override
-    public String getVolumeStr ()
-    {
-        return this.volumeParameter.getDisplayedValue ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getVolumeStr (final int limit)
-    {
-        return this.volumeParameter.getDisplayedValue (limit);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public int getVolume ()
     {
         return this.volumeParameter.getValue ();
@@ -216,14 +194,6 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
     public void changeVolume (final int control)
     {
         this.volumeParameter.changeValue (control);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setVolume (final int value)
-    {
-        this.volumeParameter.setValue (value);
     }
 
 
@@ -245,22 +215,6 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
 
     /** {@inheritDoc} */
     @Override
-    public void setVolumeIndication (final boolean indicate)
-    {
-        this.volumeParameter.setIndication (indicate);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getModulatedVolume ()
-    {
-        return this.volumeParameter.getModulatedValue ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IParameter getPanParameter ()
     {
         return this.panParameter;
@@ -269,81 +223,9 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
 
     /** {@inheritDoc} */
     @Override
-    public String getPanStr ()
-    {
-        return this.panParameter.getDisplayedValue ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getPanStr (final int limit)
-    {
-        return this.panParameter.getDisplayedValue (limit);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public int getPan ()
     {
         return this.panParameter.getValue ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void changePan (final int control)
-    {
-        this.panParameter.changeValue (control);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPan (final int value)
-    {
-        this.panParameter.setValue (value);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void resetPan ()
-    {
-        this.panParameter.resetValue ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void touchPan (final boolean isBeingTouched)
-    {
-        this.panParameter.touchValue (isBeingTouched);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setPanIndication (final boolean indicate)
-    {
-        this.panParameter.setIndication (indicate);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getModulatedPan ()
-    {
-        return this.panParameter.getModulatedValue ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IParameter getMuteParameter ()
-    {
-        return this.muteParameter;
     }
 
 
@@ -368,14 +250,6 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
     public void toggleMute ()
     {
         this.deviceChain.mute ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public IParameter getSoloParameter ()
-    {
-        return this.soloParameter;
     }
 
 
@@ -430,22 +304,6 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
 
     /** {@inheritDoc} */
     @Override
-    public int getVu ()
-    {
-        return (int) Math.round ((this.vuLeft + this.vuRight) * this.valueChanger.getUpperBound () / (double) MAX_RESOLUTION / 2.0);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean getVuClipState ()
-    {
-        return this.getVuLeftClipState () || this.getVuRightClipState ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public int getVuLeft ()
     {
         return this.vuLeft * this.valueChanger.getUpperBound () / MAX_RESOLUTION;
@@ -454,65 +312,9 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
 
     /** {@inheritDoc} */
     @Override
-    public boolean getVuLeftClipState ()
-    {
-        return this.vuLeft >= CLIP_BORDER;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public int getVuRight ()
     {
         return this.vuRight * this.valueChanger.getUpperBound () / MAX_RESOLUTION;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean getVuRightClipState ()
-    {
-        return this.vuRight >= CLIP_BORDER;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getVuPeakLeft ()
-    {
-        this.checkPeakVolume ();
-
-        final int vuLeftAdjusted = this.getVuLeft ();
-        if (vuLeftAdjusted > this.vuPeakLeft)
-            this.vuPeakLeft = vuLeftAdjusted;
-        return this.vuPeakLeft;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getVuPeakRight ()
-    {
-        this.checkPeakVolume ();
-
-        final int vuRightAdjusted = this.getVuRight ();
-        if (vuRightAdjusted > this.vuPeakRight)
-            this.vuPeakRight = vuRightAdjusted;
-        return this.vuPeakRight;
-    }
-
-
-    /**
-     * If the volume has changed, reset the maximum peak value.
-     */
-    protected void checkPeakVolume ()
-    {
-        final int volume = this.volumeParameter.getValue ();
-        if (this.vuPeakLastVolume == volume)
-            return;
-        this.vuPeakLastVolume = volume;
-        this.vuPeakLeft = 0;
-        this.vuPeakRight = 0;
     }
 
 
@@ -566,23 +368,6 @@ public class ChannelImpl extends AbstractDeviceChainImpl<Channel> implements ICh
     public void enter ()
     {
         // Intentionally empty
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void addEqualizerDevice ()
-    {
-        if (this.doesExist ())
-            this.deviceChain.endOfDeviceChainInsertionPoint ().insertBitwigDevice (EQ_PLUS_ID);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void addColorObserver (final IValueObserver<ColorEx> observer)
-    {
-        this.deviceChain.color ().addValueObserver ( (red, green, blue) -> observer.update (new ColorEx (red, green, blue)));
     }
 
 

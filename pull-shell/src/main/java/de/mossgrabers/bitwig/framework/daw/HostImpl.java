@@ -14,8 +14,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import com.bitwig.extension.api.graphics.BitmapFormat;
 import com.bitwig.extension.controller.api.ControllerHost;
@@ -46,8 +44,6 @@ import de.mossgrabers.framework.utils.ConsoleLogger;
  */
 public class HostImpl implements IHost
 {
-    private static final Pattern               VERSION_PATTERN        = Pattern.compile ("(\\d+)\\.(\\d+)");
-
     private static final List<IDeviceMetadata> INSTRUMENT_METADATA    = new ArrayList<> ();
     private static final List<IDeviceMetadata> AUDIO_EFFECTS_METADATA = new ArrayList<> ();
     private final ControllerHost   host;
@@ -95,36 +91,6 @@ public class HostImpl implements IHost
     public String getName ()
     {
         return this.host.getHostProduct ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int [] getVersion ()
-    {
-        final Matcher m = VERSION_PATTERN.matcher (this.host.getHostVersion ());
-        if (!m.find ())
-            return new int []
-            {
-                1,
-                0
-            };
-
-        final int major = Integer.parseInt (m.group (1));
-        final int minor = Integer.parseInt (m.group (2));
-        return new int []
-        {
-            major,
-            minor
-        };
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void restart ()
-    {
-        this.host.restart ();
     }
 
 

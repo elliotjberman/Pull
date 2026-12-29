@@ -28,7 +28,6 @@ public abstract class AbstractMode<S extends IControlSurface<C>, C extends Confi
     /** Color identifier for a mode button which is highlighted (second row). */
     public static final String BUTTON_COLOR2_HI = "BUTTON_COLOR2_HI";
 
-    protected boolean          isAbsolute;
     protected boolean          isActive;
 
     private boolean []         isKnobTouched;
@@ -40,14 +39,11 @@ public abstract class AbstractMode<S extends IControlSurface<C>, C extends Confi
      * @param name The name of the mode
      * @param surface The control surface
      * @param model The model
-     * @param isAbsolute If true the value change is happening with a setter otherwise relative
      *            change method is used
      */
-    protected AbstractMode (final String name, final S surface, final IModel model, final boolean isAbsolute)
+    protected AbstractMode (final String name, final S surface, final IModel model)
     {
         super (name, surface, model);
-
-        this.isAbsolute = isAbsolute;
     }
 
 
@@ -75,38 +71,11 @@ public abstract class AbstractMode<S extends IControlSurface<C>, C extends Confi
     }
 
 
-    /**
-     * Get if absolute or relative value changing is enabled for the mode.
-     *
-     * @return True if absolute mode is on
-     */
-    public boolean isAbsolute ()
-    {
-        return this.isAbsolute;
-    }
-
-
     /** {@inheritDoc} */
     @Override
     public void onKnobValue (final int index, final int value)
     {
         // Intentionally empty
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getKnobValue (final int index)
-    {
-        return 0;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getKnobColor (final int index)
-    {
-        return 0;
     }
 
 
@@ -153,19 +122,6 @@ public abstract class AbstractMode<S extends IControlSurface<C>, C extends Confi
 
     /** {@inheritDoc} */
     @Override
-    public int getTouchedKnob ()
-    {
-        for (int i = 0; i < this.isKnobTouched.length; i++)
-        {
-            if (this.isKnobTouched[i])
-                return i;
-        }
-        return -1;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isKnobTouched (final int index)
     {
         return index < this.isKnobTouched.length && this.isKnobTouched[index];
@@ -175,14 +131,6 @@ public abstract class AbstractMode<S extends IControlSurface<C>, C extends Confi
     /** {@inheritDoc} */
     @Override
     public void onButton (final int row, final int index, final ButtonEvent event)
-    {
-        // Intentionally empty
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void selectItem (final int index)
     {
         // Intentionally empty
     }
@@ -230,14 +178,6 @@ public abstract class AbstractMode<S extends IControlSurface<C>, C extends Confi
 
     /** {@inheritDoc} */
     @Override
-    public void selectItemPage (final int page)
-    {
-        // Intentionally empty
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean hasPreviousItem ()
     {
         return false;
@@ -265,14 +205,6 @@ public abstract class AbstractMode<S extends IControlSurface<C>, C extends Confi
     public boolean hasNextItemPage ()
     {
         return false;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String formatPageRange (final String format)
-    {
-        return "";
     }
 
 
