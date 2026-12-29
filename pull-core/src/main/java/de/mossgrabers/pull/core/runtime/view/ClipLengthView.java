@@ -202,10 +202,10 @@ public final class ClipLengthView implements ControllerView
             return NONE;
         if (!clip.loopEnabled ())
             return clip.playStart () + clip.progress () * (clip.playStop () - clip.playStart ());
-        // Before its first repeat, a clip that starts outside its loop start plays another region
-        // than the loop, and Bitwig does not say which one the progress refers to.
-        if (clip.loopCount () == 0 && clip.playStart () != clip.loopStart ())
-            return NONE;
-        return clip.loopStart () + clip.progress () * clip.loopLength ();
+        // Bitwig measures from the play start if it lies before the loop, on every repeat.
+        final double start = Math.min (clip.playStart (), clip.loopStart ());
+        final double position = start + clip.progress () * (clip.loopStart () + clip.loopLength () - start);
+        // A clip that starts inside its loop reports no progress until its first steps are played.
+        return clip.loopCount () == 0 && position < clip.playStart () ? NONE : position;
     }
 }

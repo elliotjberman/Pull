@@ -77,7 +77,7 @@ class ClipLengthViewTest
     }
 
     @Test
-    void showsNoPlayingPadWhileThisClipIsNotPlayingOrItsPositionIsUnknown ()
+    void showsNoPlayingPadWhileThisClipIsNotPlayingOrPlaysPastTheGrid ()
     {
         final Fixture f = new Fixture ();
         f.loop (4, 16);
@@ -88,13 +88,42 @@ class ClipLengthViewTest
         f.transportPlaying = false;
         assertEquals (Map.of (), f.blinks ());
         f.transportPlaying = true;
-        f.playStart = 0;
-        assertEquals (Map.of (), f.blinks (), "the first pass from outside the loop covers another region");
-        f.loopCount = 1;
-        assertEquals (Set.of (2), f.blinks ().keySet ());
         f.loop (0, 1000);
         f.progress = 0.75;
         assertEquals (Map.of (), f.blinks (), "a position past the last pad has no pad");
+    }
+
+    @Test
+    void anIntroBeforeTheLoopIsPartOfTheProgressOnEveryRepeat ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (16, 8);
+        f.playStart = 8;
+        f.playing = true;
+        f.progress = 0;
+        assertEquals (Set.of (2), f.blinks ().keySet ());
+        f.progress = 63 / 64.0;
+        assertEquals (Set.of (5), f.blinks ().keySet ());
+        f.loopCount = 1;
+        f.progress = 0.5;
+        assertEquals (Set.of (4), f.blinks ().keySet (), "the first repeat begins at the loop start");
+        assertEquals (Set.of (4, 5), f.lit (BLUE));
+    }
+
+    @Test
+    void aClipThatStartsInsideItsLoopShowsNoPadBeforeItsStart ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 16);
+        f.playStart = 8;
+        f.playing = true;
+        f.progress = 0;
+        assertEquals (Map.of (), f.blinks (), "just launched, no step played yet");
+        f.progress = 0.5;
+        assertEquals (Set.of (2), f.blinks ().keySet ());
+        f.loopCount = 1;
+        f.progress = 0;
+        assertEquals (Set.of (0), f.blinks ().keySet ());
     }
 
     @Test

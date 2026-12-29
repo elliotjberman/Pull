@@ -21,7 +21,9 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
  * @param playStart Where the clip starts to play
  * @param playStop Where the clip stops to play when it does not loop
  * @param playing Whether this clip is the one playing on its track
- * @param progress How far playback is through the playing region, from 0 to 1 in steps of 1/64
+ * @param progress How far playback is, from 0 to 1 in steps of 1/64. It covers a looping clip from its
+ *            play start or loop start, whichever is first, to the loop end, and any other clip from
+ *            play start to play stop.
  * @param loopCount How many times the playing clip has looped
  */
 public record LauncherClipSnapshot (String channelId, int sceneIndex, RgbColor color, boolean loopEnabled, double loopStart, double loopLength, double playStart, double playStop, boolean playing, double progress, int loopCount)
