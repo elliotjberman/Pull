@@ -27,6 +27,7 @@ public final class ControllerPages
     private final TrackDetailsView trackDetails;
     private final CompiledWorkspace trackColor;
     private final ControllerPageCompositions.Background note;
+    private final ControllerPageCompositions.Background timeline;
     private final ControllerPageCompositions.Background drum;
     private final ControllerPageCompositions.Background drumLegacy;
     private final ControllerPageCompositions.Background session;
@@ -42,6 +43,7 @@ public final class ControllerPages
         final List<ControllerView> drumViews = List.of (new DrumPlayPadView (), new DrumOctaveView (), new DrumFillView (), drumControls, new DrumRateView ());
         final ControllerView legacyDisplay = new LegacyPageDisplayView (navigation);
         final List<ControllerView> legacyPage = List.of (legacyDisplay);
+        this.timeline = background ("Clip Timeline", SessionBankShape.empty (), List.of (new ClipTimelineView ()), true, false, legacyPage);
         this.note = background ("Pull", SessionBankShape.empty (), List.of (), true, false, legacyPage);
         this.drum = background ("Pull Drum", SessionBankShape.empty (), drumViews, true, true, legacyPage);
         this.drumLegacy = background ("Pull Drum", SessionBankShape.empty (), drumViews, true, false, legacyPage);
@@ -73,7 +75,7 @@ public final class ControllerPages
             shared.add (new Page (PageId.send (index), List.of (GlobalMixerControlsView.send (index, navigation), footer), mixerNavigation));
         final List<Page> normal = new ArrayList<> (shared);
         normal.add (normalTrack);
-        for (final var background: List.of (this.note, this.drum, this.drumLegacy, this.session, this.sessionPending))
+        for (final var background: List.of (this.note, this.timeline, this.drum, this.drumLegacy, this.session, this.sessionPending))
             this.compositions.register (controls, background, normal, this.trackDetails);
         shared.add (vsTrack);
         this.compositions.register (controls, this.vsLive, shared, this.trackDetails);
@@ -110,6 +112,7 @@ public final class ControllerPages
         if (selection.pendingDestination () == WorkspaceSelection.Destination.SESSION) return this.sessionPending;
         if (selection.pendingDestination () == WorkspaceSelection.Destination.NOTE) return this.note;
         if (selection.selectedDestination () == WorkspaceSelection.Destination.SESSION || selection.selectedDestination () != WorkspaceSelection.Destination.NOTE && "SESSION".equals (snapshot.bridge ().layout ().viewId ())) return this.session;
+        if ("CLIP_LENGTH".equals (snapshot.bridge ().layout ().viewId ())) return this.timeline;
         if (snapshot.bridge ().layout ().drumLayoutActive ()) return snapshot.bridge ().layout ().drumControllerEngaged () ? this.drum : this.drumLegacy;
         return this.note;
     }

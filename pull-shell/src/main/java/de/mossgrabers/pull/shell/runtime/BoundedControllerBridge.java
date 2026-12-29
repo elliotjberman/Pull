@@ -112,6 +112,7 @@ final class BoundedControllerBridge implements ControllerBridge
     private final IModel model;
     private final ITransport transport;
     private final ISelectedTrackNoteTarget selectedTarget;
+    private final LauncherClipHost launcherClip;
     /** The track the pads address: the selected track, or an engaged child of the selected group. */
     private final IPadsNoteTarget padsTarget;
     private final MidiShortCallback noteInputMidiSender;
@@ -196,6 +197,7 @@ final class BoundedControllerBridge implements ControllerBridge
         this.log = Objects.requireNonNull (log, "log");
         this.parameterTargets = new ParameterTargetHost (surface, model, selectedTarget, this.log, retainedTracks, retainedDevices);
         this.masterCommands = new MasterCommandHost (model, log);
+        this.launcherClip = LauncherClipHost.observe (model.getNoteClip (0, 0), model.getProject ()::getIdentity);
         this.controllerState = new ControllerStateHost (this.padsTarget, surface.getControllerWorkspaceHost (), this::resetNoteInputMidiState);
         this.controllerMappings = controllerMappings;
         this.sessionBank = new SessionBankHost (surface.getSessionBankRegistry (), model.getProject ()::getIdentity, this.log::warn);
@@ -251,7 +253,8 @@ final class BoundedControllerBridge implements ControllerBridge
         final boolean selectedRequested = requested.includes (BridgeSubscription.SELECTED_TRACK);
         final boolean drumRequested = requested.includes (BridgeSubscription.DRUM_PADS);
         final boolean noteViewRequested = requested.includes (BridgeSubscription.NOTE_VIEW);
-        final TrackSnapshot selectedState = selectedRequested || drumRequested || noteViewRequested ? this.selectedTarget.snapshot () : null;
+        final boolean launcherRequested = requested.includes (BridgeSubscription.LAUNCHER_CLIP);
+        final TrackSnapshot selectedState = selectedRequested || drumRequested || noteViewRequested || launcherRequested ? this.selectedTarget.snapshot () : null;
         final TrackSnapshot padsState = !drumRequested && !noteViewRequested ? null : this.padsTarget == this.selectedTarget ? selectedState : this.padsTarget.snapshot ();
         final TrackSnapshot selected = selectedRequested ? selectedState : TrackSnapshot.empty ();
         final boolean sessionClipsRequested = requested.includes (BridgeSubscription.SESSION_CLIPS);
@@ -299,7 +302,8 @@ final class BoundedControllerBridge implements ControllerBridge
         this.masterCommands.refresh (monotonicTimeNanos, masterRequested, projectRequested);
         final MasterSnapshot master = masterRequested ? this.masterCommands.snapshot () : MasterSnapshot.empty ();
         final ProjectSnapshot project = projectRequested ? this.masterCommands.projectSnapshot () : ProjectSnapshot.empty ();
-        final ControllerBridgeSnapshot refreshed = new ControllerBridgeSnapshot (transportState, selected, sessionBankState, layout, noteView, noteRepeat, this.drumSnapshot, parameters, controllerMappingFeedback, master, project, requested.includes (BridgeSubscription.AUTOMATION) && this.automation != null ? this.automation.snapshot () : AutomationSnapshot.empty (), requested.includes (BridgeSubscription.ENCODER_CONFIGURATION) ? new EncoderConfigurationSnapshot (true, this.valueChanger.getUpperBound (), this.valueChanger.getStepSize (), this.surface.getConfiguration ().getKnobSensitivityDefault (), this.surface.getConfiguration ().getKnobSensitivitySlow ()) : EncoderConfigurationSnapshot.empty (), currentTrackBankState, requested.includes (BridgeSubscription.TRANSPORT_SETTINGS) && this.transportSettings != null ? this.transportSettings.snapshot () : TransportSettingsSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? this.controllerSettings.snapshot () : de.mossgrabers.pull.core.api.ControllerSettingsSnapshot.empty (), this.applicationUi.refresh (requested.includes (BridgeSubscription.APPLICATION_UI)), this.surface.getModeManager ().requests (requested.includes (BridgeSubscription.CONTROLLER_PAGES)), requested.includes (BridgeSubscription.BROWSER) ? this.browser : BrowserSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_HARDWARE) ? this.captureControllerHardware () : ControllerHardwareSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_PAGE_DISPLAY) ? this.pageDisplayObserver.capture (this.surface, this.model, this.parameterTargets.deviceParameterOwner (), this.parameterTargets.noteParameterOwner ()) : de.mossgrabers.pull.core.api.ControllerPageDisplaySnapshot.empty ());
+        final ControllerBridgeSnapshot refreshed = new ControllerBridgeSnapshot (transportState, selected, sessionBankState, layout, noteView, noteRepeat, this.drumSnapshot, parameters, controllerMappingFeedback, master, project, requested.includes (BridgeSubscription.AUTOMATION) && this.automation != null ? this.automation.snapshot () : AutomationSnapshot.empty (), requested.includes (BridgeSubscription.ENCODER_CONFIGURATION) ? new EncoderConfigurationSnapshot (true, this.valueChanger.getUpperBound (), this.valueChanger.getStepSize (), this.surface.getConfiguration ().getKnobSensitivityDefault (), this.surface.getConfiguration ().getKnobSensitivitySlow ()) : EncoderConfigurationSnapshot.empty (), currentTrackBankState, requested.includes (BridgeSubscription.TRANSPORT_SETTINGS) && this.transportSettings != null ? this.transportSettings.snapshot () : TransportSettingsSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? this.controllerSettings.snapshot () : de.mossgrabers.pull.core.api.ControllerSettingsSnapshot.empty (), this.applicationUi.refresh (requested.includes (BridgeSubscription.APPLICATION_UI)), this.surface.getModeManager ().requests (requested.includes (BridgeSubscription.CONTROLLER_PAGES)), requested.includes (BridgeSubscription.BROWSER) ? this.browser : BrowserSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_HARDWARE) ? this.captureControllerHardware () : ControllerHardwareSnapshot.empty (), requested.includes (BridgeSubscription.CONTROLLER_PAGE_DISPLAY) ? this.pageDisplayObserver.capture (this.surface, this.model, this.parameterTargets.deviceParameterOwner (), this.parameterTargets.noteParameterOwner ()) : de.mossgrabers.pull.core.api.ControllerPageDisplaySnapshot.empty (),
+            this.launcherClip == null ? de.mossgrabers.pull.core.api.LauncherClipSnapshot.empty () : this.launcherClip.sample (launcherRequested ? selectedState : null));
         if (refreshed.equals (this.snapshot))
             return false;
 
@@ -502,7 +506,8 @@ final class BoundedControllerBridge implements ControllerBridge
             this.snapshot.controllerPages (),
             this.snapshot.browser (),
             this.snapshot.controllerHardware (),
-            this.snapshot.pageDisplay ());
+            this.snapshot.pageDisplay (),
+            this.snapshot.launcherClip ());
         return true;
     }
 
@@ -588,6 +593,12 @@ final class BoundedControllerBridge implements ControllerBridge
     @Override
     public ControllerBridge.PreparedAction prepare (final CoreEffect effect, final Map<ParameterTargetRef, ControllerBridge.ParameterLease> parameterLeases)
     {
+        if (effect instanceof final de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect range)
+        {
+            if (this.launcherClip == null || this.snapshot.launcherClip ().target ().filter (range.target ()::equals).isEmpty ())
+                throw new IllegalArgumentException ("Launcher clip range requires its exact observed target");
+            return new LauncherClipHost.Range (range);
+        }
         if (effect instanceof final SetControllerMappingStorageEffect storage)
             return new PreparedControllerMappingStorage (storage);
         Objects.requireNonNull (effect, "effect");
@@ -734,6 +745,12 @@ final class BoundedControllerBridge implements ControllerBridge
     @Override
     public void apply (final ControllerBridge.PreparedAction action)
     {
+        if (action instanceof final LauncherClipHost.Range range)
+        {
+            if (this.selectedTargetIsCurrent (range.effect ().target ().channelId ()))
+                this.launcherClip.apply (range, this.selectedTarget.getChannelID ());
+            return;
+        }
         if (action instanceof final PreparedControllerMappingStorage storage)
         {
             if (this.controllerMappingContextMatches (storage.effect ().context ()))

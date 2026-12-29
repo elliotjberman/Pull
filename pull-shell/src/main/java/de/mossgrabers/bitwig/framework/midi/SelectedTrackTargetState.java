@@ -91,7 +91,7 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
         this.targetCanHoldNotes = checkedTarget.canHoldNoteData ();
         this.targetCanHoldAudio = checkedTarget.canHoldAudioData ();
         this.targetGroup = checkedTarget.isGroup ();
-        this.targetGroupExpanded = checkedTarget.isGroupExpanded ();
+        this.targetGroupExpanded = checkedTarget.isGroupExpandedInMixer ();
         this.targetActivated = checkedTarget.isActivated ();
         this.targetArmed = checkedTarget.arm ();
         this.targetMonitorMode = checkedTarget.monitorMode ();

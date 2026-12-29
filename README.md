@@ -3,6 +3,20 @@
 An opinionated Push 2 controller for Bitwig Studio, built around a live-set workflow.
 Based on [DrivenByMoss](https://github.com/git-moss/DrivenByMoss).
 
+## Bitwig 6.2 beta experiment
+
+This branch requires controller API 26 and a matching Pull shell. Use a separate test
+profile and disposable projects. Keep the extension out of the performance profile.
+
+On an audio track, select a launcher clip and press Note to open Clip Length. Scene
+buttons 1–3 choose 1, 4 or 16 pads per bar. Tap a pad or hold one and release another
+to set the play and loop range. The grid runs left to right from the top row.
+
+For a playing loop whose play and loop bounds match, the current pad flashes green
+(white on green clips). A step covering a whole pad gives a moving light. A step
+spanning multiple pads leaves the ordinary clip colors in place. One-shots and clips
+with a lead-in keep their steady range display. See the [scratch checks](TESTING.md#launcher-clip-progress).
+
 ## Build and install
 
 Install JDK 21, Maven and Git, then run `mvn clean package`. The reactor embeds the current core

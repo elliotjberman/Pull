@@ -1,6 +1,6 @@
 # Pull architecture
 
-Working source: Core API 69, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 70, checkpoint schema 6, Bitwig API 26 beta. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
@@ -120,7 +120,8 @@ are separate paths. The shared lifecycle does not make unmigrated shell handlers
 | Track Details | Core selected-track switches, lights, display and track Color. Cursor pin and MIDI Edit Channel retain their existing controller-setting bindings. |
 | Layer and Clip Color | Physical pad drawing, target selection and click/return remain frozen. |
 | Optional Clip piano roll | Specialized rendering is deferred unchanged. |
-| Clip/note editing gestures, clip length, Chords/Piano/Program Change, sequencers, Raindrops and alternate drum layouts | Remaining stable musical/editing controls and non-page feedback; core Note/Layout selection does not migrate the selected implementation. |
+| Audio Clip Length | Core owns range edits, resolution, scene and grid lights over one selected launcher clip. Clip Length keeps the native note map silent. |
+| Other clip/note editing gestures, Chords/Piano/Program Change, sequencers, Raindrops and alternate drum layouts | Remaining stable musical/editing controls and non-page feedback; core Note/Layout selection does not migrate the selected implementation. |
 | Global knobs and standalone commands | Stable Tempo/Master/play-position variants and touch notifications; New, Duplicate, Delete, Double, Quantize, Convert and footswitch commands. Core handling of a modifier chord does not migrate its standalone command. |
 
 Plain Session uses an 8×8 grid; VS composes upper Session with Project Macros, a track footer
@@ -168,6 +169,7 @@ Shift pages eight. Light refresh is a single end-of-flush pass, so observer burs
 | Retained track cursors | 64 slots: 52 mix, two device/page, one note editor, one eight-slot clip scanner, eight one-slot launch actuators. Private flat 64-track discovery; explicit overflow, project/UUID/assignment fences, later host readiness, exact retirement. Unrequested pool sampling is idle after its initial catalog. |
 | Retained Device pages | Two pinned child devices, each with a named independent eight-remote page. Opaque child generations, later device equality, unfiltered page/slot addresses and coherent property observations, invalidation revisions; retiring cleanup keeps its own resource. |
 | Retained note editor | One pooled track with a pinned 128-step × 128-key clip window; at most 128 selected cells. Project/clip/grid/selection revisions, independent readback, per-note Snapback values. API 25 has no grid ACK or stable note ID; observed deletion permanently retires the captured generation. |
+| Launcher clip | The existing 0×0 editor cursor supplies one selected slot and its track's progress. Only the active Clip Length background requests this state. Project, channel UUID, absolute scene, cursor revision and selection loss fence the target. Range edits recheck the current target at submission. A replacement in place without an observable target change cannot be distinguished. |
 | Selected-track clips | Shared pooled scanner and launch resources. Core requests target UUID and absolute scene page; no other-track catalog. Accepted pages accumulate clips in scene order for the current target only; selection/existence and scene-count changes invalidate catalog generation/IDs. Two coherent host samples precede page readiness; held actuators retain exact cleanup independent of scanning. |
 | Drum | Nine fixed positions on a track: the first Drum Machine in its chain and the instruments of the first eight layers of its root instrument or FX Layer; up to eight machines, sixteen pads each. No cursor devices or equality values. Full instances on the private selection-following track and on one group-child proxy that is kept pinned; presence-only instances on the selected track's first eight children. Legacy Drum64 retains its 64-pad windows on the selected track. [Contract](docs/drum-machines.md). |
 | Deferred navigation | One pending selection per sibling bank, one parent-track proxy per nonempty bank; project/parent/cursor/count and row-position fences. One group-entry owner per native cursor, one submitted selection and one latest continuation. |

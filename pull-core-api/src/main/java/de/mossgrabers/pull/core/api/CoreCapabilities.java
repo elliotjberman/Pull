@@ -38,6 +38,9 @@ public final class CoreCapabilities
     /** Selected-target-fenced persistence of one controller Note-view preference. */
     public static final String EFFECT_NOTE_VIEW_PREFERENCE = "effect.note-view-preference";
 
+    /** Absolute range writes to a generation-fenced launcher clip. */
+    public static final String EFFECT_LAUNCHER_CLIP_RANGE = "effect.launcher-clip-range";
+
     /** Replayable lease over the stable note-repeat engine. */
     public static final String OUTPUT_NOTE_REPEAT = "output.note-repeat";
 

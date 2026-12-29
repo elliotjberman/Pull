@@ -51,6 +51,29 @@ mvn -o -pl pull-shell -am test
 For changes touching Bitwig API objects, follow `AGENTS.md` and run the complete package build with
 deprecation reporting before the live smoke test.
 
+## Launcher clip progress
+
+Use an isolated Bitwig 6.2 beta profile and a disposable project. Observe the live
+lease and checkpoint requirements in [AGENTS.md](AGENTS.md). Keep API 26 builds
+away from the performance profile. After verifying the loaded build, use the
+[debugger](#push-debugger-surface-preview) for routed Note, scene and pad gestures.
+Compare the clip editor playhead to later host read-back and actual transmitted pad
+colors. A submitted launch or range change proves neither.
+
+- At 120 BPM in 4/4, try two- and four-bar audio loops starting at zero on the
+  16-pads-per-bar grid. Check the first and last visible pads and two loop wraps.
+  The SDK reports progress in steps of 1/64. The prototype treats each code as
+  the lower edge of a uniform interval. Verify rounding, cadence and loop counter
+  ordering on the host. A step spanning two pads must show no playback marker.
+- Enter during playback, change the arranger loop, and select a stopped slot on
+  the playing track. Another track playing the same scene must never supply its
+  progress. Stop, queued launches, pinning to another target, recording, groups,
+  one-shots and mismatched play/loop ranges must not yield a false play marker.
+- Test a nonzero loop start with matching play bounds. Change resolution during
+  a held range, switch tracks and return, then release. A cancelled gesture must
+  leave the old and new clip untouched. After a fresh single-pad or two-pad edit,
+  confirm the new range in Bitwig before accepting the new grid.
+
 ## Drum machines
 
 `DrumMachinesTest` runs the lookup against a strict native-proxy fake: any host call the lookup
