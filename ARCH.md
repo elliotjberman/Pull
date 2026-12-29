@@ -9,7 +9,8 @@ and adds one target-fenced monitor-mode write. It requires a matched shell insta
 
 API 69 publishes whether each parameter has automation data and whether anything in the project
 overrides its automation. Bitwig does not say which parameter is overridden, so a project macro counts
-as overridden only after it was turned or reset on the Push and a later snapshot reports an override.
+as overridden only after it was turned or reset on the Push during playback and a later snapshot reports
+an override.
 Overrides made elsewhere, and restoring a single parameter while others stay overridden, are not visible.
 
 Drum Machines are read from fixed bank positions on the pads track: the instruments of the first

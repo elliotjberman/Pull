@@ -114,6 +114,18 @@ class AutomationDotCoreTest
     }
 
     @Test
+    void turningWhileStoppedIsNotAnOverrideEvenIfAnotherMacroIsOverridden ()
+    {
+        this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
+        this.overridden = true;
+        this.playing = false;
+        this.observe ();
+        this.host.controllerMotion (PushControlIds.continuous ("KNOB2"), InputKind.RELATIVE, 1);
+        this.observe ();
+        assertEquals (Map.of (0, OVERRIDDEN, 1, ACTIVE), this.dots ());
+    }
+
+    @Test
     void anotherProjectStartsClean ()
     {
         this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);

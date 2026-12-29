@@ -13,8 +13,8 @@ import java.util.Set;
 
 /**
  * Automated parameters which were taken over from the controller. Bitwig only reports that something
- * in the project is overridden, not what. A parameter counts once it was moved here and a later
- * snapshot reports an override. Overrides made anywhere else stay unknown.
+ * in the project is overridden, not what. A parameter counts once it was moved here during playback
+ * and a later snapshot reports an override. Overrides made anywhere else stay unknown.
  */
 public final class AutomationOverrides
 {
@@ -50,6 +50,9 @@ public final class AutomationOverrides
     /** The controller asked to change this parameter. */
     void move (final ParameterTargetSnapshot target, final ControllerSnapshot snapshot)
     {
+        // Bitwig only overrides during playback. While stopped, play returns to the automation.
+        if (!snapshot.bridge ().transport ().playing ())
+            return;
         if (writing (snapshot))
             this.overridden.remove (target.identity ());
         else if (target.automated ())
