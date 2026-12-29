@@ -7,8 +7,12 @@
   Bitwig, or driving state-changing Push debugger input, enter `tools/with-pull-live --owner LABEL`.
   Keep that shell open through exact-build activation and the complete live smoke test; `exit`
   releases the lease. Do not acquire and release it around only the install/reload step.
-- If the live environment is owned, continue useful offline work or report live verification as
-  pending. Do not bypass the lease with raw copy, publication, process-lifecycle, or debug commands.
+- If the live environment is owned, or Elliot is in the studio, continue useful offline work.
+  Do not bypass the lease with raw copy, publication, process-lifecycle, or debug commands.
+- `tools/studio` shows whether Elliot is in, who has the lease and who is waiting. When a change needs
+  live verification, get in line with `studio use` instead of stopping with it pending, and run
+  `studio done` when finished. Run `studio in` or `studio out` only when Elliot says so, and pass
+  `--elliot-asked` only when Elliot told you, in this session, to use Bitwig now.
 - Read-only log and status inspection may proceed without the lease, but do not treat observations
   made during another owner's test as evidence for a different build.
 

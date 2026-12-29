@@ -4,7 +4,19 @@ set -euo pipefail
 
 usage ()
 {
-    echo "Usage: tools/with-pull-live [--owner LABEL] [-- COMMAND [ARG ...]]" >&2
+    cat >&2 <<'USAGE'
+Usage: tools/with-pull-live [--owner LABEL] [--wait] [--elliot-asked] [-- COMMAND [ARG ...]]
+
+Holds the one shared Bitwig/Push lease while COMMAND (or a shell) runs.
+  --owner LABEL   Say what you are doing; Elliot and other agents see it.
+  --wait          Queue until the lease is free, Elliot is out of the studio and
+                  the Mac's screen is unlocked. Without it, fail at once with
+                  status 75 when any of those is not so.
+  --elliot-asked  Run while Elliot is in the studio. Only when Elliot
+                  asked you, in this session, to use Bitwig now.
+Agent sessions can use the shorter tools/studio use and done.
+See who has the lease, who is waiting and whether Elliot is in: tools/studio
+USAGE
 }
 
 repository_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,6 +24,10 @@ lock_dir="${PULL_LIVE_LOCK_DIR:-${HOME}/.drivenbymoss/pull/locks}"
 lock_file="${lock_dir}/live.lock"
 owner_file="${lock_dir}/live.owner"
 owner="${PULL_LIVE_OWNER:-}"
+studio_file="${lock_dir}/studio"
+requests_dir="${lock_dir}/requests"
+wait_for_turn=false
+elliot_asked=false
 
 while (( $# > 0 ))
 do
@@ -20,6 +36,14 @@ do
             (( $# >= 2 )) || { usage; exit 64; }
             owner="$2"
             shift 2
+            ;;
+        --wait)
+            wait_for_turn=true
+            shift
+            ;;
+        --elliot-asked)
+            elliot_asked=true
+            shift
             ;;
         --)
             shift
@@ -58,29 +82,132 @@ then
     owner="$(basename "$repository_dir")"
 fi
 
-mkdir -p "$lock_dir"
-exec 9>"$lock_file"
-lock_status=0
-if [[ "$(uname -s)" == "Darwin" ]]
+mkdir -p "$lock_dir" "$requests_dir"
+
+# Each waiting process has a file that sorts oldest first. It is the line for the lease, and how
+# tools/studio shows Elliot which sessions want Bitwig.
+if [[ -n "${CLAUDE_CODE_SESSION_ID:-}" ]]
 then
-    lockf -s -t 0 9 || lock_status=$?
-elif command -v flock >/dev/null 2>&1
+    app="claude"
+    session="$CLAUDE_CODE_SESSION_ID"
+elif [[ -n "${CODEX_THREAD_ID:-}" ]]
 then
-    flock -n 9 || lock_status=$?
+    app="codex"
+    session="$CODEX_THREAD_ID"
 else
-    echo "Pull live locking requires lockf on macOS or flock on this platform." >&2
-    exit 69
+    app="terminal"
+    session=""
 fi
-if (( lock_status != 0 ))
-then
-    echo "The Pull live environment is already in use." >&2
-    if [[ -f "$owner_file" ]]
+waiting_file="${requests_dir}/$(date +%s)-$$.waiting"
+
+describe_session ()
+{
+    printf 'owner=%s\n' "$owner"
+    printf 'branch=%s\n' "$(git -C "$repository_dir" branch --show-current 2>/dev/null || true)"
+    printf 'worktree=%s\n' "$repository_dir"
+    printf 'directory=%s\n' "$PWD"
+    printf 'app=%s\n' "$app"
+    printf 'session=%s\n' "$session"
+    printf 'pid=%s\n' "$$"
+    printf 'elliot_asked=%s\n' "$elliot_asked"
+    printf 'started=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+}
+
+kept_out_by_elliot ()
+{
+    [[ "$elliot_asked" != true ]] && grep -qx 'mode=in' "$studio_file" 2>/dev/null
+}
+
+# Bitwig stalls behind the macOS lock screen, so a turn there would be wasted. The line pauses instead.
+screen_is_locked ()
+{
+    [[ "$elliot_asked" != true ]] &&
+        [[ "$(ioreg -n Root -d1 -a 2>/dev/null | grep -A1 '<key>IOConsoleLocked</key>')" == *'<true/>'* ]]
+}
+
+is_my_turn ()
+{
+    [[ "$wait_for_turn" == true && "$elliot_asked" != true ]] || return 0
+    local file pid
+    for file in "$requests_dir"/*.waiting
+    do
+        [[ "$file" != "$waiting_file" ]] || return 0
+        pid="${file##*-}"
+        pid="${pid%.waiting}"
+        kill -0 "$pid" 2>/dev/null && return 1
+        rm -f "$file"
+    done
+    return 0
+}
+
+take_lock ()
+{
+    exec 9>"$lock_file"
+    lock_status=0
+    if [[ "$(uname -s)" == "Darwin" ]]
     then
-        sed 's/^/  /' "$owner_file" >&2
+        lockf -s -t 0 9 || lock_status=$?
+    elif command -v flock >/dev/null 2>&1
+    then
+        flock -n 9 || lock_status=$?
+    else
+        echo "Pull live locking requires lockf on macOS or flock on this platform." >&2
+        exit 69
     fi
-    echo "Continue with offline work and retry after that owner finishes." >&2
-    exit 75
-fi
+    # Elliot may have flipped the switch while this process was taking the lock.
+    if (( lock_status == 0 )) && ! kept_out_by_elliot
+    then
+        return 0
+    fi
+    exec 9>&-
+    return 1
+}
+
+explain_refusal ()
+{
+    if kept_out_by_elliot
+    then
+        echo "Elliot is in the studio using Bitwig, so agents stay out of it." >&2
+    elif screen_is_locked
+    then
+        echo "The Mac's screen is locked, so the line for Bitwig is paused until Elliot unlocks it." >&2
+    else
+        echo "The Pull live environment is already in use." >&2
+        [[ ! -f "$owner_file" ]] || grep -v '^token=' "$owner_file" | sed 's/^/  /' >&2 || true
+    fi
+}
+
+trap 'rm -f "$waiting_file" "${requests_dir}/.$$.tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+# --elliot-asked always queues briefly: the studio switch holds the lock and has to step aside.
+give_up_after=0
+[[ "$elliot_asked" != true ]] || give_up_after=$(( SECONDS + 5 ))
+announced=false
+until ! kept_out_by_elliot && is_my_turn && ! screen_is_locked && take_lock
+do
+    if [[ "$wait_for_turn" != true ]] && (( SECONDS >= give_up_after ))
+    then
+        explain_refusal
+        echo "Continue with offline work and get in line with --wait." >&2
+        exit 75
+    fi
+    if [[ "$announced" != true ]]
+    then
+        announced=true
+        describe_session > "${requests_dir}/.$$.tmp"
+        mv "${requests_dir}/.$$.tmp" "$waiting_file"
+        if [[ "$wait_for_turn" == true ]]
+        then
+            explain_refusal
+            echo "Waiting as ${owner}." >&2
+        fi
+    fi
+    sleep 0.5
+done
+rm -f "$waiting_file"
 
 lock_token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 owner_temp="${owner_file}.$$"
@@ -91,12 +218,8 @@ cleanup ()
 trap cleanup EXIT
 
 {
-    printf 'owner=%s\n' "$owner"
-    printf 'branch=%s\n' "$(git -C "$repository_dir" branch --show-current 2>/dev/null || true)"
-    printf 'worktree=%s\n' "$repository_dir"
-    printf 'pid=%s\n' "$$"
+    describe_session
     printf 'token=%s\n' "$lock_token"
-    printf 'started=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 } > "$owner_temp"
 mv "$owner_temp" "$owner_file"
 
@@ -118,9 +241,16 @@ stop_child ()
     fi
     exit "$status"
 }
-trap 'stop_child INT 130' INT
+# Bash makes background commands ignore INT, so Ctrl-C has to stop the child with TERM.
+trap 'stop_child TERM 130' INT
 trap 'stop_child TERM 143' TERM
 trap 'stop_child HUP 129' HUP
+
+# Keep the display on until this process ends, so the Mac does not lock itself in the middle of a turn.
+if command -v caffeinate >/dev/null 2>&1
+then
+    caffeinate -d -w "$$" 9>&- </dev/null >/dev/null 2>&1 &
+fi
 
 echo "Pull live environment acquired by ${owner}." >&2
 set +e
