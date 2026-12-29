@@ -22,6 +22,12 @@ wait_for_file ()
     fail "timed out waiting for $1"
 }
 
+# The lease waits while the Mac's screen is locked; these tests must not depend on that.
+mkdir "${test_root}/bin"
+printf '#!/bin/sh\n' > "${test_root}/bin/ioreg"
+chmod +x "${test_root}/bin/ioreg"
+export PATH="${test_root}/bin:${PATH}"
+
 lock_dir="${test_root}/locks"
 export PULL_LIVE_LOCK_DIR="$lock_dir"
 ready="${test_root}/ready"
