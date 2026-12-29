@@ -40,6 +40,7 @@ import de.mossgrabers.pull.core.view.ViewProfile;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 
@@ -78,6 +79,14 @@ public final class MasterControlView implements ControllerView
             new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT),
             new SurfaceClaim (SurfaceArea.DISPLAY_BOTTOM_STRIP, SurfaceClaim.Kind.OUTPUT)),
         Set.of ());
+
+    private final AutomationOverrides overrides;
+
+
+    public MasterControlView (final AutomationOverrides overrides)
+    {
+        this.overrides = Objects.requireNonNull (overrides, "overrides");
+    }
 
 
     @Override
@@ -185,7 +194,7 @@ public final class MasterControlView implements ControllerView
         if (!master.available ())
             return ViewOutput.empty ();
 
-        final PageVisuals visuals = MasterPageRenderer.render (MixerPageProjections.master (snapshot));
+        final PageVisuals visuals = MasterPageRenderer.render (MixerPageProjections.master (snapshot, this.overrides));
         return new ViewOutput (visuals.lights (), Map.of (), visuals.display (), ControllerPadGridOverlay.inactive (), ControllerDisplayOverlay.inactive (), DesiredNotePerformance.inactive (), DesiredNoteRepeat.unowned (), DesiredControllerMappings.empty ());
     }
 

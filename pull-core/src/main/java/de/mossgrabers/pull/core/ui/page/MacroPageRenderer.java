@@ -10,6 +10,7 @@ import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.DisplayTextAlignment;
 import de.mossgrabers.pull.core.api.output.DisplayTextFit;
 import de.mossgrabers.pull.core.api.output.RgbColor;
+import de.mossgrabers.pull.core.ui.component.AutomationDot;
 import de.mossgrabers.pull.core.ui.component.ParameterValue;
 import de.mossgrabers.pull.core.ui.component.RingMeter;
 import de.mossgrabers.pull.core.ui.component.Toggle;
@@ -54,33 +55,14 @@ public final class MacroPageRenderer
         final RgbColor meterText = brightness (METER_TEXT, control.touched ());
         commands.add (new DisplayCommand.TextBox (control.label (), left + CONTENT_LEFT, LABEL_TOP, CONTENT_WIDTH, LABEL_HEIGHT, DisplayTextAlignment.LEFT, meterText, LABEL_FONT, LABEL_MIN_FONT, DisplayTextFit.SHRINK_ELLIPSIS));
         drawValue (commands, left, control.displayedValue (), meterText);
-        drawAutomation (commands, left, control);
         if (control.widget () != MacroPagePresentation.Widget.RING)
         {
             Toggle.append (commands, left + CONTENT_LEFT, RING_CENTER_Y, control.widget () == MacroPagePresentation.Widget.TOGGLE_ON, meterOn);
+            AutomationDot.onCurve (commands, left + CONTENT_LEFT + PageStyle.TOGGLE_WIDTH - PageStyle.TOGGLE_HEIGHT / 2, RING_CENTER_Y, PageStyle.TOGGLE_HEIGHT / 2, control.automation ());
             return;
         }
         RingMeter.append (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, control.value (), meterOff, meterOn, RING);
-    }
-
-
-    /** A dot tucked against the top right curve of the ring or toggle, clear of the value it shows. */
-    private static void drawAutomation (final ArrayList<DisplayCommand> commands, final double left, final MacroPagePresentation.Control control)
-    {
-        final RgbColor color = switch (control.automation ())
-        {
-            case NONE -> null;
-            case ACTIVE -> AUTOMATION_ACTIVE;
-            case OVERRIDDEN -> AUTOMATION_OVERRIDDEN;
-            case WRITING -> AUTOMATION_WRITING;
-        };
-        if (color == null)
-            return;
-        final boolean ring = control.widget () == MacroPagePresentation.Widget.RING;
-        final double curve = ring ? RING.radius () + RING.dotRadius () : PageStyle.TOGGLE_HEIGHT / 2;
-        final double curveCenterX = left + CONTENT_LEFT + (ring ? RING.radius () : PageStyle.TOGGLE_WIDTH - curve);
-        final double offset = (curve + AUTOMATION_DOT_GAP + AUTOMATION_DOT_RADIUS) * Math.sqrt (0.5);
-        commands.add (new DisplayCommand.Circle (curveCenterX + offset, RING_CENTER_Y - offset, AUTOMATION_DOT_RADIUS, color));
+        AutomationDot.onCurve (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, RING.radius () + RING.dotRadius (), control.automation ());
     }
 
 

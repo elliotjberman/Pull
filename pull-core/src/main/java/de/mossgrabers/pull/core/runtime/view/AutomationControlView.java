@@ -63,9 +63,6 @@ public final class AutomationControlView implements ControllerView
         }).changingParameters ());
     }
 
-    /** Present around every page, so overrides stay known while another page is open. */
-    @Override public void reconcile (final ControllerSnapshot snapshot) { this.state.overrides ().observe (snapshot); }
-
     @Override public void deactivate () { this.presses.clear (); }
 
     @Override

@@ -2,42 +2,36 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.testing;
 
-import de.mossgrabers.pull.core.api.AutomationSnapshot;
-import de.mossgrabers.pull.core.api.AutomationWriteMode;
-import de.mossgrabers.pull.core.api.ClipCatalogSnapshot;
-import de.mossgrabers.pull.core.api.ControlId;
-import de.mossgrabers.pull.core.api.ControllerBridgeSnapshot;
-import de.mossgrabers.pull.core.api.ParameterBridgeSnapshot;
-import de.mossgrabers.pull.core.api.ParameterSlot;
-import de.mossgrabers.pull.core.api.ParameterTargetIdentitySnapshot;
-import de.mossgrabers.pull.core.api.ParameterTargetKind;
-import de.mossgrabers.pull.core.api.ParameterTargetRef;
-import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
-import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.TransportSnapshot;
+import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.runtime.PullCoreProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** The project macros' automation dots, from host state and knob input to drawn output. */
+/** Automation dots on every page with parameters, from host state and knob input to drawn output. */
 class AutomationDotCoreTest
 {
     private static final RgbColor ACTIVE = new RgbColor (143, 164, 255);
     private static final RgbColor OVERRIDDEN = new RgbColor (39, 217, 39);
     private static final RgbColor WRITING = new RgbColor (255, 0, 0);
+    private static final Map<Integer, RgbColor> BOTH_ACTIVE = Map.of (0, ACTIVE, 1, ACTIVE);
+    private static final Map<Integer, RgbColor> FIRST_OVERRIDDEN = Map.of (0, OVERRIDDEN, 1, ACTIVE);
     private static final ControlId KNOB = PushControlIds.continuous ("KNOB1");
 
     private final FakeCoreHost host = new FakeCoreHost (new PullCoreProvider ().create (), new PullCoreProvider ().descriptor ().requiredCapabilities (), ClipCatalogSnapshot.empty (), Map.of (), Set.of ());
+    private String page = "";
     private String displayed = "64 units";
     private String project = "project-a";
     private boolean automated = true;
@@ -50,71 +44,93 @@ class AutomationDotCoreTest
     void openMacros ()
     {
         this.host.start (Optional.empty ());
+        this.open ("USER");
+    }
+
+    @ParameterizedTest
+    @ValueSource (strings = { "USER", "TRACK", "VOLUME", "PAN", "SEND1", "MASTER", "DEVICE_PARAMS", "DEVICE_LAYER_VOLUME" })
+    void everyPageShowsWhichParameterWasTakenOver (final String page)
+    {
+        this.open (page);
+        assertEquals (BOTH_ACTIVE, this.dots ());
+        this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
+        assertEquals (BOTH_ACTIVE, this.dots (), "a submitted turn is not host read-back");
+        this.overridden = true;
         this.observe ();
+        assertEquals (FIRST_OVERRIDDEN, this.dots ());
+
+        this.open ("SCALES");
+        this.host.advance (Duration.ofSeconds (5));
+        this.open (page);
+        assertEquals (FIRST_OVERRIDDEN, this.dots (), "other pages do not forget it");
+
+        this.overridden = false;
+        this.observe ();
+        assertEquals (BOTH_ACTIVE, this.dots (), "restoring automation gives it back");
+        this.overridden = true;
+        this.observe ();
+        assertEquals (BOTH_ACTIVE, this.dots (), "a new override needs a new turn");
+        this.automated = false;
+        this.observe ();
+        assertEquals (Map.of (), this.dots ());
     }
 
     @Test
-    void dotFollowsReportedAutomationOnKnobsAndToggles ()
+    void theSameParameterIsOverriddenOnEveryPageShowingIt ()
     {
-        for (final String value: new String [] { "64 units", "On", "Off" })
+        this.open ("VOLUME");
+        this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
+        this.overridden = true;
+        this.open ("TRACK");
+        assertEquals (FIRST_OVERRIDDEN, this.dots ());
+    }
+
+    @Test
+    void theMasterKnobTakesOverTheMasterVolume ()
+    {
+        this.open ("MASTER");
+        this.host.parameterMutation (PushControlIds.continuous ("MASTER_KNOB"), this.parameter (ParameterSlot.MASTER_VOLUME, "project-master", this.project, 0));
+        this.overridden = true;
+        this.observe ();
+        assertEquals (FIRST_OVERRIDDEN, this.dots ());
+    }
+
+    @Test
+    void togglesHaveDotsToo ()
+    {
+        for (final String value: new String [] { "On", "Off" })
         {
             this.displayed = value;
-            this.automated = true;
             this.observe ();
-            assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots (), value);
-            this.automated = false;
-            this.observe ();
-            assertEquals (Map.of (), this.dots (), value);
+            assertEquals (BOTH_ACTIVE, this.dots (), value);
         }
     }
 
     @Test
-    void turningAnAutomatedMacroMarksOnlyItOnceBitwigReportsTheOverride ()
-    {
-        this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots (), "a submitted turn is not host read-back");
-        this.overridden = true;
-        this.observe ();
-        assertEquals (Map.of (0, OVERRIDDEN, 1, ACTIVE), this.dots ());
-
-        this.press ("SCALES");
-        this.host.advance (Duration.ofSeconds (5));
-        this.press ("USER");
-        assertEquals (Map.of (0, OVERRIDDEN, 1, ACTIVE), this.dots (), "other pages do not forget it");
-
-        this.overridden = false;
-        this.observe ();
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots (), "restoring automation gives it back");
-        this.overridden = true;
-        this.observe ();
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots (), "a new override needs a new turn");
-    }
-
-    @Test
-    void resettingAMacroAlsoTakesItOver ()
+    void resettingAParameterAlsoTakesItOver ()
     {
         this.host.controllerButton (PushControlIds.button ("DELETE"), true);
         this.host.controllerTouch (KNOB, true);
         this.overridden = true;
         this.observe ();
-        assertEquals (Map.of (0, OVERRIDDEN, 1, ACTIVE), this.dots ());
+        assertEquals (FIRST_OVERRIDDEN, this.dots ());
     }
 
     @Test
-    void overridesFromElsewhereAreNotAttributedToAMacro ()
+    void overridesFromElsewhereAreNotAttributedToAParameter ()
     {
         this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
         this.host.advance (Duration.ofSeconds (2));
         this.overridden = true;
         this.observe ();
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots ());
+        assertEquals (BOTH_ACTIVE, this.dots ());
         this.host.controllerTouch (KNOB, true);
         this.observe ();
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots (), "touching alone changes nothing");
+        assertEquals (BOTH_ACTIVE, this.dots (), "touching alone changes nothing");
     }
 
     @Test
-    void turningWhileStoppedIsNotAnOverrideEvenIfAnotherMacroIsOverridden ()
+    void turningWhileStoppedIsNotAnOverrideEvenIfAnotherParameterIsOverridden ()
     {
         this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
         this.overridden = true;
@@ -122,7 +138,7 @@ class AutomationDotCoreTest
         this.observe ();
         this.host.controllerMotion (PushControlIds.continuous ("KNOB2"), InputKind.RELATIVE, 1);
         this.observe ();
-        assertEquals (Map.of (0, OVERRIDDEN, 1, ACTIVE), this.dots ());
+        assertEquals (FIRST_OVERRIDDEN, this.dots ());
     }
 
     @Test
@@ -131,48 +147,39 @@ class AutomationDotCoreTest
         this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
         this.overridden = true;
         this.observe ();
-        this.project = "project-b";
-        this.observe ();
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots ());
-        this.project = "project-a";
-        this.observe ();
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots ());
+        for (final String next: new String [] { "project-b", "project-a" })
+        {
+            this.project = next;
+            this.observe ();
+            assertEquals (BOTH_ACTIVE, this.dots ());
+        }
     }
 
     @Test
-    void touchedMacroIsRedOnlyWhileItsMovesAreRecorded ()
-    {
-        this.automated = false;
-        this.writing = true;
-        this.observe ();
-        assertEquals (Map.of (), this.dots ());
-        this.touched = true;
-        this.observe ();
-        assertEquals (Map.of (0, WRITING), this.dots (), "also before the first point exists");
-        this.playing = false;
-        this.observe ();
-        assertEquals (Map.of (), this.dots ());
-    }
-
-    @Test
-    void recordingOverAnOverriddenMacroGivesItBackToAutomation ()
+    void touchedParameterIsRedWhileItsMovesAreRecordedAndThenBlue ()
     {
         this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
         this.overridden = true;
-        this.observe ();
         this.writing = true;
         this.touched = true;
         this.observe ();
+        assertEquals (Map.of (0, WRITING, 1, ACTIVE), this.dots ());
         this.host.controllerMotion (KNOB, InputKind.RELATIVE, 1);
         this.touched = false;
         this.observe ();
-        assertEquals (Map.of (0, ACTIVE, 1, ACTIVE), this.dots ());
+        assertEquals (BOTH_ACTIVE, this.dots (), "recording ends the override");
+        this.playing = false;
+        this.touched = true;
+        this.observe ();
+        assertEquals (BOTH_ACTIVE, this.dots (), "nothing is recorded while stopped");
     }
 
-    private void press (final String button)
+    private void open (final String page)
     {
-        this.host.controllerButton (PushControlIds.button (button), true);
-        this.host.controllerButton (PushControlIds.button (button), false);
+        this.page = page;
+        this.observe ();
+        this.host.requestPage (LegacyControllerPageRequest.Operation.SELECT, page);
+        this.observe ();
     }
 
     /** Deliver the current host state as a later snapshot. */
@@ -180,14 +187,43 @@ class AutomationDotCoreTest
     {
         final Map<ParameterSlot, ParameterTargetSnapshot> slots = new LinkedHashMap<> ();
         for (int index = 0; index < 2; index++)
-            slots.put (ParameterSlot.projectRemote (index), new ParameterTargetSnapshot (target (index), "Macro " + index, 64, 64, this.displayed, -1, 0.5, Optional.empty (), this.automated, new ParameterTargetIdentitySnapshot ("project-remote", this.project, 0, index)));
-        final var parameters = new ParameterBridgeSnapshot (slots, Map.of (), this.touched ? Set.of (target (0)) : Set.of ());
+        {
+            this.add (slots, ParameterSlot.projectRemote (index), "project-remote", this.project, index);
+            this.add (slots, ParameterSlot.trackVolume (index), "channel-volume", "track-" + index, 0);
+            this.add (slots, ParameterSlot.trackPan (index), "channel-pan", "track-" + index, 0);
+            this.add (slots, ParameterSlot.trackSend (0, index), "channel-send", "track-" + index, 0);
+            this.add (slots, new ParameterSlot (ParameterBankId.LAYER_VOLUME, index), "channel-volume", "layer-" + index, 0);
+            this.add (slots, ParameterSlot.selectedDeviceRemote (index), "retained-device-remote", "device", index);
+        }
+        this.add (slots, ParameterSlot.SELECTED_TRACK_VOLUME, "channel-volume", "track-0", 0);
+        this.add (slots, ParameterSlot.SELECTED_TRACK_PAN, "channel-pan", "track-0", 0);
+        this.add (slots, ParameterSlot.MASTER_MIX_VOLUME, "project-master", this.project, 0);
+        this.add (slots, ParameterSlot.MASTER_MIX_PAN, "project-master", this.project, 1);
+        final var parameters = new ParameterBridgeSnapshot (slots, Map.of (), this.touched ? Set.of (slots.get (ParameterSlot.projectRemote (0)).target ()) : Set.of ());
+        final List<TrackSnapshot> tracks = List.of (TestTrack.track ("track-0").selected (true).build (), TestTrack.track ("track-1").position (1).build ());
+        final var channels = List.of (channel (0), channel (1));
+        final boolean layers = this.page.startsWith ("DEVICE_LAYER");
+        final var device = new DevicePageState.Device (true, "Device", true, true, true, false, false, layers, false, 0, List.of ("Device"), List.of ("Page"), 0, List.of ());
+        final var display = new DevicePageState (layers ? DevicePageState.Kind.LAYER_VOLUME : DevicePageState.Kind.PARAMETERS, device, channels, channels.get (0), List.of (), List.of (), new DevicePageState.Selection (true, false, true, true, 0, 0, 0, false, false, false, 0), "device");
         final var e = ControllerBridgeSnapshot.empty ();
-        this.host.bridge (new ControllerBridgeSnapshot (new TransportSnapshot (true, true, this.playing, false, false, false, false, false, false, 120, 0, 4, 4), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), parameters, e.controllerMappingFeedback (), e.master (), e.project (),
-            new AutomationSnapshot (this.project, this.writing, false, AutomationWriteMode.TOUCH, this.overridden)));
+        this.host.bridge (new ControllerBridgeSnapshot (new TransportSnapshot (true, true, this.playing, false, false, false, false, false, false, 120, 0, 4, 4), tracks.get (0), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), parameters, e.controllerMappingFeedback (),
+            new MasterSnapshot (true, this.project, "Project", true, false, false, false, false, "Master", new RgbColor (0, 100, 200), true, true, false, 0, 0), e.project (),
+            new AutomationSnapshot (this.project, this.writing, false, AutomationWriteMode.TOUCH, this.overridden), new EncoderConfigurationSnapshot (true, 1024, 10, 0, -90), TestTrack.bank ("main", 0, tracks, "track-0", false, false),
+            e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), this.page.startsWith ("DEVICE") ? new ControllerPageDisplaySnapshot (this.page, display) : e.pageDisplay ()));
     }
 
-    private static ParameterTargetRef target (final int index) { return new ParameterTargetRef (ParameterTargetKind.LIVE, "macro-" + index); }
+    private void add (final Map<ParameterSlot, ParameterTargetSnapshot> slots, final ParameterSlot slot, final String domain, final String owner, final int index) { slots.put (slot, this.parameter (slot, domain, owner, index)); }
+
+    private ParameterTargetSnapshot parameter (final ParameterSlot slot, final String domain, final String owner, final int index)
+    {
+        return new ParameterTargetSnapshot (new ParameterTargetRef (ParameterTargetKind.LIVE, slot.toString ()), "Parameter", 512, 512, this.displayed, -1, 0.5, Optional.empty (), this.automated,
+            new ParameterTargetIdentitySnapshot (domain, owner, 0, index, owner.startsWith ("layer") ? "device" : ""));
+    }
+
+    private static DevicePageState.Channel channel (final int index)
+    {
+        return new DevicePageState.Channel (true, "layer-" + index, "Layer", "LAYER", new RgbColor (50, 50, 50), index == 0, true, false, false, false, false, false, false, 0, 0);
+    }
 
     private Map<Integer, RgbColor> dots ()
     {

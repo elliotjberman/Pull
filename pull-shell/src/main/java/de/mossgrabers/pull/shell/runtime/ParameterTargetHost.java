@@ -692,11 +692,12 @@ final class ParameterTargetHost
             final IParameter parameter = this.model.getMasterTrack ().getVolumeParameter ();
             if (parameter.doesExist ())
             {
+                final String project = this.model.getProject ().getIdentity ();
                 final LiveTarget master = parameterTarget (
                     MASTER_VOLUME_TARGET,
                     masterControl,
                     parameter,
-                    null,
+                    project == null || project.isBlank () ? null : new ParameterIdentity ("project-master", project, 0, 0, parameter.getName ()),
                     () -> parameter.doesExist () && masterControl.getCommand () == command && !this.surface.isSelectPressed ());
                 this.currentTargets.put (master.reference, master);
             }

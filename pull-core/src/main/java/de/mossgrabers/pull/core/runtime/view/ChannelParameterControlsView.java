@@ -25,13 +25,15 @@ public final class ChannelParameterControlsView implements ControllerView
         new SurfaceClaim (SurfaceArea.DISPLAY_BOTTOM_STRIP, SurfaceClaim.Kind.OUTPUT)), Set.of ());
     private final String mode;
     private final ParameterBankId bank;
+    private final AutomationOverrides overrides;
     private final Map<ControlId, ParameterSlot> bindings;
     private final List<AuthoritativeBooleanToggle<ParameterTargetRef>> enabled = java.util.stream.IntStream.range (0, 8).mapToObj (ignored -> new AuthoritativeBooleanToggle<ParameterTargetRef> ()).toList ();
 
-    public ChannelParameterControlsView (final String mode, final ParameterBankId bank)
+    public ChannelParameterControlsView (final String mode, final ParameterBankId bank, final AutomationOverrides overrides)
     {
         this.mode = mode;
         this.bank = bank;
+        this.overrides = java.util.Objects.requireNonNull (overrides, "overrides");
         final Map<ControlId, ParameterSlot> bindings = new LinkedHashMap<> ();
         for (int index = 0; index < 8; index++)
         {
@@ -124,7 +126,7 @@ public final class ChannelParameterControlsView implements ControllerView
         {
             final var target = ParameterAlignment.target (snapshot, slots.get (knob (index)));
             parameters.add (target == null || range <= 0 ? DevicePageState.Parameter.empty () : new DevicePageState.Parameter (true, target.name (), normalize (target.value (), range),
-                target.modulatedValue () < 0 ? -1 : normalize (target.modulatedValue (), range), target.displayedValue (), target.enabled ().orElse (true), snapshot.bridge ().parameters ().touchLeases ().contains (target.target ())));
+                target.modulatedValue () < 0 ? -1 : normalize (target.modulatedValue (), range), target.displayedValue (), target.enabled ().orElse (true), snapshot.bridge ().parameters ().touchLeases ().contains (target.target ()), this.overrides.of (target, snapshot)));
         }
         return new ViewOutput (Map.of (), Map.of (), DevicePageRenderer.render (new DevicePageState (state.kind (), state.device (), state.channels (), state.selectedChannel (), parameters, state.sends (), selection (state.selection (), snapshot.touchedControls ().contains (knob (7))), state.parameterOwnerId ())));
     }

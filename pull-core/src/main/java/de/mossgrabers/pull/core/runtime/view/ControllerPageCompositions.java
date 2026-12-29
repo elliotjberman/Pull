@@ -68,7 +68,7 @@ public final class ControllerPageCompositions
         this.legacy.put (background, compile (controllerViews, background, "legacy", background.legacyPageViews ()));
         final List<ControllerView> deviceViews = new ArrayList<> (background.legacyPageViews ().stream ()
             .filter (view -> !(view instanceof LegacyPageDisplayView)).toList ());
-        deviceViews.add (new DeviceRemoteControlsView ());
+        deviceViews.add (new DeviceRemoteControlsView (controllerViews.automationOverrides ()));
         final Map<String, CompiledWorkspace> parameterPages = new LinkedHashMap<> ();
         final List<ControllerView> detailViews = new ArrayList<> (deviceViews);
         detailViews.set (detailViews.size () - 1, details);
@@ -81,10 +81,10 @@ public final class ControllerPageCompositions
             if (!bank.isLayer () || bank == ParameterBankId.SELECTED_LAYER_SENDS) continue;
             final String mode = bank == ParameterBankId.SELECTED_LAYER ? "DEVICE_LAYER" : "DEVICE_" + bank.name ();
             final List<ControllerView> layerViews = new ArrayList<> (deviceViews);
-            layerViews.set (layerViews.size () - 1, new ChannelParameterControlsView (mode, bank));
+            layerViews.set (layerViews.size () - 1, new ChannelParameterControlsView (mode, bank, controllerViews.automationOverrides ()));
             parameterPages.put (mode, compile (controllerViews, background, mode, layerViews));
         }
-        for (final ControllerView view: List.of (new ChannelParameterControlsView ("CROSSFADER", ParameterBankId.TRACK_CROSSFADE), new GrooveParameterControlsView (), new NoteParameterControlsView ()))
+        for (final ControllerView view: List.of (new ChannelParameterControlsView ("CROSSFADER", ParameterBankId.TRACK_CROSSFADE, controllerViews.automationOverrides ()), new GrooveParameterControlsView (), new NoteParameterControlsView ()))
         {
             final List<ControllerView> views = new ArrayList<> (deviceViews);
             views.set (views.size () - 1, view);

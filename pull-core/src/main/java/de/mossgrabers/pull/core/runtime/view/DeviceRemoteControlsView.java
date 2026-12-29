@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** Eight retained Device remotes; the distinct legacy menu/navigation controls stay frozen. */
@@ -42,6 +43,12 @@ public final class DeviceRemoteControlsView implements ControllerView
         new SurfaceClaim (SurfaceArea.DISPLAY_BOTTOM_STRIP, SurfaceClaim.Kind.OUTPUT)), Set.of ());
     private static final ControllerDisplayScene BLANK = new ControllerDisplayScene (960, 160,
         List.of (new DisplayCommand.Rectangle (0, 0, 960, 160, new RgbColor (0, 0, 0))));
+    private final AutomationOverrides overrides;
+
+    public DeviceRemoteControlsView (final AutomationOverrides overrides)
+    {
+        this.overrides = Objects.requireNonNull (overrides, "overrides");
+    }
 
     @Override public String id () { return "device-remote-controls"; }
     @Override public ViewProfile profile () { return PROFILE; }
@@ -87,7 +94,7 @@ public final class DeviceRemoteControlsView implements ControllerView
             final ParameterTargetSnapshot target = ParameterAlignment.target (snapshot, ParameterSlot.selectedDeviceRemote (index));
             parameters.add (target == null || range <= 0 ? DevicePageState.Parameter.empty () : new DevicePageState.Parameter (true, target.name (),
                 normalized (target.value (), range), target.modulatedValue () < 0 ? -1 : normalized (target.modulatedValue (), range),
-                target.displayedValue (), target.enabled ().orElse (Boolean.TRUE).booleanValue (), snapshot.bridge ().parameters ().touchLeases ().contains (target.target ())));
+                target.displayedValue (), target.enabled ().orElse (Boolean.TRUE).booleanValue (), snapshot.bridge ().parameters ().touchLeases ().contains (target.target ()), this.overrides.of (target, snapshot)));
         }
         // Raw state still describes the frozen menu rows. Parameter values and touch feedback
         // come exclusively from the same retained targets admitted for edits and cleanup.

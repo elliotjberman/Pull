@@ -83,14 +83,18 @@ public record DevicePageState (Kind kind, Device device, List<Channel> channels,
 
     /** Native host parameter value text is retained whole, with only a transport capacity bound. */
     public record Parameter (boolean exists, String name, double value, double modulatedValue,
-                             String displayedValue, boolean enabled, boolean touched)
+                             String displayedValue, boolean enabled, boolean touched, ParameterAutomation automation)
     {
         public Parameter
         {
             name = text (name); displayedValue = text (displayedValue);
             normalized (value);
             if (modulatedValue != -1) normalized (modulatedValue);
+            java.util.Objects.requireNonNull (automation, "automation");
         }
+        /** A parameter without automation. */
+        public Parameter (final boolean exists, final String name, final double value, final double modulatedValue, final String displayedValue, final boolean enabled, final boolean touched)
+        { this (exists, name, value, modulatedValue, displayedValue, enabled, touched, ParameterAutomation.NONE); }
         public static Parameter empty () { return new Parameter (false, "", 0, -1, "", false, false); }
     }
 

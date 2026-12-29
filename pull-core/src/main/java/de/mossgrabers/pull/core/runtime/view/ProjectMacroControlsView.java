@@ -19,7 +19,6 @@ import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
-import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayOverlay;
 import de.mossgrabers.pull.core.api.output.ControllerPadGridOverlay;
 import de.mossgrabers.pull.core.view.ControllerView;
@@ -42,7 +41,6 @@ public final class ProjectMacroControlsView implements ControllerView
 {
 
     private static final double PARAMETER_STEP_SIZE = 10.0;
-    private static final ControlId DELETE = PushControlIds.button ("DELETE");
     private static final Map<ControlId, ParameterSlot> PARAMETER_BINDINGS = projectParameterBindings ();
     private static final ViewProfile PROFILE = ViewProfile.fixed (
         "default",
@@ -96,23 +94,17 @@ public final class ProjectMacroControlsView implements ControllerView
     @Override
     public Set<BridgeSubscription> bridgeSubscriptions ()
     {
-        return Set.of (BridgeSubscription.PARAMETERS, BridgeSubscription.AUTOMATION, BridgeSubscription.TRANSPORT, BridgeSubscription.SELECTED_TRACK);
+        return Set.of (BridgeSubscription.PARAMETERS, BridgeSubscription.AUTOMATION, BridgeSubscription.SELECTED_TRACK);
     }
 
 
     @Override
     public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
     {
-        if (!(event instanceof final ControllerInputEvent input))
+        if (!(event instanceof final ControllerInputEvent input) || input.kind () != InputKind.RELATIVE)
             return List.of ();
-        final boolean turned = input.kind () == InputKind.RELATIVE;
-        // The shared touch policy submits the reset itself.
-        final boolean reset = input.kind () == InputKind.TOUCH && input.phase () == InputPhase.BEGIN && snapshot.pressedControls ().contains (DELETE);
-        final ParameterTargetSnapshot target = turned || reset ? ParameterAlignment.target (snapshot, PARAMETER_BINDINGS.get (input.controlId ())) : null;
-        if (target == null)
-            return List.of ();
-        this.overrides.move (target, snapshot);
-        return reset ? List.of () : List.of (new AdjustParameterValueEffect (target.target (), input.value () * PARAMETER_STEP_SIZE));
+        final ParameterTargetSnapshot target = ParameterAlignment.target (snapshot, PARAMETER_BINDINGS.get (input.controlId ()));
+        return target == null ? List.of () : List.of (new AdjustParameterValueEffect (target.target (), input.value () * PARAMETER_STEP_SIZE));
     }
 
 

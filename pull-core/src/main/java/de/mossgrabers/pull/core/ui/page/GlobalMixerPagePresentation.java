@@ -2,6 +2,7 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.ui.page;
 
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.ui.PageStyle;
 
 import de.mossgrabers.pull.core.api.output.RgbColor;
@@ -26,13 +27,14 @@ public record GlobalMixerPagePresentation (List<MenuItem> menu, List<Control> co
         public MenuItem { Objects.requireNonNull (text, "text"); }
     }
     public record Control (int column, Widget widget, String displayedValue, double value, boolean active,
-        RgbColor color, double vuLeft, double vuRight)
+        ParameterAutomation automation, RgbColor color, double vuLeft, double vuRight)
     {
         public Control
         {
             if (column < 0 || column >= PageStyle.COLUMNS) throw new IllegalArgumentException ("Mixer column outside display");
             Objects.requireNonNull (widget, "widget");
             Objects.requireNonNull (displayedValue, "displayedValue");
+            Objects.requireNonNull (automation, "automation");
             Objects.requireNonNull (color, "color");
             if (!Double.isFinite (value) || value < 0 || value > 1 || !Double.isFinite (vuLeft) || vuLeft < 0 || vuLeft > 1 || !Double.isFinite (vuRight) || vuRight < 0 || vuRight > 1)
                 throw new IllegalArgumentException ("Mixer values must be normalized");

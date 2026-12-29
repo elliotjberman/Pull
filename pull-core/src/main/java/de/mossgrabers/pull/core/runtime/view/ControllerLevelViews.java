@@ -22,7 +22,7 @@ public final class ControllerLevelViews
     private final List<ControllerView> metronomePage;
     private final List<ControllerView> automationPage;
     private final TrackToggles trackToggles = new TrackToggles ();
-    private final AutomationOverrides automationOverrides;
+    private final AutomationOverrides automationOverrides = new AutomationOverrides ();
     private final ControllerView rawPitchBend = new RawPitchBendView ();
 
 
@@ -31,7 +31,6 @@ public final class ControllerLevelViews
         final ControllerPageTransitions pages = new ControllerPageTransitions (navigation);
         final AuthoritativeBooleanToggle<String> metronomeToggle = new AuthoritativeBooleanToggle<> ();
         final AutomationControlState automationState = new AutomationControlState ();
-        this.automationOverrides = automationState.overrides ();
         final WorkspaceSelection checkedSelection = Objects.requireNonNull (selection, "selection");
         this.noteViewController = new NoteViewControllerView (checkedSelection);
         this.metronomePage = List.of (new TransportSettingsPageView (false, automationState));
@@ -98,7 +97,8 @@ public final class ControllerLevelViews
     TrackToggles trackToggles () { return this.trackToggles; }
 
 
-    AutomationOverrides automationOverrides () { return this.automationOverrides; }
+    /** Shared by every page which shows parameters. */
+    public AutomationOverrides automationOverrides () { return this.automationOverrides; }
 
 
     /** Fixed full-display page with the current project's metronome and pre-roll settings. */

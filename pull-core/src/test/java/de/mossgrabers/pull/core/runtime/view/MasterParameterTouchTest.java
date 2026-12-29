@@ -50,7 +50,7 @@ class MasterParameterTouchTest
         for (int index = 0; index < 8; index++)
         {
             final ControlId knob = knob (index);
-            final RoutedWorkspace master = new RoutedWorkspace (CompiledWorkspace.compile ("Master", List.of (new MasterControlView ())));
+            final RoutedWorkspace master = new RoutedWorkspace (CompiledWorkspace.compile ("Master", List.of (new MasterControlView (new AutomationOverrides ()))));
             final CoreResult initial = master.start (snapshot (Set.of (), Set.of ()));
             assertEquals (InputRouteMode.EXCLUSIVE, initial.desiredInputRoutes ().modeOrNull (knob, InputKind.TOUCH));
             assertTrue (initial.desiredParameterBanks ().includes (ParameterBankId.MASTER));
@@ -75,7 +75,7 @@ class MasterParameterTouchTest
     @Test
     void coreOwnedDisplayPreservesHostColoredPolicyAndResetDoesNotInventAValue ()
     {
-        final MasterControlView view = new MasterControlView ();
+        final MasterControlView view = new MasterControlView (new AutomationOverrides ());
         final ControllerSnapshot untouched = snapshot (Set.of (), Set.of ());
         view.start (untouched);
         final var before = view.render (untouched).display ();
@@ -89,7 +89,7 @@ class MasterParameterTouchTest
     {
         final ControlId engine = PushControlIds.button ("ROW2_5");
         final ControllerInputEvent begin = new ControllerInputEvent (1, 1, engine, InputKind.BUTTON, InputPhase.BEGIN, 1);
-        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Master", List.of (new MasterControlView ())));
+        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Master", List.of (new MasterControlView (new AutomationOverrides ()))));
         final ControllerSnapshot original = snapshot (Set.of (), Set.of (engine));
         workspace.start (original);
         final var delayed = workspace.resolveAction (begin, original);

@@ -7,6 +7,7 @@ import de.mossgrabers.pull.core.api.MixerControlKind;
 import de.mossgrabers.pull.core.api.MixerControlRole;
 import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.api.PreRoll;
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayScene;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
@@ -253,22 +254,21 @@ public final class UiComponentCatalog
         result.add (new Example ("scale-layout", "Scales", "Scales · Shift held, layout and orientation", "Held Shift shows the six pad layouts and their orientation.", ScaleLayoutPageRenderer.render (new ScaleLayoutPagePresentation (layouts, 4, false))));
 
         result.add (new Example ("macros-stress", "Macros", "Project macros · text and touch", "Normal, touched, minimum and maximum rings; on/off toggles; long labels and values; an absent eighth control.", MacroPageRenderer.render (new MacroPagePresentation (List.of (
-            macro (0, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, false, MacroPagePresentation.Automation.NONE),
-            macro (1, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, true, MacroPagePresentation.Automation.NONE),
-            macro (2, "Very long modulation destination name", "123456.789 Hz", 1, MacroPagePresentation.Widget.RING, false, MacroPagePresentation.Automation.NONE),
-            macro (3, "Minimum", "0.00 %", 0, MacroPagePresentation.Widget.RING, false, MacroPagePresentation.Automation.NONE),
-            macro (4, "Enabled", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, true, MacroPagePresentation.Automation.NONE),
-            macro (5, "Disabled", "Off", 0, MacroPagePresentation.Widget.TOGGLE_OFF, false, MacroPagePresentation.Automation.NONE),
-            macro (6, "Unicode ♯ / ∞", "−∞ dB", 0, MacroPagePresentation.Widget.RING, false, MacroPagePresentation.Automation.NONE))))));
-        result.add (new Example ("macros-automation", "Macros", "Project macros · automation states", "Knobs, then toggles: not automated, automated, taken over from the Push, and recording while touched.", MacroPageRenderer.render (new MacroPagePresentation (List.of (
-            macro (0, "Not automated", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, false, MacroPagePresentation.Automation.NONE),
-            macro (1, "Automated", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, false, MacroPagePresentation.Automation.ACTIVE),
-            macro (2, "Overridden", "3.80 kHz", 0.72, MacroPagePresentation.Widget.RING, true, MacroPagePresentation.Automation.OVERRIDDEN),
-            macro (3, "Recording", "3.80 kHz", 0.72, MacroPagePresentation.Widget.RING, true, MacroPagePresentation.Automation.WRITING),
-            macro (4, "Not automated", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, false, MacroPagePresentation.Automation.NONE),
-            macro (5, "Automated", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, false, MacroPagePresentation.Automation.ACTIVE),
-            macro (6, "Overridden", "Off", 0, MacroPagePresentation.Widget.TOGGLE_OFF, true, MacroPagePresentation.Automation.OVERRIDDEN),
-            macro (7, "Recording", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, true, MacroPagePresentation.Automation.WRITING))))));
+            macro (0, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, false),
+            macro (1, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, true),
+            macro (2, "Very long modulation destination name", "123456.789 Hz", 1, MacroPagePresentation.Widget.RING, false),
+            macro (3, "Minimum", "0.00 %", 0, MacroPagePresentation.Widget.RING, false),
+            macro (4, "Enabled", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, true),
+            macro (5, "Disabled", "Off", 0, MacroPagePresentation.Widget.TOGGLE_OFF, false),
+            macro (6, "Unicode ♯ / ∞", "−∞ dB", 0, MacroPagePresentation.Widget.RING, false))))));
+        final ParameterAutomation[] automation = ParameterAutomation.values ();
+        final List<String> states = List.of ("Not automated", "Automated", "Overridden", "Recording");
+        result.add (new Example ("macros-automation", "Macros", "Project macros · automation states", "Knobs, then toggles: not automated, automated, taken over from the Push, and recording while touched.", MacroPageRenderer.render (new MacroPagePresentation (java.util.stream.IntStream.range (0, 8).mapToObj (index ->
+            new MacroPagePresentation.Control (index, states.get (index % 4), index < 4 ? "1.25 kHz" : "On", 0.45, index < 4 ? MacroPagePresentation.Widget.RING : MacroPagePresentation.Widget.TOGGLE_ON, index % 4 > 1, automation[index % 4])).toList ()))));
+        result.add (new Example ("track-mixer-automation", "Track mix", "Track mixer · automation states", "The same dots on volume, pan, sends and device parameters.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (false, false, false, Optional.of (BLUE), List.of (), java.util.stream.IntStream.range (0, 8).mapToObj (index ->
+            new MixerControlSnapshot (index, index == 0 ? MixerControlKind.VOLUME : index == 1 ? MixerControlKind.PAN : MixerControlKind.KNOB, index < 4 ? "Send " + (index - 1) : states.get (index % 4), index == 1 ? 1 : 0.75, -1, index == 1 ? "100 R" : "−6.00 dB", MixerControlRole.HOST_COLORED, true, false, index < 4 ? ParameterAutomation.ACTIVE : automation[index % 4], Optional.of (BLUE), 0.65, 0.9)).toList ()))));
+        result.add (new Example ("global-mixer-automation", "Global mixer", "Global mixer · automation dots", "Volume, pan, send meter and send ring, automated and then overridden.", GlobalMixerPageRenderer.render (new GlobalMixerPagePresentation (java.util.Collections.nCopies (8, new GlobalMixerPagePresentation.MenuItem ("", false, false)), java.util.stream.IntStream.range (0, 8).mapToObj (index ->
+            new GlobalMixerPagePresentation.Control (index, GlobalMixerPagePresentation.Widget.values ()[index / 2], "−6.00 dB", 0.95, true, automation[1 + index % 2], ORANGE, 0.65, 0.9)).toList ()))));
         result.add (new Example ("macros-empty", "Macros", "Project macros · unavailable bank", "No available controls means an empty owned page.", MacroPageRenderer.render (new MacroPagePresentation (List.of ()))));
         result.add (new Example ("accent-minimum", "Accent", "Accent · minimum", "Observed velocity 1, untouched.", AccentPageRenderer.render (new AccentPagePresentation (true, 1, 0, false))));
         result.add (new Example ("accent-maximum-touch", "Accent", "Accent · maximum and touched", "Observed velocity 127 at the upper endpoint, with physical touch brightness.", AccentPageRenderer.render (new AccentPagePresentation (true, 127, 1, true))));
@@ -403,14 +403,14 @@ public final class UiComponentCatalog
     private static List<DisplayCommand> background (final int width, final int height)
     { return new ArrayList<> (List.of (new DisplayCommand.Rectangle (0, 0, width, height, new RgbColor (0, 0, 0)))); }
 
-    private static MacroPagePresentation.Control macro (final int column, final String label, final String value, final double position, final MacroPagePresentation.Widget widget, final boolean touched, final MacroPagePresentation.Automation automation)
-    { return new MacroPagePresentation.Control (column, label, value, position, widget, touched, automation); }
+    private static MacroPagePresentation.Control macro (final int column, final String label, final String value, final double position, final MacroPagePresentation.Widget widget, final boolean touched)
+    { return new MacroPagePresentation.Control (column, label, value, position, widget, touched, ParameterAutomation.NONE); }
 
     private static MixerControlSnapshot control (final int column, final MixerControlKind kind, final String label, final String value, final double position, final boolean enabled, final boolean touched, final RgbColor color)
     { return new MixerControlSnapshot (column, kind, label, position, -1, value, MixerControlRole.HOST_COLORED, enabled, touched, Optional.of (color), 0.65, 0.9); }
 
     private static GlobalMixerPagePresentation.Control global (final int column, final GlobalMixerPagePresentation.Widget widget, final String value, final double position, final boolean active, final RgbColor color)
-    { return new GlobalMixerPagePresentation.Control (column, widget, value, position, active, color, 0.65, 0.9); }
+    { return new GlobalMixerPagePresentation.Control (column, widget, value, position, active, ParameterAutomation.NONE, color, 0.65, 0.9); }
 
     private static TrackFooterPresentation.Cell footer (final int column, final String name, final DisplayIcon icon, final RgbColor color, final boolean selected, final boolean active, final boolean armed)
     { return new TrackFooterPresentation.Cell (column, name, icon, color, selected, active, armed); }

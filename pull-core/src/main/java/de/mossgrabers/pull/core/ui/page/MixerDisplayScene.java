@@ -14,6 +14,7 @@ import de.mossgrabers.pull.core.api.output.DisplayTextFit;
 import de.mossgrabers.pull.core.api.output.MixerControlDisplay;
 import de.mossgrabers.pull.core.api.output.MixerControlsDisplay;
 import de.mossgrabers.pull.core.api.output.RgbColor;
+import de.mossgrabers.pull.core.ui.component.AutomationDot;
 import de.mossgrabers.pull.core.ui.component.ParameterValue;
 import de.mossgrabers.pull.core.ui.component.RingMeter;
 import de.mossgrabers.pull.core.ui.component.VerticalMeter;
@@ -83,6 +84,7 @@ public final class MixerDisplayScene
         {
             drawValueAt (commands, 0, -MixerControlDisplay.TOP, control.displayedValue (), false, textColor);
             drawVolumeAt (commands, 0, -MixerControlDisplay.TOP, currentValue (control), accent, control.vuLeft (), control.vuRight (), active);
+            AutomationDot.onFader (commands, FADER_RAIL_LEFT, FADER_TOP - MixerControlDisplay.TOP, VOLUME_FADER, control.automation ());
             return;
         }
 
@@ -90,11 +92,13 @@ public final class MixerDisplayScene
         {
             drawValueAt (commands, 0, -MixerControlDisplay.TOP, formatPan (control.displayedValue (), currentValue (control)), true, textColor);
             drawPanAt (commands, 0, -MixerControlDisplay.TOP, currentValue (control), accent, active);
+            AutomationDot.onSlider (commands, CONTENT_LEFT, CONTROL_CENTER_Y - MixerControlDisplay.TOP, PAN_SLIDER, control.automation ());
             return;
         }
 
         drawValueAt (commands, 0, -MixerControlDisplay.TOP, control.displayedValue (), true, textColor);
         drawKnobAt (commands, 0, -MixerControlDisplay.TOP, currentValue (control), accent, active);
+        AutomationDot.onCurve (commands, CONTENT_LEFT + KNOB_RING.radius (), CONTROL_CENTER_Y - MixerControlDisplay.TOP, KNOB_RING.radius () + KNOB_RING.dotRadius (), control.automation ());
     }
 
 
@@ -172,6 +176,7 @@ public final class MixerDisplayScene
             case final DisplayCommand.TextAt text -> new DisplayCommand.TextAt (text.text (), text.x () + x, text.baselineY () + y, text.color (), text.fontSize ());
             case final DisplayCommand.TextBox text -> new DisplayCommand.TextBox (text.text (), text.x () + x, text.y () + y, text.width (), text.height (), text.alignment (), text.color (), text.maximumFontSize (), text.minimumFontSize (), text.fit ());
             case final DisplayCommand.DottedArc arc -> new DisplayCommand.DottedArc (arc.centerX () + x, arc.centerY () + y, arc.radius (), arc.startDegrees (), arc.sweepDegrees (), arc.steps (), arc.dotRadius (), arc.color ());
+            case final DisplayCommand.Circle circle -> new DisplayCommand.Circle (circle.centerX () + x, circle.centerY () + y, circle.radius (), circle.color ());
             default -> throw new IllegalStateException ("Validated mixer scenes contain only mixer-control primitives");
         };
     }

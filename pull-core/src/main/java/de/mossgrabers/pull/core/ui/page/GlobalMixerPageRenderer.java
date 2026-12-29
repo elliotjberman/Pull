@@ -2,6 +2,7 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.ui.page;
 
+import de.mossgrabers.pull.core.ui.component.AutomationDot;
 import de.mossgrabers.pull.core.ui.component.BipolarSlider;
 import de.mossgrabers.pull.core.ui.component.ChoiceCell;
 import de.mossgrabers.pull.core.ui.component.FaderMarker;
@@ -53,6 +54,7 @@ public final class GlobalMixerPageRenderer
                 VerticalMeter.append (commands, left + 10, GlobalMixerPageStyle.VOLUME_TOP, control.vuLeft (), accent, background, GlobalMixerPageStyle.VOLUME_METER);
                 VerticalMeter.append (commands, left + 31, GlobalMixerPageStyle.VOLUME_TOP, control.vuRight (), accent, background, GlobalMixerPageStyle.VOLUME_METER);
                 FaderMarker.append (commands, left + 75, GlobalMixerPageStyle.VOLUME_TOP, control.value (), accent, GlobalMixerPageStyle.VOLUME_FADER);
+                AutomationDot.onFader (commands, left + 75, GlobalMixerPageStyle.VOLUME_TOP, GlobalMixerPageStyle.VOLUME_FADER, control.automation ());
             }
             else
             {
@@ -63,9 +65,16 @@ public final class GlobalMixerPageRenderer
                         VerticalMeter.append (commands, left + 8, 60, 0, accent, background, GlobalMixerPageStyle.SEND_METER);
                         VerticalMeter.append (commands, left + 36, 60, 0, accent, background, GlobalMixerPageStyle.SEND_METER);
                         FaderMarker.append (commands, left + 80, 60, control.value (), accent, GlobalMixerPageStyle.SEND_FADER);
+                        AutomationDot.onFader (commands, left + 80, 60, GlobalMixerPageStyle.SEND_FADER, control.automation ());
                     }
-                    case PAN -> BipolarSlider.append (commands, left + 8, 106, control.value (), accent, background, GlobalMixerPageStyle.PAN);
-                    case RING -> RingMeter.append (commands, left + 31, 106, control.value (), background, accent, GlobalMixerPageStyle.RING);
+                    case PAN -> {
+                        BipolarSlider.append (commands, left + 8, 106, control.value (), accent, background, GlobalMixerPageStyle.PAN);
+                        AutomationDot.onSlider (commands, left + 8, 106, GlobalMixerPageStyle.PAN, control.automation ());
+                    }
+                    case RING -> {
+                        RingMeter.append (commands, left + 31, 106, control.value (), background, accent, GlobalMixerPageStyle.RING);
+                        AutomationDot.onCurve (commands, left + 31, 106, GlobalMixerPageStyle.RING.radius () + GlobalMixerPageStyle.RING.dotRadius (), control.automation ());
+                    }
                     default -> throw new IllegalStateException ("Volume rendered above");
                 }
             }

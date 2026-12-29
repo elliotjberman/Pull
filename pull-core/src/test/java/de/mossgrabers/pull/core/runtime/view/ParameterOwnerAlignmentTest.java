@@ -159,9 +159,9 @@ class ParameterOwnerAlignmentTest
         {
             final ControllerView view = switch (page)
             {
-                case TRACK -> new TrackMixerControlsView (new TrackMixerPageState (), false);
+                case TRACK -> new TrackMixerControlsView (new TrackMixerPageState (), false, new AutomationOverrides ());
                 case PROJECT -> new ProjectMacroControlsView (new AutomationOverrides ());
-                case MASTER -> new MasterControlView ();
+                case MASTER -> new MasterControlView (new AutomationOverrides ());
             };
             this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (page.name (), page == Page.MASTER ? List.of (view) : List.of (view, new CurrentTrackFooterView (PageNavigation.defaults (), new TrackToggles ()))));
         }

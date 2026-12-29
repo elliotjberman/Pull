@@ -2,6 +2,7 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.ui.page;
 
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.ui.PageStyle;
 
 import java.util.List;
@@ -19,10 +20,7 @@ public record MacroPagePresentation (List<Control> controls)
 
     public enum Widget { RING, TOGGLE_ON, TOGGLE_OFF }
 
-    /** What automation is doing to a macro, as far as the host tells. */
-    public enum Automation { NONE, ACTIVE, OVERRIDDEN, WRITING }
-
-    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, Automation automation)
+    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, ParameterAutomation automation)
     {
         public Control
         {

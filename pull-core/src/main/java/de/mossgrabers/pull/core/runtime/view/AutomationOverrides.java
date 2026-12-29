@@ -4,71 +4,103 @@ package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.AutomationSnapshot;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.api.ParameterTargetIdentitySnapshot;
 import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
+import de.mossgrabers.pull.core.api.effect.AdjustParameterValueEffect;
+import de.mossgrabers.pull.core.api.effect.CoreEffect;
+import de.mossgrabers.pull.core.api.effect.ResetParameterEffect;
+import de.mossgrabers.pull.core.api.effect.SetParameterNormalizedValueEffect;
+import de.mossgrabers.pull.core.api.effect.SetParameterValueEffect;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Automated parameters which were taken over from the controller. Bitwig only reports that something
- * in the project is overridden, not what. A parameter counts once it was moved here during playback
+ * in the project is overridden, not what. A parameter counts once it was changed here during playback
  * and a later snapshot reports an override. Overrides made anywhere else stay unknown.
  */
 public final class AutomationOverrides
 {
     private static final long CONFIRMATION_NANOS = 1_000_000_000L;
 
-    private final Map<ParameterTargetIdentitySnapshot, Long> moved = new HashMap<> ();
+    private final Map<ParameterTargetIdentitySnapshot, Long> changed = new HashMap<> ();
     private final Set<ParameterTargetIdentitySnapshot> overridden = new HashSet<> ();
     private String project = "";
 
 
-    /** Confirm recent moves, or forget everything once Bitwig reports no override. */
-    void observe (final ControllerSnapshot snapshot)
+    /** Confirm recent changes, or forget everything once Bitwig reports no override. */
+    public void observe (final ControllerSnapshot snapshot)
     {
         final AutomationSnapshot automation = snapshot.bridge ().automation ();
         if (!this.project.equals (automation.projectIdentity ()))
         {
             this.project = automation.projectIdentity ();
-            this.moved.clear ();
+            this.changed.clear ();
             this.overridden.clear ();
         }
-        // A move Bitwig did not answer must not claim an override made elsewhere later.
-        this.moved.values ().removeIf (at -> snapshot.monotonicTimeNanos () - at.longValue () > CONFIRMATION_NANOS);
+        // A change Bitwig did not answer must not claim an override made elsewhere later.
+        this.changed.values ().removeIf (at -> snapshot.monotonicTimeNanos () - at.longValue () > CONFIRMATION_NANOS);
         if (automation.overrideActive ())
         {
-            this.overridden.addAll (this.moved.keySet ());
-            this.moved.clear ();
+            this.overridden.addAll (this.changed.keySet ());
+            this.changed.clear ();
         }
         else
             this.overridden.clear ();
     }
 
 
-    /** The controller asked to change this parameter. */
-    void move (final ParameterTargetSnapshot target, final ControllerSnapshot snapshot)
+    /** Note every parameter these outgoing effects change, whichever page or gesture sent them. */
+    public void submitted (final List<CoreEffect> effects, final ControllerSnapshot snapshot)
+    {
+        for (final CoreEffect effect: effects)
+        {
+            final var target = switch (effect)
+            {
+                case final AdjustParameterValueEffect change -> change.target ();
+                case final SetParameterValueEffect change -> change.target ();
+                case final SetParameterNormalizedValueEffect change -> change.target ();
+                case final ResetParameterEffect change -> change.target ();
+                default -> null;
+            };
+            if (target != null)
+                this.changed (snapshot.bridge ().parameters ().targetOrNull (target), snapshot);
+        }
+    }
+
+
+    /** The controller changes this parameter. */
+    public void changed (final ParameterTargetSnapshot target, final ControllerSnapshot snapshot)
     {
         // Bitwig only overrides during playback. While stopped, play returns to the automation.
-        if (!snapshot.bridge ().transport ().playing ())
+        // Without an identity, a parameter could not be told apart from others later.
+        if (target == null || !target.automated () || target.identity ().domain ().isBlank () || !snapshot.bridge ().transport ().playing ())
             return;
-        if (writing (snapshot))
-            this.overridden.remove (target.identity ());
-        else if (target.automated ())
-            this.moved.put (target.identity (), Long.valueOf (snapshot.monotonicTimeNanos ()));
+        if (snapshot.bridge ().automation ().writingEnabled ())
+            this.overridden.remove (key (target));
+        else
+            this.changed.put (key (target), Long.valueOf (snapshot.monotonicTimeNanos ()));
     }
 
 
-    boolean contains (final ParameterTargetSnapshot target)
+    ParameterAutomation of (final ParameterTargetSnapshot target, final ControllerSnapshot snapshot)
     {
-        return this.overridden.contains (target.identity ());
+        if (!target.automated ())
+            return ParameterAutomation.NONE;
+        if (snapshot.bridge ().automation ().writingEnabled () && snapshot.bridge ().transport ().playing () && snapshot.bridge ().parameters ().touchLeases ().contains (target.target ()))
+            return ParameterAutomation.WRITING;
+        return this.overridden.contains (key (target)) ? ParameterAutomation.OVERRIDDEN : ParameterAutomation.ACTIVE;
     }
 
 
-    /** Moves are recorded instead of overriding the automation. */
-    static boolean writing (final ControllerSnapshot snapshot)
+    /** A layer channel stays the same parameter when its device page is opened again. */
+    private static ParameterTargetIdentitySnapshot key (final ParameterTargetSnapshot target)
     {
-        return snapshot.bridge ().automation ().writingEnabled () && snapshot.bridge ().transport ().playing ();
+        final ParameterTargetIdentitySnapshot identity = target.identity ();
+        return new ParameterTargetIdentitySnapshot (identity.domain (), identity.ownerId (), identity.page (), identity.index ());
     }
 }

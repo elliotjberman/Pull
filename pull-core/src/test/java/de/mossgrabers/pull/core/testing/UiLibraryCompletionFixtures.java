@@ -2,6 +2,7 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.testing;
 
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayScene;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.RgbColor;
@@ -77,7 +78,7 @@ public final class UiLibraryCompletionFixtures
     private static GlobalMixerPagePresentation.Control control (final int column, final GlobalMixerPagePresentation.Widget widget,
         final String text, final double value, final boolean active, final double left, final double right)
     {
-        return new GlobalMixerPagePresentation.Control (column, widget, text, value, active, BLUE, left, right);
+        return new GlobalMixerPagePresentation.Control (column, widget, text, value, active, ParameterAutomation.NONE, BLUE, left, right);
     }
 
     public static List<Component> components ()

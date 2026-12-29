@@ -13,15 +13,12 @@ import java.util.List;
 /** One shared lane for raw mode and write-enable requests, each acknowledged by later read-back. */
 final class AutomationControlState
 {
-    private final AutomationOverrides overrides = new AutomationOverrides ();
     private String project = "";
     private AutomationWriteMode desiredMode;
     private Boolean desiredWrite;
     private AutomationWriteMode submittedMode;
     private Boolean submittedWrite;
     private long submittedAt;
-
-    AutomationOverrides overrides () { return this.overrides; }
 
     void toggle (final ControllerSnapshot snapshot)
     {

@@ -125,7 +125,7 @@ public final class DevicePageProjector
                     controls.add (new MixerControlSnapshot (index, kind, label.isBlank () ? "Parameter" : label,
                         parameter.value (), parameter.modulatedValue (), TextContent.candidate (parameter.displayedValue (), 48),
                         MixerControlRole.HOST_COLORED,
-                        parameter.enabled () && (!(selectedLayer || perChannel) || channel.active ()), parameter.touched (),
+                        parameter.enabled () && (!(selectedLayer || perChannel) || channel.active ()), parameter.touched (), parameter.automation (),
                         Optional.of (color), channel.vuLeft (), channel.vuRight ()));
                 }
         }

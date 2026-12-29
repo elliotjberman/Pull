@@ -24,13 +24,6 @@ public final class MacroPageStyle
     public static final double RING_CENTER_Y = 105;
     public static final RingMeter.Style RING = new RingMeter.Style (25, 220, -260, 220, 1.1);
     public static final ParameterValue.Style VALUE = new ParameterValue.Style (CONTENT_WIDTH, 30, VALUE_FONT, 12, 64, 2, 14, VALUE_BASELINE - VALUE_TOP, DisplayTextFit.SHRINK_ELLIPSIS);
-    public static final double AUTOMATION_DOT_RADIUS = 4;
-    public static final double AUTOMATION_DOT_GAP = 2.5;
-    /** Bitwig's own theme colors for automated and overridden parameters. */
-    public static final RgbColor AUTOMATION_ACTIVE = new RgbColor (143, 164, 255);
-    public static final RgbColor AUTOMATION_OVERRIDDEN = new RgbColor (39, 217, 39);
-    /** Same as the lit Automation button. */
-    public static final RgbColor AUTOMATION_WRITING = new RgbColor (255, 0, 0);
     public static final RgbColor METER_OFF = new RgbColor (20, 54, 65);
     public static final RgbColor METER_ON = new RgbColor (132, 214, 255);
     public static final RgbColor METER_TEXT = new RgbColor (190, 235, 247);
