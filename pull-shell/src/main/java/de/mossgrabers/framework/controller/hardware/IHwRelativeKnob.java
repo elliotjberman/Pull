@@ -4,8 +4,6 @@
 
 package de.mossgrabers.framework.controller.hardware;
 
-import de.mossgrabers.framework.observer.IValueObserver;
-
 
 /**
  * Interface for a proxy to a knob on a hardware controller.
@@ -14,14 +12,6 @@ import de.mossgrabers.framework.observer.IValueObserver;
  */
 public interface IHwRelativeKnob extends IHwContinuousControl
 {
-    /**
-     * Registers an observer to get notified when the value changes.
-     *
-     * @param observer The observer to register
-     */
-    void addHasChangedObserver (IValueObserver<Void> observer);
-
-
     /**
      * Set the sensitivity of the relative knob.
      *
@@ -37,12 +27,4 @@ public interface IHwRelativeKnob extends IHwContinuousControl
      * @return True if the knob should be adjusted to the sensitivity settings
      */
     boolean shouldAdaptSensitivity ();
-
-
-    /**
-     * Set if the knob should be adjusted to the sensitivity settings.
-     *
-     * @param shouldAdaptSensitivity True if the knob should be adjusted to the sensitivity settings
-     */
-    void setShouldAdaptSensitivity (boolean shouldAdaptSensitivity);
 }

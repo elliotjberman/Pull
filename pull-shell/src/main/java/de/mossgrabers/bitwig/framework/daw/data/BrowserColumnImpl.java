@@ -133,33 +133,9 @@ public class BrowserColumnImpl extends AbstractItemImpl implements IBrowserColum
 
     /** {@inheritDoc} */
     @Override
-    public String getCursorName (final int limit)
-    {
-        return this.cursorResult.name ().getLimited (limit);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IBrowserColumnItem [] getItems ()
     {
         return this.items;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void scrollItemPageUp ()
-    {
-        this.itemBank.scrollPageBackwards ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void scrollItemPageDown ()
-    {
-        this.itemBank.scrollPageForwards ();
     }
 
 
@@ -184,21 +160,5 @@ public class BrowserColumnImpl extends AbstractItemImpl implements IBrowserColum
     public void selectNextItem ()
     {
         this.cursorResult.selectNext ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int getCursorIndex ()
-    {
-        return this.itemBank.cursorIndex ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setCursorIndex (final int index)
-    {
-        this.itemBank.cursorIndex ().set (index);
     }
 }

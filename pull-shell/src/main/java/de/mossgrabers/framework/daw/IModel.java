@@ -15,7 +15,6 @@ import de.mossgrabers.framework.daw.data.IDrumDevice;
 import de.mossgrabers.framework.daw.data.IMasterTrack;
 import de.mossgrabers.framework.daw.data.ISlot;
 import de.mossgrabers.framework.daw.data.ITrack;
-import de.mossgrabers.framework.daw.data.bank.IMarkerBank;
 import de.mossgrabers.framework.daw.data.bank.ISceneBank;
 import de.mossgrabers.framework.daw.data.bank.ISlotBank;
 import de.mossgrabers.framework.daw.data.bank.ITrackBank;
@@ -61,14 +60,6 @@ public interface IModel
      * @return The arranger
      */
     IArranger getArranger ();
-
-
-    /**
-     * Get the marker bank.
-     *
-     * @return The marker bank
-     */
-    IMarkerBank getMarkerBank ();
 
 
     /**
@@ -136,14 +127,6 @@ public interface IModel
 
 
     /**
-     * True if there is a selected device.
-     *
-     * @return True if there is a selected device.
-     */
-    boolean hasSelectedDevice ();
-
-
-    /**
      * Get the cursor device.
      *
      * @return The cursor device
@@ -180,12 +163,6 @@ public interface IModel
 
 
     /**
-     * Toggles the audio/instrument track bank with the effect track bank.
-     */
-    void toggleCurrentTrackBank ();
-
-
-    /**
      * Returns true if the effect track bank is active.
      *
      * @return True if the effect track bank is active
@@ -207,14 +184,6 @@ public interface IModel
      * @param observer The observer to register
      */
     void addTrackBankObserver (IValueObserver<ITrackBank> observer);
-
-
-    /**
-     * Remove an observer for changes of the current track bank.
-     *
-     * @param observer The observer to remove
-     */
-    void removeTrackBankObserver (IValueObserver<ITrackBank> observer);
 
 
     /**
@@ -289,23 +258,6 @@ public interface IModel
      * @return True if the cursor device is pointing to a device on the master track
      */
     boolean isCursorDeviceOnMasterTrack ();
-
-
-    /**
-     * Get the selected slot on the selected track, if any.
-     *
-     * @return The slot or null
-     */
-    Optional<ISlot> getSelectedSlot ();
-
-
-    /**
-     * Get a new bank for monitoring scenes. Needs to be called once during initialization.
-     *
-     * @param numScenes The number of scenes in a bank page
-     * @return The scene bank
-     */
-    ISceneBank getSceneBank (final int numScenes);
 
 
     /**

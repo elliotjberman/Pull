@@ -51,16 +51,4 @@ public enum ChannelType
         LABELS.put (LAYER, "Layer");
         LABELS.put (CUE, "Cue");
     }
-
-
-    /**
-     * Get the label of the given channel type.
-     *
-     * @param channelType THe channel type for which to get a label
-     * @return The label
-     */
-    public static String getLabel (final ChannelType channelType)
-    {
-        return LABELS.get (channelType);
-    }
 }

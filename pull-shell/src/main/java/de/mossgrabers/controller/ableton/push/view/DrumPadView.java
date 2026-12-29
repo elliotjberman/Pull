@@ -127,12 +127,4 @@ public final class DrumPadView extends AbstractView<PushControlSurface, PushConf
     {
         return false;
     }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void resetOctave ()
-    {
-        // This framework callback has no caller for the specialized Drum Pad view.
-    }
 }

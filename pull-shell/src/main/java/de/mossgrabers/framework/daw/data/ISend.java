@@ -4,7 +4,6 @@
 
 package de.mossgrabers.framework.daw.data;
 
-import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.parameter.IParameter;
 
 
@@ -16,14 +15,6 @@ import de.mossgrabers.framework.parameter.IParameter;
 public interface ISend extends IParameter
 {
     /**
-     * Get the color of the send channel.
-     *
-     * @return The color in RGB
-     */
-    ColorEx getColor ();
-
-
-    /**
      * Returns true if the send is enabled.
      *
      * @return True if enabled
@@ -33,10 +24,4 @@ public interface ISend extends IParameter
 
     /** Set the absolute enabled state. */
     void setEnabled (boolean enabled);
-
-
-    /**
-     * Toggle the enabled state of the send.
-     */
-    void toggleEnabled ();
 }

@@ -23,23 +23,11 @@ public interface IArranger extends IObserverManagement
 
 
     /**
-     * Show/hide the cue markers in the arranger panel.
-     */
-    void toggleCueMarkerVisibility ();
-
-
-    /**
      * Is playback follow enabled?.
      *
      * @return True if playback follows
      */
     boolean isPlaybackFollowEnabled ();
-
-
-    /**
-     * Enable/disable arranger playback follow.
-     */
-    void togglePlaybackFollow ();
 
 
     /**
@@ -51,23 +39,11 @@ public interface IArranger extends IObserverManagement
 
 
     /**
-     * Toggles the double/single row height of the Arranger tracks.
-     */
-    void toggleTrackRowHeight ();
-
-
-    /**
      * Is the clip launcher visible?
      *
      * @return True if the clip launcher is visible
      */
     boolean isClipLauncherVisible ();
-
-
-    /**
-     * Toggle the clip launcher visibility.
-     */
-    void toggleClipLauncher ();
 
 
     /**
@@ -79,12 +55,6 @@ public interface IArranger extends IObserverManagement
 
 
     /**
-     * Toggles the timeline visibility.
-     */
-    void toggleTimeLine ();
-
-
-    /**
      * Is the IO section visible?
      *
      * @return True if the IO section is visible
@@ -93,23 +63,11 @@ public interface IArranger extends IObserverManagement
 
 
     /**
-     * Toggles the visibility of the IO section
-     */
-    void toggleIoSection ();
-
-
-    /**
      * Are effect tracks visible?
      *
      * @return True if effect tracks are visible
      */
     boolean areEffectTracksVisible ();
-
-
-    /**
-     * Toggles the effect tracks visibility.
-     */
-    void toggleEffectTracks ();
 
 
     /** Submit an absolute native isClipLauncherVisible value. */

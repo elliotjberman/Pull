@@ -4,10 +4,6 @@
 
 package de.mossgrabers.framework.daw;
 
-import java.util.Arrays;
-
-import de.mossgrabers.framework.daw.constants.LaunchQuantization;
-import de.mossgrabers.framework.daw.constants.PostRecordingAction;
 import de.mossgrabers.framework.observer.IObserverManagement;
 import de.mossgrabers.framework.parameter.IParameter;
 
@@ -34,14 +30,6 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Restart the playback. When the transport is stopped, calling this function starts transport
-     * playback, otherwise the transport is first stopped and the playback is restarted from the
-     * last play-start position.
-     */
-    void restart ();
-
-
-    /**
      * Stop the playback.
      */
     void stop ();
@@ -51,12 +39,6 @@ public interface ITransport extends IObserverManagement
      * Stops the playback and moves the play position to the start of the arrangement.
      */
     void stopAndRewind ();
-
-
-    /**
-     * Start arranger recording.
-     */
-    void startRecording ();
 
 
     /**
@@ -87,12 +69,6 @@ public interface ITransport extends IObserverManagement
      * @return True if arranger overdub is enabled
      */
     boolean isArrangerOverdub ();
-
-
-    /**
-     * Toggle if arranger overdub is enabled.
-     */
-    void toggleOverdub ();
 
 
     /**
@@ -148,65 +124,11 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Returns true if the metronome ticks option is on.
-     *
-     * @return True if the metronome ticks option is on
-     */
-    boolean isMetronomeTicksOn ();
-
-
-    /**
-     * Toggles if the metronome has tick playback enabled.
-     */
-    void toggleMetronomeTicks ();
-
-
-    /**
-     * Dis-/enables the metronome ticks.
-     *
-     * @param on Turn on if true
-     */
-    void setMetronomeTicks (boolean on);
-
-
-    /**
      * Get the metronome volume parameter.
      *
      * @return The metronome volume parameter
      */
     IParameter getMetronomeVolumeParameter ();
-
-
-    /**
-     * Get the metronome volume as a formatted string.
-     *
-     * @return The formatted volume
-     */
-    String getMetronomeVolumeStr ();
-
-
-    /**
-     * Change the metronome volume.
-     *
-     * @param control The control value
-     */
-    void changeMetronomeVolume (int control);
-
-
-    /**
-     * Set the metronome volume.
-     *
-     * @param value The value
-     */
-    void setMetronomeVolume (int value);
-
-
-    /**
-     * Get the metronome volume.
-     *
-     * @return The value
-     */
-    int getMetronomeVolume ();
 
 
     /**
@@ -246,18 +168,6 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Resets any automation overrides.
-     */
-    void resetAutomationOverrides ();
-
-
-    /**
-     * Switches playback to the arrangement sequencer on all tracks.
-     */
-    void returnToArrangement ();
-
-
-    /**
      * Get the default formatted play position (Minutes, Seconds, ...).
      *
      * @return The formatted text
@@ -290,12 +200,6 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Set the transport playback position to the end of the project.
-     */
-    void setPositionToEnd ();
-
-
-    /**
      * Changes the play position.
      *
      * @param increase If true move to the right otherwise left
@@ -322,34 +226,6 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Set the play position to the start of the arranger loop, if a loop is set.
-     */
-    void selectLoopStart ();
-
-
-    /**
-     * Get the loop start position.
-     *
-     * @return The loop start position in beats
-     */
-    double getLoopStart ();
-
-
-    /**
-     * Get the loop end position.
-     *
-     * @return The loop end position in beats
-     */
-    double getLoopEnd ();
-
-
-    /**
-     * Set the play position to the end of the arranger loop, if a loop is set.
-     */
-    void selectLoopEnd ();
-
-
-    /**
      * Get the loop length formatted as measures and beats.
      *
      * @return The formatted text
@@ -367,47 +243,15 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Set punch-in dis-/enabled in the transport.
-     *
-     * @param enable True to enable
-     */
-    void setPunchIn (boolean enable);
-
-
-    /**
      * Toggle punch-in enabled in the transport.
      */
     void togglePunchIn ();
 
 
     /**
-     * Is punch-in enabled in the transport?
-     *
-     * @return True if punch-in is enabled in the transport
-     */
-    boolean isPunchInEnabled ();
-
-
-    /**
-     * Set punch-out dis/enabled in the transport.
-     *
-     * @param enable True to enable
-     */
-    void setPunchOut (boolean enable);
-
-
-    /**
      * Is punch-out enabled in the transport?
      */
     void togglePunchOut ();
-
-
-    /**
-     * Is punch-out enabled in the transport?
-     *
-     * @return True if punch-out is enabled in the transport
-     */
-    boolean isPunchOutEnabled ();
 
 
     /**
@@ -451,92 +295,11 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Format the tempo with 2 fractions.
-     *
-     * @param tempo The tempo to format
-     * @return The formatted tempo
-     */
-    String formatTempoNoFraction (double tempo);
-
-
-    /**
-     * Scale the tempo (in the range from MIN_TEMPO and MAX_TEMPO to the range of 0 to maxValue.
-     *
-     * @param tempo The tempo to scale
-     * @param maxValue The upper bound
-     * @return The rescaled tempo
-     */
-    double scaleTempo (double tempo, int maxValue);
-
-
-    /**
      * Specifies if this value should be indicated as mapped.
      *
      * @param isTouched True if touched
      */
     void setTempoIndication (boolean isTouched);
-
-
-    /**
-     * Get the crossfade parameter.
-     *
-     * @return The tempo parameter
-     */
-    IParameter getCrossfadeParameter ();
-
-
-    /**
-     * Set the position of the crossfader.
-     *
-     * @param value The value
-     */
-    void setCrossfade (int value);
-
-
-    /**
-     * Get the position of the crossfader.
-     *
-     * @return The position
-     */
-    int getCrossfade ();
-
-
-    /**
-     * Change the crossfade.
-     *
-     * @param control The control value
-     */
-    void changeCrossfade (int control);
-
-
-    /**
-     * Should the metronome be audible during pre-roll?
-     *
-     * @return True if the metronome should be audible during pre-roll
-     */
-    boolean isPrerollMetronomeEnabled ();
-
-
-    /**
-     * Toggle if the metronome should be audible during pre-roll.
-     */
-    void togglePrerollMetronome ();
-
-
-    /**
-     * Get the value that reports the current pre-roll setting in bars: 0, 1, 2, 4.
-     *
-     * @return The number of preroll bars.
-     */
-    int getPrerollMeasures ();
-
-
-    /**
-     * Set the value that reports the current pre-roll setting in bars.
-     *
-     * @param preroll Possible values are 0, 1, 2, 4.
-     */
-    void setPrerollMeasures (int preroll);
 
 
     /**
@@ -556,84 +319,11 @@ public interface ITransport extends IObserverManagement
 
 
     /**
-     * Set the time signature.
-     * 
-     * @param numerator The numerator e.g. 3
-     * @param denominator The denominator e.g. 4
-     */
-    void setTimeSignature (int numerator, int denominator);
-
-
-    /**
      * Get the quarters per measure calculated from the numerator and denominator.
      *
      * @return The quarters per measure.
      */
     int getQuartersPerMeasure ();
-
-
-    /**
-     * Get the clip launcher post recording action.
-     *
-     * @return The clip launcher post recording action
-     */
-    PostRecordingAction getClipLauncherPostRecordingAction ();
-
-
-    /**
-     * Set the clip launcher post recording action.
-     *
-     * @param action The action
-     */
-    void setClipLauncherPostRecordingAction (final PostRecordingAction action);
-
-
-    /**
-     * Get the clip launcher post recording time offset.
-     *
-     * @return The number of beats
-     */
-    double getClipLauncherPostRecordingTimeOffset ();
-
-
-    /**
-     * Set the clip launcher post recording time offset.
-     *
-     * @param beats The number of beats
-     */
-    void setClipLauncherPostRecordingTimeOffset (final double beats);
-
-
-    /**
-     * Get the default launch quantization.
-     *
-     * @return The default launch quantization
-     */
-    LaunchQuantization getDefaultLaunchQuantization ();
-
-
-    /**
-     * Set the default launch quantization.
-     *
-     * @param launchQuantization The default launch quantization
-     */
-    void setDefaultLaunchQuantization (final LaunchQuantization launchQuantization);
-
-
-    /**
-     * Select the next automation write mode.
-     */
-    default void nextLaunchQuantization ()
-    {
-        final LaunchQuantization [] launchQuantizations = LaunchQuantization.values ();
-        final LaunchQuantization launchQuantization = this.getDefaultLaunchQuantization ();
-
-        int pos = Arrays.asList (launchQuantizations).indexOf (launchQuantization) + 1;
-        if (pos >= launchQuantizations.length)
-            pos = 0;
-
-        this.setDefaultLaunchQuantization (launchQuantizations[pos]);
-    }
 
 
     /**

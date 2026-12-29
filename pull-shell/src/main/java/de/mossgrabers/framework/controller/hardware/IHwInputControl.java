@@ -18,16 +18,6 @@ public interface IHwInputControl extends IHwControl
      * Bind a MIDI command coming from a MIDI input to the input control.
      *
      * @param input The MIDI input
-     * @param type How to bind
-     * @param control The MIDI CC or note to bind
-     */
-    void bind (IMidiInput input, BindType type, int control);
-
-
-    /**
-     * Bind a MIDI command coming from a MIDI input to the input control.
-     *
-     * @param input The MIDI input
      * @param channel The MIDI channel
      * @param type How to bind
      * @param control The MIDI CC or note to bind

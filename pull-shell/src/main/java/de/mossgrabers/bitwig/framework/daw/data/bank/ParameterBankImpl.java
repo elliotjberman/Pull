@@ -15,7 +15,6 @@ import de.mossgrabers.framework.daw.data.IItem;
 import de.mossgrabers.framework.daw.data.bank.AbstractItemBank;
 import de.mossgrabers.framework.daw.data.bank.IParameterBank;
 import de.mossgrabers.framework.daw.data.bank.IParameterPageBank;
-import de.mossgrabers.framework.observer.IParameterValueObserver;
 import de.mossgrabers.framework.parameter.IParameter;
 
 
@@ -191,24 +190,5 @@ public class ParameterBankImpl extends AbstractItemBank<IParameter> implements I
     public CursorRemoteControlsPage getRemoteControlsPage ()
     {
         return this.remoteControls;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void addValueObserver (final IParameterValueObserver observer)
-    {
-        for (int i = 0; i < this.getPageSize (); i++)
-        {
-            final IParameter parameter = this.getItem (i);
-            final int index = i;
-            ((ParameterImpl) parameter).getParameter ().value ().addValueObserver (value -> {
-
-                final int page = this.getPageBank ().getSelectedItemIndex ();
-                if (page >= 0)
-                    observer.update (page, index);
-
-            });
-        }
     }
 }

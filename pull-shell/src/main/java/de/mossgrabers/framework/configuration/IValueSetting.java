@@ -30,12 +30,4 @@ public interface IValueSetting<T> extends ISetting
      * @param value The value
      */
     void set (T value);
-
-
-    /**
-     * Get the current value of the setting.
-     *
-     * @return The value
-     */
-    T get ();
 }

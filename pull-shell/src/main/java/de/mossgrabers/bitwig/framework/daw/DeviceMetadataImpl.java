@@ -30,14 +30,4 @@ public record DeviceMetadataImpl (String name, String id, PluginType pluginType)
         /** A VST 3 device. */
         VST3
     }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String fullName ()
-    {
-        if (this.pluginType == PluginType.BITWIG)
-            return this.name;
-        return String.format ("%s (%s)", this.name, this.pluginType);
-    }
 }

@@ -14,8 +14,4 @@ import de.mossgrabers.framework.daw.data.IMarker;
  */
 public interface IMarkerBank extends IBank<IMarker>
 {
-    /**
-     * Create a new marker at the current play cursor position.
-     */
-    void addMarker ();
 }

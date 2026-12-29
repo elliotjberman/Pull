@@ -73,14 +73,6 @@ public abstract class AbstractView<S extends IControlSurface<C>, C extends Confi
 
     /** {@inheritDoc} */
     @Override
-    public void selectTrack (final int index)
-    {
-        this.model.getCurrentTrackBank ().getItem (index).select ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void updateControlSurface ()
     {
         final IMode m = this.surface.getModeManager ().getActive ();

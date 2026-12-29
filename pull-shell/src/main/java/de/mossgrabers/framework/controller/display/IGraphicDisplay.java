@@ -25,14 +25,6 @@ public interface IGraphicDisplay extends IDisplay
 
 
     /**
-     * Set a notification message on the display, which overlays the current content.
-     *
-     * @param message The text to display
-     */
-    void setNotificationMessage (String message);
-
-
-    /**
      * Set a MIDI clip to display in a piano roll.
      *
      * @param clip The clip to display

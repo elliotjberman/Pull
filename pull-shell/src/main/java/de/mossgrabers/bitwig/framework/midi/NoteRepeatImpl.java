@@ -88,14 +88,6 @@ public class NoteRepeatImpl implements INoteRepeat
 
     /** {@inheritDoc} */
     @Override
-    public void toggleActive ()
-    {
-        this.noteRepeat.isEnabled ().toggle ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void setActive (final boolean active)
     {
         this.noteRepeat.isEnabled ().set (active);

@@ -34,7 +34,6 @@ import de.mossgrabers.framework.view.sequencer.AbstractDrumView;
 public abstract class AbstractDrum64View<S extends IControlSurface<C>, C extends Configuration> extends AbstractView<S, C> implements TransposeView
 {
     protected static final int DRUM_START_KEY = 36;
-    protected static final int GRID_COLUMNS   = 8;
     protected static final int BLOCK_SIZE     = 16;
 
     protected int              offsetY;
@@ -245,7 +244,6 @@ public abstract class AbstractDrum64View<S extends IControlSurface<C>, C extends
 
 
     /** {@inheritDoc} */
-    @Override
     public void resetOctave ()
     {
         this.setOctave (0);

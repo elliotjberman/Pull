@@ -89,18 +89,6 @@ public abstract class AbstractHwButton extends AbstractHwInputControl implements
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void clearState ()
-    {
-        synchronized (this.buttonStateLock)
-        {
-            this.physicalState = null;
-            this.legacyState = null;
-        }
-    }
-
-
     /**
      * Handle a button press.
      *
@@ -207,14 +195,6 @@ public abstract class AbstractHwButton extends AbstractHwInputControl implements
     public void setConsumed ()
     {
         this.isConsumed = true;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isConsumed ()
-    {
-        return this.isConsumed;
     }
 
 

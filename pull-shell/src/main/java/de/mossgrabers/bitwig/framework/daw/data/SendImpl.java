@@ -4,7 +4,6 @@
 
 package de.mossgrabers.bitwig.framework.daw.data;
 
-import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.daw.data.ISend;
 import de.mossgrabers.framework.daw.data.bank.ISendBank;
@@ -12,7 +11,6 @@ import de.mossgrabers.framework.daw.data.bank.ISendBank;
 import com.bitwig.extension.controller.api.Send;
 import com.bitwig.extension.controller.api.SendBank;
 import java.util.function.IntSupplier;
-import com.bitwig.extension.controller.api.SettableColorValue;
 
 
 /**
@@ -88,15 +86,6 @@ public class SendImpl extends ParameterImpl implements ISend
 
     /** {@inheritDoc} */
     @Override
-    public ColorEx getColor ()
-    {
-        final SettableColorValue color = this.send.sendChannelColor ();
-        return new ColorEx (color.red (), color.green (), color.blue ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isEnabled ()
     {
         return this.send.isEnabled ().get ();
@@ -108,13 +97,5 @@ public class SendImpl extends ParameterImpl implements ISend
     public void setEnabled (final boolean enabled)
     {
         this.send.isEnabled ().set (enabled);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleEnabled ()
-    {
-        this.send.isEnabled ().toggle ();
     }
 }

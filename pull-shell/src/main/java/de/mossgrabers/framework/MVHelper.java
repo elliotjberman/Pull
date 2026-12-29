@@ -10,8 +10,6 @@ import java.util.function.Supplier;
 import de.mossgrabers.framework.configuration.Configuration;
 import de.mossgrabers.framework.controller.IControlSurface;
 import de.mossgrabers.framework.controller.display.IDisplay;
-import de.mossgrabers.framework.daw.GrooveParameterID;
-import de.mossgrabers.framework.daw.IGroove;
 import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.framework.daw.ITransport;
 import de.mossgrabers.framework.daw.clip.INoteClip;
@@ -32,7 +30,6 @@ public class MVHelper<S extends IControlSurface<C>, C extends Configuration>
     private static final int    DISPLAY_DELAY = 200;
 
     private final ITransport    transport;
-    private final IGroove       groove;
     private final S             surface;
     private final IDisplay      display;
 
@@ -48,7 +45,6 @@ public class MVHelper<S extends IControlSurface<C>, C extends Configuration>
         this.surface = surface;
         this.display = surface == null ? null : surface.getDisplay ();
         this.transport = model == null ? null : model.getTransport ();
-        this.groove = model == null ? null : model.getGroove ();
     }
 
 
@@ -74,15 +70,6 @@ public class MVHelper<S extends IControlSurface<C>, C extends Configuration>
     public void notifyTempo ()
     {
         this.delayDisplay ( () -> "Tempo: " + this.transport.formatTempo (this.transport.getTempo ()));
-    }
-
-
-    /**
-     * Display the current shuffle amount.
-     */
-    public void notifyShuffle ()
-    {
-        this.delayDisplay ( () -> "Shuffle: " + this.groove.getParameter (GrooveParameterID.SHUFFLE_AMOUNT).getDisplayedValue ());
     }
 
 

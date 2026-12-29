@@ -56,75 +56,13 @@ public abstract class AbstractParameterMode<S extends IControlSurface<C>, C exte
      * @param name The name of the mode
      * @param surface The control surface
      * @param model The model
-     */
-    protected AbstractParameterMode (final String name, final S surface, final IModel model)
-    {
-        this (name, surface, model, true);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param name The name of the mode
-     * @param surface The control surface
-     * @param model The model
-     * @param isAbsolute If true the value change is using a setter otherwise relative change method
-     *            is used
-     */
-    protected AbstractParameterMode (final String name, final S surface, final IModel model, final boolean isAbsolute)
-    {
-        this (name, surface, model, isAbsolute, (IBank<B>) null);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param name The name of the mode
-     * @param surface The control surface
-     * @param model The model
-     * @param isAbsolute If true the value change is happening with a setter otherwise relative
-     *            change method is used
-     * @param isAlternativeFunction Callback function to execute the secondary function, e.g. a
-     *            shift button
-     */
-    protected AbstractParameterMode (final String name, final S surface, final IModel model, final boolean isAbsolute, final BooleanSupplier isAlternativeFunction)
-    {
-        this (name, surface, model, isAbsolute, null, null, isAlternativeFunction);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param name The name of the mode
-     * @param surface The control surface
-     * @param model The model
-     * @param isAbsolute If true the value change is happening with a setter otherwise relative
-     *            change method is used
-     * @param bank The parameter bank to control with this mode, might be null
-     */
-    protected AbstractParameterMode (final String name, final S surface, final IModel model, final boolean isAbsolute, final IBank<B> bank)
-    {
-        this (name, surface, model, isAbsolute, bank, null, surface::isShiftPressed);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param name The name of the mode
-     * @param surface The control surface
-     * @param model The model
-     * @param isAbsolute If true the value change is happening with a setter otherwise relative
      *            change method is used
      * @param bank The parameter bank to control with this mode, might be null
      * @param controls The IDs of the knobs or faders to control this mode
      */
-    protected AbstractParameterMode (final String name, final S surface, final IModel model, final boolean isAbsolute, final IBank<B> bank, final List<ContinuousID> controls)
+    protected AbstractParameterMode (final String name, final S surface, final IModel model, final IBank<B> bank, final List<ContinuousID> controls)
     {
-        this (name, surface, model, isAbsolute, bank, controls, surface::isShiftPressed);
+        this (name, surface, model, bank, controls, surface::isShiftPressed);
     }
 
 
@@ -134,16 +72,15 @@ public abstract class AbstractParameterMode<S extends IControlSurface<C>, C exte
      * @param name The name of the mode
      * @param surface The control surface
      * @param model The model
-     * @param isAbsolute If true the value change is happening with a setter otherwise relative
      *            change method is used
      * @param bank The parameter bank to control with this mode, might be null
      * @param controls The IDs of the knobs or faders to control this mode
      * @param isAlternativeFunction Callback function to execute the secondary function, e.g. a
      *            shift button
      */
-    protected AbstractParameterMode (final String name, final S surface, final IModel model, final boolean isAbsolute, final IBank<B> bank, final List<ContinuousID> controls, final BooleanSupplier isAlternativeFunction)
+    protected AbstractParameterMode (final String name, final S surface, final IModel model, final IBank<B> bank, final List<ContinuousID> controls, final BooleanSupplier isAlternativeFunction)
     {
-        super (name, surface, model, isAbsolute);
+        super (name, surface, model);
 
         this.isAlternativeFunction = isAlternativeFunction;
         this.bank = bank;
@@ -234,27 +171,6 @@ public abstract class AbstractParameterMode<S extends IControlSurface<C>, C exte
 
     /** {@inheritDoc} */
     @Override
-    public int getKnobValue (final int index)
-    {
-        final IParameterProvider parameterProvider = this.getParameterProvider ();
-        if (parameterProvider == null)
-            return -1;
-        final IParameter param = parameterProvider.get (index);
-        return param.doesExist () ? param.getValue () : -1;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void selectItem (final int index)
-    {
-        if (this.bank != null)
-            this.bank.getItem (index).select ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public Optional<String> getSelectedItemName ()
     {
         return Optional.empty ();
@@ -319,17 +235,6 @@ public abstract class AbstractParameterMode<S extends IControlSurface<C>, C exte
 
     /** {@inheritDoc} */
     @Override
-    public void selectItemPage (final int page)
-    {
-        if (this.bank == null)
-            return;
-        final int position = page * this.bank.getPageSize ();
-        this.bank.scrollTo (position);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean hasPreviousItem ()
     {
         return this.bank != null && this.bank.canScrollBackwards ();
@@ -357,22 +262,6 @@ public abstract class AbstractParameterMode<S extends IControlSurface<C>, C exte
     public boolean hasNextItemPage ()
     {
         return this.bank != null && this.bank.canScrollPageForwards ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String formatPageRange (final String format)
-    {
-        if (this.bank == null)
-            return "";
-
-        final int positionFirst = this.bank.getScrollPosition ();
-        if (positionFirst < 0)
-            return "";
-
-        final int positionLast = this.bank.getPositionOfLastItem ();
-        return String.format (format, Integer.valueOf (positionFirst + 1), Integer.valueOf (positionLast + 1));
     }
 
 

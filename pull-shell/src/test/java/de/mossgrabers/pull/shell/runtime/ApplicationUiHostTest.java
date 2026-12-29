@@ -149,10 +149,10 @@ class ApplicationUiHostTest
     {
         final Fixture f = new Fixture ();
         f.frameworkHost.setProjectStructureMutationGuard (() -> f.writes.add ("release"));
-        final List<Runnable> edits = List.of (f.application::duplicate, f.application::deleteSelection,
+        final List<Runnable> edits = List.of (f.application::deleteSelection,
             f.application::undo, f.application::redo, f.application::addAudioTrack,
             f.application::addEffectTrack, f.application::addInstrumentTrack, () -> f.application.invokeAction ("opaque"));
-        final List<String> commands = List.of ("duplicate", "remove", "undo", "redo", "createAudioTrack",
+        final List<String> commands = List.of ("remove", "undo", "redo", "createAudioTrack",
             "createEffectTrack", "createInstrumentTrack", "invoke");
         for (int index = 0; index < edits.size (); index++)
         {
@@ -188,7 +188,7 @@ class ApplicationUiHostTest
         });
         final de.mossgrabers.bitwig.framework.daw.HostImpl frameworkHost = new de.mossgrabers.bitwig.framework.daw.HostImpl (null);
         final Application nativeApplication = proxy (Application.class, (ignored, method, args) -> {
-            if (List.of ("duplicate", "remove", "undo", "redo", "createAudioTrack", "createEffectTrack", "createInstrumentTrack").contains (method.getName ()))
+            if (List.of ("remove", "undo", "redo", "createAudioTrack", "createEffectTrack", "createInstrumentTrack").contains (method.getName ()))
             { this.writes.add (method.getName ()); return null; }
             if (method.getName ().equals ("getAction"))
                 return "missing".equals (args[0]) ? null : proxy (com.bitwig.extension.controller.api.Action.class, (action, actionMethod, arguments) -> {

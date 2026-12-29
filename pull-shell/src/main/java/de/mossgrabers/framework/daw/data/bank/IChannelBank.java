@@ -17,14 +17,6 @@ import de.mossgrabers.framework.daw.data.IChannel;
 public interface IChannelBank<T extends IChannel> extends IBank<T>
 {
     /**
-     * Get the color ID of the current track.
-     *
-     * @return The color ID
-     */
-    String getSelectedChannelColorEntry ();
-
-
-    /**
      * Get the scene bank.
      *
      * @return The scene bank.
@@ -38,15 +30,6 @@ public interface IChannelBank<T extends IChannel> extends IBank<T>
      * @param enable True to enable
      */
     void setIndication (final boolean enable);
-
-
-    /**
-     * Check if there is a send at the given index, which can be edited.
-     *
-     * @param sendIndex The index of the send
-     * @return True if there is a send to edit
-     */
-    boolean canEditSend (int sendIndex);
 
 
     /**

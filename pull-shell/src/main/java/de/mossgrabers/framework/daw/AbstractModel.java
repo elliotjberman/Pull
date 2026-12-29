@@ -110,14 +110,6 @@ public abstract class AbstractModel implements IModel
 
     /** {@inheritDoc} */
     @Override
-    public IMarkerBank getMarkerBank ()
-    {
-        return this.markerBank;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public IMixer getMixer ()
     {
         return this.mixer;
@@ -219,23 +211,6 @@ public abstract class AbstractModel implements IModel
 
     /** {@inheritDoc} */
     @Override
-    public void toggleCurrentTrackBank ()
-    {
-        if (this.effectTrackBank == null)
-            return;
-
-        final Optional<ITrack> selectedItem = this.getCurrentTrackBank ().getSelectedItem ();
-        final int selPosition = selectedItem.isEmpty () ? -1 : selectedItem.get ().getPosition ();
-        this.currentTrackBank = this.currentTrackBank == this.effectTrackBank ? this.currentMainTrackBank : this.effectTrackBank;
-        this.currentTrackBank.selectItemAtPosition (this.lastSelection);
-        this.lastSelection = selPosition;
-
-        this.trackBankObservers.forEach (observer -> observer.update (this.currentTrackBank));
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean isEffectTrackBankActive ()
     {
         return this.currentTrackBank == this.effectTrackBank;
@@ -255,14 +230,6 @@ public abstract class AbstractModel implements IModel
     public void addTrackBankObserver (final IValueObserver<ITrackBank> observer)
     {
         this.trackBankObservers.add (observer);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void removeTrackBankObserver (final IValueObserver<ITrackBank> observer)
-    {
-        this.trackBankObservers.remove (observer);
     }
 
 
@@ -335,14 +302,6 @@ public abstract class AbstractModel implements IModel
 
     /** {@inheritDoc} */
     @Override
-    public boolean hasSelectedDevice ()
-    {
-        return this.cursorDevice.doesExist ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public ISceneBank getSceneBank ()
     {
         return this.currentMainTrackBank.getSceneBank ();
@@ -363,15 +322,6 @@ public abstract class AbstractModel implements IModel
     {
         final Optional<ITrack> t = this.getCurrentTrackBank ().getSelectedItem ();
         return t.isPresent () && t.get ().canHoldNotes ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public Optional<ISlot> getSelectedSlot ()
-    {
-        final ITrack track = this.getCursorTrack ();
-        return track == null ? Optional.empty () : track.getSlotBank ().getSelectedItem ();
     }
 
 

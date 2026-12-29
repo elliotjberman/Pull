@@ -55,7 +55,7 @@ public class BrowserImpl extends AbstractBrowser
      */
     public BrowserImpl (final IHost host, final PopupBrowser browser, final CursorTrack cursorTrack, final CursorDevice cursorDevice, final int numFilterColumnEntries, final int numResults)
     {
-        super (numFilterColumnEntries, numResults);
+        super (numResults);
 
         this.host = host;
         this.cursorTrack = cursorTrack;
@@ -108,14 +108,6 @@ public class BrowserImpl extends AbstractBrowser
 
         for (final IBrowserColumnItem item: this.resultData)
             item.enableObservers (enable);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isPresetContentType ()
-    {
-        return this.getSelectedContentTypeIndex () == 1;
     }
 
 
@@ -179,14 +171,6 @@ public class BrowserImpl extends AbstractBrowser
 
     /** {@inheritDoc} */
     @Override
-    public void setPreviewEnabled (final boolean isEnabled)
-    {
-        this.browser.shouldAudition ().set (isEnabled);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public void replace (final IItem item)
     {
         final InsertionPoint insertionPoint;
@@ -233,17 +217,6 @@ public class BrowserImpl extends AbstractBrowser
         this.infoText = INSERT_DEVICE_AFTER + this.cursorDevice.name ().get ();
 
         this.browse (this.cursorDevice.exists ().get () ? this.cursorDevice.afterDeviceInsertionPoint () : this.cursorTrack.endOfDeviceChainInsertionPoint ());
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void toggleInsertionPoint ()
-    {
-        if (this.infoText.startsWith (INSERT_DEVICE_BEFORE))
-            this.insertAfterCursorDevice ();
-        else
-            this.insertBeforeCursorDevice ();
     }
 
 
@@ -299,24 +272,6 @@ public class BrowserImpl extends AbstractBrowser
     public String getSelectedResult ()
     {
         return this.cursorResult.name ().get ();
-    }
-
-
-    /**
-     * Select the previous result page.
-     */
-    public void previousResultPage ()
-    {
-        this.resultsItemBank.scrollPageBackwards ();
-    }
-
-
-    /**
-     * Select the next result page.
-     */
-    public void nextResultPage ()
-    {
-        this.resultsItemBank.scrollPageForwards ();
     }
 
 

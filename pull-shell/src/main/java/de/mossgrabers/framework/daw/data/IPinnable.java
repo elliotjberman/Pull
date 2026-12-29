@@ -23,12 +23,4 @@ public interface IPinnable
      * Toggles the pinned state of the object.
      */
     void togglePinned ();
-
-
-    /**
-     * Set the pinned state of the object.
-     *
-     * @param isPinned True to pin, false to unpin
-     */
-    void setPinned (boolean isPinned);
 }

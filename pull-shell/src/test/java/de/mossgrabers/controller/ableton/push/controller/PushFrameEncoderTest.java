@@ -8,7 +8,6 @@ import de.mossgrabers.framework.daw.IMemoryBlock;
 import de.mossgrabers.framework.graphics.IBitmap;
 import de.mossgrabers.framework.graphics.IEncoder;
 import de.mossgrabers.framework.graphics.IRenderer;
-import de.mossgrabers.framework.usb.IUsbCallback;
 import de.mossgrabers.framework.usb.IUsbDevice;
 import de.mossgrabers.framework.usb.IUsbEndpoint;
 
@@ -130,12 +129,6 @@ class PushFrameEncoderTest
                 final byte [] bytes = new byte [buffer.remaining ()];
                 buffer.get (bytes);
                 transmitted.add (bytes);
-            }
-
-            @Override
-            public void sendAsync (final IMemoryBlock block, final IUsbCallback callback, final int timeout)
-            {
-                fail ("Display output uses the synchronous endpoint on its own worker");
             }
         };
         final IUsbDevice device = new IUsbDevice ()

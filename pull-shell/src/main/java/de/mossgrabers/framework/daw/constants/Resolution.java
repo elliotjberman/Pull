@@ -110,19 +110,6 @@ public enum Resolution
 
 
     /**
-     * Test if the given value matches the value at the given index.
-     *
-     * @param index The index
-     * @param value A resolution value
-     * @return True if the difference is less than 0.001
-     */
-    public static boolean matches (final int index, final double value)
-    {
-        return Math.abs (value - getValueAt (index)) < 0.001;
-    }
-
-
-    /**
      * Get the resolution which matches the given value (the difference is less than 0.001).
      *
      * @param value A resolution value

@@ -4,9 +4,6 @@
 
 package de.mossgrabers.framework.controller.hardware;
 
-import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
-
 import de.mossgrabers.framework.command.core.ContinuousCommand;
 import de.mossgrabers.framework.command.core.PitchbendCommand;
 import de.mossgrabers.framework.command.core.TriggerCommand;
@@ -108,16 +105,6 @@ public interface IHwContinuousControl extends IHwInputControl
 
 
     /**
-     * Replace the touch command of an already touch-bound control without adding another hardware
-     * binding. This is intended for stable command decorators installed after normal controller
-     * setup.
-     *
-     * @param command The replacement touch command
-     */
-    void replaceTouchCommand (TriggerCommand command);
-
-
-    /**
      * Install the one permanent touch-event arbitration hook. The supplied legacy dispatch owns
      * both the touch command and the publicly visible legacy touch state, so an exclusive owner
      * can suppress both.
@@ -149,15 +136,6 @@ public interface IHwContinuousControl extends IHwInputControl
      * @param value The new value
      */
     void handleValue (double value);
-
-
-    /**
-     * Add an output which represents the value of the knob, e.g. an LED ring.
-     *
-     * @param supplier The supplier of the value
-     * @param consumer Send the value to the hardware
-     */
-    void addOutput (IntSupplier supplier, IntConsumer consumer);
 
 
     /**

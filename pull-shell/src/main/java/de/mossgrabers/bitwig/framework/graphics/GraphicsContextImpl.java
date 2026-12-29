@@ -4,7 +4,6 @@
 
 package de.mossgrabers.bitwig.framework.graphics;
 
-import com.bitwig.extension.api.graphics.GradientPattern;
 import com.bitwig.extension.api.graphics.GraphicsOutput;
 import com.bitwig.extension.api.graphics.GraphicsOutput.AntialiasMode;
 import com.bitwig.extension.api.graphics.Image;
@@ -118,18 +117,6 @@ public class GraphicsContextImpl implements IGraphicsContext
     public void fillRoundedRectangle (final double left, final double top, final double width, final double height, final double radius, final ColorEx backgroundColor)
     {
         this.setColor (backgroundColor);
-        this.drawRoundedRectInternal (left, top, width, height, radius);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void fillGradientRoundedRectangle (final double left, final double top, final double width, final double height, final double radius, final ColorEx color1, final ColorEx color2)
-    {
-        final GradientPattern linearGradient = this.gc.createLinearGradient (left, top, left, top + height);
-        linearGradient.addColorStop (0, color1.getRed (), color1.getGreen (), color1.getBlue ());
-        linearGradient.addColorStop (1, color2.getRed (), color2.getGreen (), color2.getBlue ());
-        this.gc.setPattern (linearGradient);
         this.drawRoundedRectInternal (left, top, width, height, radius);
     }
 
@@ -261,14 +248,6 @@ public class GraphicsContextImpl implements IGraphicsContext
         this.gc.moveTo (x, posY);
         this.gc.showText (txt);
         this.gc.restore ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void drawImage (final IImage icon, final double x, final double y)
-    {
-        this.gc.drawImage (((ImageImpl) icon).image (), x, y);
     }
 
 

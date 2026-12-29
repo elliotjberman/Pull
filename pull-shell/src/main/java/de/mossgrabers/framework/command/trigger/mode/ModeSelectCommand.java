@@ -46,20 +46,6 @@ public class ModeSelectCommand<S extends IControlSurface<C>, C extends Configura
     /**
      * Constructor.
      *
-     * @param modeManager The mode manager to use
-     * @param model The model
-     * @param surface The surface
-     * @param modeId The ID of the mode to select
-     */
-    public ModeSelectCommand (final ModeManager modeManager, final IModel model, final S surface, final Modes modeId)
-    {
-        this (modeManager, model, surface, modeId, false);
-    }
-
-
-    /**
-     * Constructor.
-     *
      * @param model The model
      * @param surface The surface
      * @param modeId The ID of the mode to select
@@ -69,23 +55,6 @@ public class ModeSelectCommand<S extends IControlSurface<C>, C extends Configura
     public ModeSelectCommand (final IModel model, final S surface, final Modes modeId, final boolean toggle)
     {
         this (null, model, surface, modeId, toggle);
-    }
-
-
-    /**
-     * Constructor.
-     *
-     * @param model The model
-     * @param surface The surface
-     * @param modeId The ID of the mode to select
-     * @param toggle Activates the previous mode if the mode is already active and this flag is set
-     *            to true
-     * @param notify If true the mode change is notified in the display
-     * @param isTemporary True if the mode should be activated temporarily
-     */
-    public ModeSelectCommand (final IModel model, final S surface, final Modes modeId, final boolean toggle, final boolean notify, final boolean isTemporary)
-    {
-        this (null, model, surface, modeId, toggle, notify, isTemporary);
     }
 
 

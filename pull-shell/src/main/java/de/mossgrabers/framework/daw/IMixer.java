@@ -23,23 +23,11 @@ public interface IMixer extends IObserverManagement
 
 
     /**
-     * Toggle the visibility of the clip launcher section.
-     */
-    void toggleClipLauncherSectionVisibility ();
-
-
-    /**
      * Is the crossfade section visible?
      *
      * @return True if the crossfade section is visible
      */
     boolean isCrossFadeSectionVisible ();
-
-
-    /**
-     * Toggles the visibility of the crossfade section in the mixer panel.
-     */
-    void toggleCrossFadeSectionVisibility ();
 
 
     /**
@@ -51,23 +39,11 @@ public interface IMixer extends IObserverManagement
 
 
     /**
-     * Toggle the visibility of the device section.
-     */
-    void toggleDeviceSectionVisibility ();
-
-
-    /**
      * Is the IO section visible?
      *
      * @return True if the IO section is visible
      */
     boolean isIoSectionVisible ();
-
-
-    /**
-     * Toggle the visibility of the IO section.
-     */
-    void toggleIoSectionVisibility ();
 
 
     /**
@@ -79,23 +55,11 @@ public interface IMixer extends IObserverManagement
 
 
     /**
-     * Toggle the visibility of the meter section.
-     */
-    void toggleMeterSectionVisibility ();
-
-
-    /**
      * Is the send section visible?
      *
      * @return True if the send section is visible
      */
     boolean isSendSectionVisible ();
-
-
-    /**
-     * Toggle the visibility of the sends section.
-     */
-    void toggleSendsSectionVisibility ();
 
 
     /** Submit an absolute native isClipLauncherSectionVisible value. */

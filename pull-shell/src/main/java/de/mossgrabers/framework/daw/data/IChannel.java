@@ -7,7 +7,6 @@ package de.mossgrabers.framework.daw.data;
 import de.mossgrabers.framework.controller.color.ColorEx;
 import de.mossgrabers.framework.daw.data.bank.ISendBank;
 import de.mossgrabers.framework.daw.resource.ChannelType;
-import de.mossgrabers.framework.observer.IValueObserver;
 import de.mossgrabers.framework.parameter.IParameter;
 
 
@@ -51,23 +50,6 @@ public interface IChannel extends IItem
 
 
     /**
-     * Get the volume as a formatted text.
-     *
-     * @return The volume text
-     */
-    String getVolumeStr ();
-
-
-    /**
-     * Get the volume as a formatted text.
-     *
-     * @param limit Limit the text to this length
-     * @return The volume text
-     */
-    String getVolumeStr (int limit);
-
-
-    /**
      * Get the volume.
      *
      * @return The volume
@@ -81,14 +63,6 @@ public interface IChannel extends IItem
      * @param control The control value
      */
     void changeVolume (int control);
-
-
-    /**
-     * Set the volume.
-     *
-     * @param value The new value
-     */
-    void setVolume (int value);
 
 
     /**
@@ -106,22 +80,6 @@ public interface IChannel extends IItem
 
 
     /**
-     * Signal that the volume is edited.
-     *
-     * @param indicate True if edited
-     */
-    void setVolumeIndication (boolean indicate);
-
-
-    /**
-     * Get the modulated volume.
-     *
-     * @return The modulated volume
-     */
-    int getModulatedVolume ();
-
-
-    /**
      * Get the panning parameter.
      *
      * @return The panning parameter
@@ -130,74 +88,11 @@ public interface IChannel extends IItem
 
 
     /**
-     * Get the panning as a formatted text
-     *
-     * @return The ppanning text
-     */
-    String getPanStr ();
-
-
-    /**
-     * Get the panning as a formatted text
-     *
-     * @param limit Limit the text to this length
-     * @return The panning text
-     */
-    String getPanStr (int limit);
-
-
-    /**
      * Get the panning.
      *
      * @return The panning
      */
     int getPan ();
-
-
-    /**
-     * Change the panning.
-     *
-     * @param control The control value
-     */
-    void changePan (int control);
-
-
-    /**
-     * Set the panning.
-     *
-     * @param value The new value
-     */
-    void setPan (int value);
-
-
-    /**
-     * Reset the panning to its default value.
-     */
-    void resetPan ();
-
-
-    /**
-     * Signal that the panning fader/knob is touched for automation recording.
-     *
-     * @param isBeingTouched True if touched
-     */
-    void touchPan (boolean isBeingTouched);
-
-
-    /**
-     * Signal that the panning is edited.
-     *
-     * @param indicate True if edited
-     */
-    void setPanIndication (boolean indicate);
-
-
-    /**
-     * Get the modulated panning.
-     *
-     * @return The modulated panning
-     */
-    int getModulatedPan ();
 
 
     /**
@@ -231,14 +126,6 @@ public interface IChannel extends IItem
 
 
     /**
-     * Get the mute parameter.
-     *
-     * @return The mute parameter
-     */
-    IParameter getMuteParameter ();
-
-
-    /**
      * True if muted.
      *
      * @return True if muted.
@@ -269,14 +156,6 @@ public interface IChannel extends IItem
 
 
     /**
-     * Get the solo parameter.
-     *
-     * @return The solo parameter
-     */
-    IParameter getSoloParameter ();
-
-
-    /**
      * Turn on/off solo.
      *
      * @param value True to turn on solo, otherwise off
@@ -299,22 +178,6 @@ public interface IChannel extends IItem
 
 
     /**
-     * Get the mono VU value.
-     *
-     * @return The VU value
-     */
-    int getVu ();
-
-
-    /**
-     * Get the clip state of the mono VU meter.
-     *
-     * @return True if clipped
-     */
-    boolean getVuClipState ();
-
-
-    /**
      * Get the left VU value.
      *
      * @return The left VU value
@@ -323,45 +186,11 @@ public interface IChannel extends IItem
 
 
     /**
-     * Get the clip state of the left VU meter.
-     *
-     * @return True if clipped
-     */
-    boolean getVuLeftClipState ();
-
-
-    /**
      * Get the right VU value.
      *
      * @return The right VU value
      */
     int getVuRight ();
-
-
-    /**
-     * Get the clip state of the right VU meter.
-     *
-     * @return True if clipped
-     */
-    boolean getVuRightClipState ();
-
-
-    /**
-     * Get the maximum peak of the left VU value. This takes the maximum of the left VU value since
-     * the first call. If a volume change happened since the last call the value is reset.
-     *
-     * @return The left VU value peak
-     */
-    int getVuPeakLeft ();
-
-
-    /**
-     * Get the maximum peak of the right VU value. This takes the maximum of the right VU value
-     * since the first call. If a volume change happened since the last call the value is reset.
-     *
-     * @return The right VU value peak
-     */
-    int getVuPeakRight ();
 
 
     /**
@@ -391,23 +220,9 @@ public interface IChannel extends IItem
 
 
     /**
-     * Add an observer for the color.
-     *
-     * @param observer The observer to notify on a color change
-     */
-    void addColorObserver (IValueObserver<ColorEx> observer);
-
-
-    /**
      * Add a device at the end of the channels' device chain.
      *
      * @param metadata The metadata of the device to add
      */
     void addDevice (IDeviceMetadata metadata);
-
-
-    /**
-     * Add an equalizer device to this channels' device chain.
-     */
-    void addEqualizerDevice ();
 }

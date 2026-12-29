@@ -64,8 +64,6 @@ public class PushConfiguration extends AbstractConfiguration implements IGraphic
     public static final int         NOTE_REPEAT_OFF                            = 0;
     /** Use ribbon for changing the note repeat period. */
     public static final int         NOTE_REPEAT_PERIOD                         = 1;
-    /** Use ribbon for changing the note repeat length. */
-    public static final int         NOTE_REPEAT_LENGTH                         = 2;
 
     private static final String     CATEGORY_RIBBON                            = "Ribbon";
     private static final String     CATEGORY_DRUM_CONTROLLER                   = "Drum Controller";

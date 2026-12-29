@@ -67,14 +67,6 @@ public interface ILightGuide
 
 
     /**
-     * Resets the caching for the given note which forces a flush.
-     *
-     * @param note The note to force flush
-     */
-    void forceFlush (int note);
-
-
-    /**
      * Turn off the lights of all LEDs in the grid.
      */
     void turnOff ();
