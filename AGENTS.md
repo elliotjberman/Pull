@@ -246,6 +246,8 @@
   `com.bitwig:extension-api` version in `pom.xml` and
   `AbstractControllerExtensionDefinition.getRequiredAPIVersion()` exactly synchronized.
   Do not confuse this Bitwig API version with the separate reloadable-core API version.
+- Bitwig 6.2 runs extensions on a Java without the `java.desktop` module. Production code must not
+  use `java.awt`, `javax.imageio` or `javax.sound`; tests may, because they run on the full JDK.
 - Before adding or changing a direct `com.bitwig.extension.*` call, verify the exact method
   and overload against the locally resolved `extension-api` JAR for the declared version.
   Do not rely on old examples, memory, or successful compilation alone.
