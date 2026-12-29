@@ -67,11 +67,9 @@ final class ParameterAlignment
 
     private static boolean deviceMatches (final ControllerSnapshot snapshot, final ParameterTargetSnapshot target, final int index)
     {
-        final var state = DeviceRemoteControlsView.observedPage (snapshot);
-        // The frozen menu publishes ParameterPageBankImpl's index within its eight-page window.
-        // The opaque owner fences the full page; the retained target keeps its absolute index.
-        return state != null && state.device ().exists () && matches (target, "retained-device-remote", state.parameterOwnerId ()) &&
-            target.identity ().page () % ParameterSlot.BANK_SIZE == state.device ().selectedPage () && target.identity ().index () == index;
+        final var device = snapshot.bridge ().selectedDevice ();
+        return device.exists () && matches (target, "retained-device-remote", device.parameterOwnerId ()) &&
+            target.identity ().page () == device.selectedPage () && target.identity ().index () == index;
     }
 
 

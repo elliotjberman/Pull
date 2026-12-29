@@ -66,30 +66,21 @@ public final class ControllerPageCompositions
         }
         this.pages.put (background, Map.copyOf (compiled));
         this.legacy.put (background, compile (controllerViews, background, "legacy", background.legacyPageViews ()));
-        final List<ControllerView> deviceViews = new ArrayList<> (background.legacyPageViews ().stream ()
-            .filter (view -> !(view instanceof LegacyPageDisplayView)).toList ());
-        deviceViews.add (new DeviceRemoteControlsView ());
-        final Map<String, CompiledWorkspace> parameterPages = new LinkedHashMap<> ();
-        final List<ControllerView> detailViews = new ArrayList<> (deviceViews);
-        detailViews.set (detailViews.size () - 1, details);
-        parameterPages.put ("TRACK_DETAILS", compile (controllerViews, background, details.id (), detailViews));
-        final var remotes = compile (controllerViews, background, "device-parameters", deviceViews);
-        parameterPages.put ("DEVICE_PARAMS", remotes);
-        parameterPages.put ("DEVICE_CHAINS", remotes);
+        // Frozen pages whose knobs and display have moved: the same grid, with their own view for the display.
+        final Map<String, ControllerView> views = new LinkedHashMap<> ();
+        views.put ("TRACK_DETAILS", details);
+        views.put ("CROSSFADER", new ChannelParameterControlsView ("CROSSFADER", ParameterBankId.TRACK_CROSSFADE));
+        views.put ("GROOVE", new GrooveParameterControlsView ());
+        views.put ("NOTE", new NoteParameterControlsView ());
         for (final ParameterBankId bank: ParameterBankId.values ())
         {
             if (!bank.isLayer () || bank == ParameterBankId.SELECTED_LAYER_SENDS) continue;
             final String mode = bank == ParameterBankId.SELECTED_LAYER ? "DEVICE_LAYER" : "DEVICE_" + bank.name ();
-            final List<ControllerView> layerViews = new ArrayList<> (deviceViews);
-            layerViews.set (layerViews.size () - 1, new ChannelParameterControlsView (mode, bank));
-            parameterPages.put (mode, compile (controllerViews, background, mode, layerViews));
+            views.put (mode, new ChannelParameterControlsView (mode, bank));
         }
-        for (final ControllerView view: List.of (new ChannelParameterControlsView ("CROSSFADER", ParameterBankId.TRACK_CROSSFADE), new GrooveParameterControlsView (), new NoteParameterControlsView ()))
-        {
-            final List<ControllerView> views = new ArrayList<> (deviceViews);
-            views.set (views.size () - 1, view);
-            parameterPages.put (view instanceof GrooveParameterControlsView ? "GROOVE" : view instanceof NoteParameterControlsView ? "NOTE" : "CROSSFADER", compile (controllerViews, background, view.id (), views));
-        }
+        final Map<String, CompiledWorkspace> parameterPages = new LinkedHashMap<> ();
+        views.forEach ((mode, view) -> parameterPages.put (mode, compile (controllerViews, background, view.id (),
+            background.legacyPageViews ().stream ().map (legacyView -> legacyView instanceof LegacyPageDisplayView ? view : legacyView).toList ())));
         this.deviceParameters.put (background, Map.copyOf (parameterPages));
         // The explicitly deferred piano roll keeps its original unclaimed stable display.
         this.pianoRoll.put (background, compile (controllerViews, background, "piano-roll", background.legacyPageViews ().stream ().map (view -> view instanceof LegacyPageDisplayView ? PIANO_ROLL_OBSERVATION : view).toList ()));

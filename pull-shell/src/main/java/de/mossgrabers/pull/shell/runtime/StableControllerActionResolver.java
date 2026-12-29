@@ -4,7 +4,6 @@
 package de.mossgrabers.pull.shell.runtime;
 
 import de.mossgrabers.controller.ableton.push.command.trigger.ClipCommand;
-import de.mossgrabers.controller.ableton.push.command.trigger.DeviceCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.PageLeftCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.PageRightCommand;
 import de.mossgrabers.controller.ableton.push.command.trigger.PushAddEffectCommand;
@@ -54,7 +53,7 @@ final class StableControllerActionResolver
             return this.surface.isSessionLayoutActive () ? intent (ControllerActionId.NAVIGATE_SELECTED_TARGET) : null;
         if (command instanceof ButtonRowModeCommand<?, ?>)
             return this.surface.getModeManager ().getActive () == null ? null : intent (ControllerActionId.SELECT_PARAMETER_CONTEXT);
-        if (command instanceof DeviceCommand || command instanceof ClipCommand || command instanceof PushAddEffectCommand || command instanceof ModeSelectCommand<?, ?> || command instanceof BrowserCommand<?, ?>)
+        if (command instanceof ClipCommand || command instanceof PushAddEffectCommand || command instanceof ModeSelectCommand<?, ?> || command instanceof BrowserCommand<?, ?>)
             return intent (ControllerActionId.SWITCH_PARAMETER_CONTEXT);
         return null;
     }

@@ -134,7 +134,7 @@ public abstract class AbstractTrackMode extends BaseMode<ITrack>
                 }
             }
             else
-                this.surface.getButton (ButtonID.DEVICE).trigger (ButtonEvent.DOWN);
+                this.surface.getModeManager ().setActive (Modes.DEVICE_PARAMS);
             return;
         }
 

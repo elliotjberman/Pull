@@ -26,7 +26,7 @@ class DevicePageRendererTest
     {
         final var original = DevicePageGallery.sample (Kind.LAYER_SEND);
         assertEquals ("Up", DevicePageProjector.project (original).upper ().get (7).label ());
-        final var touch = new Selection (false, true, true, true, 8, 3, 0, false, true, false, 0);
+        final var touch = new Selection (true, true, true, 8, 3, 0, false, true, false, 0);
         final var touched = new DevicePageState (original.kind (), original.device (), original.channels (), original.selectedChannel (), original.parameters (), original.sends (), touch);
         final var page = DevicePageProjector.project (touched);
         assertEquals ("Echo", page.upper ().get (7).label ()); assertTrue (page.upper ().get (7).selected ());
@@ -48,17 +48,5 @@ class DevicePageRendererTest
         assertTrue (hidden.heading ().isEmpty ()); assertTrue (hidden.toggles ().isEmpty ());
         assertTrue (hidden.lower ().stream ().allMatch (choice -> choice.label ().isEmpty ()));
         assertEquals ("Please select a track...", hidden.message ());
-    }
-
-    @Test
-    void deviceBankAndSiblingRowsRemainDistinct ()
-    {
-        final var original = DevicePageGallery.sample (Kind.PARAMETERS);
-        final var siblings = DevicePageProjector.project (original);
-        assertEquals ("Polymer", siblings.upper ().get (1).label ()); assertEquals (7, siblings.footer ().cells ().size ());
-        final var bank = DevicePageGallery.examples ().stream ().filter (item -> item.id ().equals ("device-parameter-banks")).findFirst ().orElseThrow ();
-        final var page = DevicePageProjector.project (bank.state ());
-        assertEquals ("Pin Device", page.upper ().get (5).label ()); assertEquals ("Envelope", page.lower ().get (2).label ());
-        assertTrue (page.lower ().get (2).selected ()); assertTrue (page.footer ().cells ().isEmpty ());
     }
 }
