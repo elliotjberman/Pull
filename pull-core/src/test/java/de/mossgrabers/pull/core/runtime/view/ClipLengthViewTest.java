@@ -111,6 +111,18 @@ class ClipLengthViewTest
     }
 
     @Test
+    void progressRoundedDownBelowTheLoopStillMarksTheLoopStart ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (4, 8);
+        f.playStart = -5;
+        f.playing = true;
+        f.loopCount = 1;
+        f.progress = 33 / 64.0;
+        assertEquals (Set.of (1), f.blinks ().keySet ());
+    }
+
+    @Test
     void aClipThatStartsInsideItsLoopShowsNoPadBeforeItsStart ()
     {
         final Fixture f = new Fixture ();
