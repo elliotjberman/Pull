@@ -153,17 +153,19 @@ class DevicePagesCoreTest
     @Test
     void aHeldLayerKeyAndUpLeaveToTheDeviceAroundTheLayers ()
     {
-        for (final boolean held: List.of (true, false))
-        {
-            final Fixture f = new Fixture ();
-            f.openLayers (3);
-            assertEquals (List.of (f.effect (0, Action.SELECT)), held ? f.effects (() -> {
-                f.press ("ROW1_2");
-                f.host.controllerButtonLong (button ("ROW1_2"));
-                f.release ("ROW1_2");
-            }) : f.tap ("ROW2_8"));
-            assertEquals ("devices", f.page ());
-        }
+        for (final boolean nested: List.of (true, false))
+            for (final boolean held: List.of (true, false))
+            {
+                final Fixture f = new Fixture ();
+                f.nested = nested;
+                f.openLayers (3);
+                assertEquals (List.of (f.effect (0, nested ? Action.SELECT_PARENT : Action.SELECT)), held ? f.effects (() -> {
+                    f.press ("ROW1_2");
+                    f.host.controllerButtonLong (button ("ROW1_2"));
+                    f.release ("ROW1_2");
+                }) : f.tap ("ROW2_8"));
+                assertEquals (nested ? "device-banks" : "devices", f.page ());
+            }
     }
 
     @Test

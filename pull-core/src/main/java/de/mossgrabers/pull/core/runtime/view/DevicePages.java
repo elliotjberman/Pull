@@ -31,11 +31,11 @@ final class DevicePages
     /** The layer page that was open last. */
     static ControllerPageRef latestLayers (final PageNavigation pages) { return pages.latestOf (LAYERS); }
 
-    /** From the layers to the device around them, or to the track when there is none. */
+    /** From the layers to the device around a nested one, otherwise to the device list, or to the track when there is no device. */
     static List<CoreEffect> leaveLayers (final PageNavigation pages, final PageNavigation.Origin origin, final SelectedDeviceSnapshot device)
     {
-        final boolean left = pages.select (origin, device.exists () ? LIST : LegacyPageAliases.reference (PageId.TRACK));
-        return left && device.exists () ? List.of (new DeviceEffect (device.location (), Action.SELECT)) : List.of ();
+        final boolean left = pages.select (origin, !device.exists () ? LegacyPageAliases.reference (PageId.TRACK) : device.nested () ? BANKS : LIST);
+        return left && device.exists () ? List.of (new DeviceEffect (device.location (), device.nested () ? Action.SELECT_PARENT : Action.SELECT)) : List.of ();
     }
 
     /** Long lists show the eight entries around the selected one. */
