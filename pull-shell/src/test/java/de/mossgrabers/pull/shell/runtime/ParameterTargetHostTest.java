@@ -53,6 +53,7 @@ import static de.mossgrabers.pull.shell.testing.TestProxies.proxy;
 import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedProxy;
 import static de.mossgrabers.pull.shell.testing.TestProxies.relaxedValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -127,6 +128,28 @@ class ParameterTargetHostTest
         assertNotEquals (snapshot.target (), host.snapshot ().slots ().get (ParameterSlot.projectRemote (0)).target ());
         assertThrows (IllegalStateException.class, () -> host.apply (stale));
         assertEquals (1, projectParameter.incrementCount);
+    }
+
+
+    @Test
+    void projectBankPublishesObservedAutomationWithoutRebindingTheTarget ()
+    {
+        final MutableParameter parameter = new MutableParameter (64);
+        final IValueChanger valueChanger = new TwosComplementValueChanger (128, 1);
+        final ParameterTargetHost host = new ParameterTargetHost (
+            createSurface (new MutableContinuous (), valueChanger),
+            model (new MutableRemoteDevice (new MutableParameter (32).proxy ()), valueChanger, parameter.proxy (), new AtomicInteger ()),
+            silentLog ());
+        final DesiredParameterBanks projectBank = new DesiredParameterBanks (Set.of (ParameterBankId.PROJECT_REMOTE));
+        host.refresh (projectBank);
+        final ParameterTargetSnapshot before = host.snapshot ().slots ().get (ParameterSlot.projectRemote (0));
+        assertFalse (before.automated ());
+
+        parameter.automated = true;
+        host.refresh (projectBank);
+        final ParameterTargetSnapshot after = host.snapshot ().slots ().get (ParameterSlot.projectRemote (0));
+        assertTrue (after.automated ());
+        assertEquals (before.target (), after.target ());
     }
 
 
@@ -577,6 +600,7 @@ class ParameterTargetHostTest
     private static final class MutableParameter
     {
         private int value;
+        private boolean automated;
         private int writeCount;
         private int incrementCount;
         private int resetCount;
@@ -600,6 +624,7 @@ class ParameterTargetHostTest
                 case "getModulatedValue" -> Integer.valueOf (this.value + 1);
                 case "getDisplayedValue" -> this.value + " units";
                 case "getNumberOfSteps" -> Integer.valueOf (128);
+                case "hasAutomation" -> Boolean.valueOf (this.automated);
                 case "inc" -> {
                     this.value += (int) Math.round (((Number) arguments[0]).doubleValue ());
                     this.incrementCount++;

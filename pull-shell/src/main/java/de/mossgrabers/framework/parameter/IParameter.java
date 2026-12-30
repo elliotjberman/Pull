@@ -127,4 +127,12 @@ public interface IParameter extends IItem
      * @return The number of discrete steps available in the range or -1 for continuous value ranges
      */
     int getNumberOfSteps ();
+
+
+    /**
+     * Does the parameter have automation data?
+     *
+     * @return True if there is automation data for the parameter
+     */
+    boolean hasAutomation ();
 }

@@ -6,8 +6,13 @@ package de.mossgrabers.pull.core.api;
 import java.util.Objects;
 
 
-/** Current project's unified Automation Write state and the user's touch-release preference. */
-public record AutomationSnapshot (String projectIdentity, boolean writingEnabled, boolean stopOnTouchRelease, AutomationWriteMode mode)
+/**
+ * Current project's unified Automation Write state and the user's touch-release preference.
+ *
+ * @param overrideActive True while any parameter in the project overrides its automation. The host
+ *            does not say which one
+ */
+public record AutomationSnapshot (String projectIdentity, boolean writingEnabled, boolean stopOnTouchRelease, AutomationWriteMode mode, boolean overrideActive)
 {
     private static final AutomationSnapshot EMPTY = new AutomationSnapshot ("", false, false);
 
@@ -16,14 +21,14 @@ public record AutomationSnapshot (String projectIdentity, boolean writingEnabled
     {
         projectIdentity = Objects.requireNonNull (projectIdentity, "projectIdentity");
         mode = Objects.requireNonNull (mode, "mode");
-        if (projectIdentity.isBlank () && (writingEnabled || stopOnTouchRelease || mode != AutomationWriteMode.UNKNOWN))
+        if (projectIdentity.isBlank () && (writingEnabled || stopOnTouchRelease || overrideActive || mode != AutomationWriteMode.UNKNOWN))
             throw new IllegalArgumentException ("unavailable automation state must be empty");
     }
 
 
     public AutomationSnapshot (final String projectIdentity, final boolean writingEnabled, final boolean stopOnTouchRelease)
     {
-        this (projectIdentity, writingEnabled, stopOnTouchRelease, AutomationWriteMode.UNKNOWN);
+        this (projectIdentity, writingEnabled, stopOnTouchRelease, AutomationWriteMode.UNKNOWN, false);
     }
 
 

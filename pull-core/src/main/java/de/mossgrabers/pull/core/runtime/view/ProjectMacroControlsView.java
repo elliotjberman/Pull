@@ -30,6 +30,7 @@ import de.mossgrabers.pull.core.view.ViewProfile;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 
@@ -48,6 +49,14 @@ public final class ProjectMacroControlsView implements ControllerView
             new SurfaceClaim (SurfaceArea.ENCODER_TOUCHES, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
             new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT)),
         Set.of ());
+
+    private final AutomationOverrides overrides;
+
+
+    public ProjectMacroControlsView (final AutomationOverrides overrides)
+    {
+        this.overrides = Objects.requireNonNull (overrides, "overrides");
+    }
 
 
     /** {@inheritDoc} */
@@ -124,7 +133,7 @@ public final class ProjectMacroControlsView implements ControllerView
         return new ViewOutput (
             Map.of (),
             Map.of (),
-            MacroPageRenderer.render (MixerPageProjections.macros (snapshot)),
+            MacroPageRenderer.render (MixerPageProjections.macros (snapshot, this.overrides)),
             ControllerPadGridOverlay.inactive (),
             ControllerDisplayOverlay.inactive (),
             DesiredNotePerformance.inactive (),

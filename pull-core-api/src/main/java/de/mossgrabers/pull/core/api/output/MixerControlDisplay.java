@@ -42,6 +42,7 @@ public record MixerControlDisplay (int column, MixerControlKind kind, Controller
             case final DisplayCommand.TextAt text -> requirePoint (text.x (), text.baselineY ());
             case final DisplayCommand.TextBox text -> requireBox (text.x (), text.y (), text.width (), text.height ());
             case final DisplayCommand.DottedArc arc -> requireBox (arc.centerX () - arc.radius () - arc.dotRadius (), arc.centerY () - arc.radius () - arc.dotRadius (), 2 * (arc.radius () + arc.dotRadius ()), 2 * (arc.radius () + arc.dotRadius ()));
+            case final DisplayCommand.Circle circle -> requireBox (circle.centerX () - circle.radius (), circle.centerY () - circle.radius (), 2 * circle.radius (), 2 * circle.radius ());
             default -> throw new IllegalArgumentException ("mixer control scenes support only contained mixer-control primitives");
         }
     }

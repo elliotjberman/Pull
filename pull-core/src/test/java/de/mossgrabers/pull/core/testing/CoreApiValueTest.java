@@ -94,6 +94,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static de.mossgrabers.pull.core.testing.TestTrack.track;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -430,9 +431,10 @@ class CoreApiValueTest
         assertEquals (List.of (contained), new MixerControlsDisplay (List.of (contained)).controls ());
         assertEquals (List.of (containedKnob), new MixerControlsDisplay (List.of (containedKnob)).controls ());
         assertEquals (List.of (containedText), new MixerControlsDisplay (List.of (containedText)).controls ());
+        assertDoesNotThrow (() -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Circle (10, 10, 1, color)))));
         assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (960, 160, List.of (new DisplayCommand.Rectangle (0, 0, 960, 160, color)))));
         assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Rectangle (0, 0, MixerControlDisplay.WIDTH + 1, 1, color)))));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Circle (10, 10, 1, color)))));
+        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Circle (0.5, 10, 1, color)))));
         assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (2, MixerControlKind.KNOB, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.DottedArc (10, 10, 25, 220, -130, 100, 1.1, color)))));
         assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.TextAt ("x", -1, 17, color, 12.5)))));
         assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.TextBox ("x", 8, 21, MixerControlDisplay.WIDTH, 30, DisplayTextAlignment.LEFT, color, 30, 12, DisplayTextFit.SHRINK)))));

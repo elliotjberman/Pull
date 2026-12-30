@@ -10,7 +10,7 @@ import java.util.Optional;
 
 
 /** Authoritative host read-back for one reusable mixer control. */
-public record MixerControlSnapshot (int column, MixerControlKind kind, String label, double value, double modulatedValue, String displayedValue, MixerControlRole role, boolean enabled, boolean touched, Optional<RgbColor> hostAccentColor, double vuLeft, double vuRight)
+public record MixerControlSnapshot (int column, MixerControlKind kind, String label, double value, double modulatedValue, String displayedValue, MixerControlRole role, boolean enabled, boolean touched, ParameterAutomation automation, Optional<RgbColor> hostAccentColor, double vuLeft, double vuRight)
 {
     /** Validate one bounded control snapshot. */
     public MixerControlSnapshot
@@ -26,6 +26,7 @@ public record MixerControlSnapshot (int column, MixerControlKind kind, String la
         if (modulatedValue != -1)
             requireNormalized (modulatedValue, "modulatedValue");
         role = Objects.requireNonNull (role, "role");
+        automation = Objects.requireNonNull (automation, "automation");
         hostAccentColor = Objects.requireNonNull (hostAccentColor, "hostAccentColor");
         if (role == MixerControlRole.HOST_COLORED && hostAccentColor.isEmpty ())
             throw new IllegalArgumentException ("host-colored controls require an accent color");
@@ -33,6 +34,13 @@ public record MixerControlSnapshot (int column, MixerControlKind kind, String la
             throw new IllegalArgumentException ("project macros must leave visual color policy to the core");
         requireNormalized (vuLeft, "vuLeft");
         requireNormalized (vuRight, "vuRight");
+    }
+
+
+    /** A control without automation. */
+    public MixerControlSnapshot (final int column, final MixerControlKind kind, final String label, final double value, final double modulatedValue, final String displayedValue, final MixerControlRole role, final boolean enabled, final boolean touched, final Optional<RgbColor> hostAccentColor, final double vuLeft, final double vuRight)
+    {
+        this (column, kind, label, value, modulatedValue, displayedValue, role, enabled, touched, ParameterAutomation.NONE, hostAccentColor, vuLeft, vuRight);
     }
 
 

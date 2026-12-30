@@ -44,6 +44,7 @@ import de.mossgrabers.pull.core.api.output.ControllerPadGridOverlay;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.api.output.LightBlink;
+import de.mossgrabers.pull.core.runtime.view.AutomationOverrides;
 import de.mossgrabers.pull.core.runtime.view.ProjectMacroControlsView;
 import de.mossgrabers.pull.core.runtime.view.SessionView;
 import de.mossgrabers.pull.core.runtime.view.WorkspaceSelection;
@@ -281,7 +282,7 @@ class CompiledWorkspaceTest
             "test footer",
             SurfaceArea.DISPLAY_BOTTOM_STRIP,
             new ControllerDisplayScene (960, 17, List.of (new DisplayCommand.Rectangle (0, 0, 960, 17, new RgbColor (0, 0, 0)))));
-        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("macros", List.of (new ProjectMacroControlsView (), footer)));
+        final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("macros", List.of (new ProjectMacroControlsView (new AutomationOverrides ()), footer)));
         final CoreResult result = workspace.start (parameterSnapshot ());
         final ControlId firstKnob = PushControlIds.continuous ("KNOB1");
 
@@ -625,7 +626,7 @@ class CompiledWorkspaceTest
     @Test
     void workspaceOwnsThePhysicalControlToParameterSlotMapping ()
     {
-        final CompiledWorkspace workspace = CompiledWorkspace.compile ("macros", List.of (new ProjectMacroControlsView ()));
+        final CompiledWorkspace workspace = CompiledWorkspace.compile ("macros", List.of (new ProjectMacroControlsView (new AutomationOverrides ())));
 
         assertEquals (ParameterSlot.projectRemote (0), workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB1"), parameterSnapshot ()));
         assertEquals (null, workspace.parameterSlotOrNull (PushControlIds.continuous ("KNOB8"), parameterSnapshot ()), "Bitwig reports no eighth macro");
