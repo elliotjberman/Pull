@@ -36,7 +36,7 @@ final class MixerPageProjections
 
     private MixerPageProjections () { }
 
-    static MacroPagePresentation macros (final ControllerSnapshot snapshot)
+    static MacroPagePresentation macros (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
     {
         final Map<ParameterSlot, ParameterTargetSnapshot> parameters = ParameterAlignment.targets (snapshot);
         final List<MacroPagePresentation.Control> controls = new ArrayList<> (8);
@@ -47,12 +47,12 @@ final class MixerPageProjections
             final String displayed = target.displayedValue ();
             final MacroPagePresentation.Widget widget = "On".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_ON : "Off".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_OFF : MacroPagePresentation.Widget.RING;
             controls.add (new MacroPagePresentation.Control (index, target.name (), displayed,
-                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_UPPER_BOUND), widget, touched (snapshot, target)));
+                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_UPPER_BOUND), widget, touched (snapshot, target), overrides.of (target, snapshot)));
         }
         return new MacroPagePresentation (controls);
     }
 
-    static TrackMixerPagePresentation track (final ControllerSnapshot snapshot, final TrackMixerPageState page, final boolean normalProfile)
+    static TrackMixerPagePresentation track (final ControllerSnapshot snapshot, final TrackMixerPageState page, final boolean normalProfile, final AutomationOverrides overrides)
     {
         final TrackSnapshot selected = snapshot.bridge ().selectedTrack ();
         final boolean io = page.inputOutputSelected ();
@@ -85,14 +85,14 @@ final class MixerPageProjections
                     parameter.modulatedValue () == -1 ? -1 : ratio (parameter.modulatedValue () / range),
                     normalProfile && index == 1 ? formatPan (parameter.value () / range) : parameter.displayedValue (),
                     MixerControlRole.HOST_COLORED, selected.activated () && parameter.enabled ().orElse (Boolean.TRUE).booleanValue (),
-                    touched (snapshot, parameter), Optional.of (selected.color ()), index == 0 ? meter.left () : 0, index == 0 ? meter.right () : 0));
+                    touched (snapshot, parameter), overrides.of (parameter, snapshot), Optional.of (selected.color ()), index == 0 ? meter.left () : 0, index == 0 ? meter.right () : 0));
             }
         }
         return new TrackMixerPagePresentation (io, left, right, normalProfile && selected.exists () ? Optional.of (selected.color ()) : Optional.empty (), metadata, controls);
     }
 
     /** The knobs of the selected device, in the color of its track. */
-    static List<MixerControlSnapshot> device (final ControllerSnapshot snapshot)
+    static List<MixerControlSnapshot> device (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
     {
         final TrackSnapshot track = snapshot.bridge ().selectedTrack ();
         final Map<ParameterSlot, ParameterTargetSnapshot> parameters = snapshot.bridge ().encoderConfiguration ().available () ? ParameterAlignment.targets (snapshot) : Map.of ();
@@ -101,13 +101,13 @@ final class MixerPageProjections
         {
             final ParameterTargetSnapshot parameter = parameters.get (ParameterSlot.selectedDeviceRemote (index));
             if (parameter == null) continue;
-            controls.add (knob (snapshot, index, MixerControlKind.KNOB, parameter.name (), parameter, true, track.exists () ? track.color () : PageStyle.WHITE, TrackMeterSnapshot.silent ()));
+            controls.add (knob (snapshot, overrides, index, MixerControlKind.KNOB, parameter.name (), parameter, true, track.exists () ? track.color () : PageStyle.WHITE, TrackMeterSnapshot.silent ()));
         }
         return controls;
     }
 
     /** What the knobs of a layer page control, in the color of each layer; null leaves a knob out. */
-    static List<MixerControlSnapshot> layers (final ControllerSnapshot snapshot, final List<ParameterSlot> knobs)
+    static List<MixerControlSnapshot> layers (final ControllerSnapshot snapshot, final AutomationOverrides overrides, final List<ParameterSlot> knobs)
     {
         final DeviceLayersSnapshot layers = snapshot.bridge ().deviceLayers ();
         final List<MixerControlSnapshot> controls = new ArrayList<> (knobs.size ());
@@ -118,13 +118,13 @@ final class MixerPageProjections
             if (parameter == null) continue;
             final boolean selected = slot.bank () == ParameterBankId.SELECTED_LAYER || slot.bank () == ParameterBankId.SELECTED_LAYER_SENDS;
             final DeviceLayersSnapshot.Layer layer = layers.layer (selected ? layers.selected () : slot.index ());
-            controls.add (knob (snapshot, index, kind (slot), parameter.name (), parameter, layer.activated (), layer.color (), layer.meter ()));
+            controls.add (knob (snapshot, overrides, index, kind (slot), parameter.name (), parameter, layer.activated (), layer.color (), layer.meter ()));
         }
         return controls;
     }
 
     /** The side of the crossfader each track is on. */
-    static List<MixerControlSnapshot> crossfade (final ControllerSnapshot snapshot, final List<DevicePageState.Channel> tracks)
+    static List<MixerControlSnapshot> crossfade (final ControllerSnapshot snapshot, final AutomationOverrides overrides, final List<DevicePageState.Channel> tracks)
     {
         final List<MixerControlSnapshot> controls = new ArrayList<> (tracks.size ());
         for (int index = 0; index < tracks.size (); index++)
@@ -132,7 +132,7 @@ final class MixerPageProjections
             final ParameterTargetSnapshot parameter = snapshot.bridge ().encoderConfiguration ().available () ? ParameterAlignment.target (snapshot, new ParameterSlot (ParameterBankId.TRACK_CROSSFADE, index)) : null;
             if (parameter == null) continue;
             final DevicePageState.Channel track = tracks.get (index);
-            controls.add (knob (snapshot, index, MixerControlKind.KNOB, "Crossfader", parameter, track.active (), track.color (), new TrackMeterSnapshot (track.vuLeft (), track.vuRight ())));
+            controls.add (knob (snapshot, overrides, index, MixerControlKind.KNOB, "Crossfader", parameter, track.active (), track.color (), new TrackMeterSnapshot (track.vuLeft (), track.vuRight ())));
         }
         return controls;
     }
@@ -149,18 +149,18 @@ final class MixerPageProjections
         };
     }
 
-    private static MixerControlSnapshot knob (final ControllerSnapshot snapshot, final int index, final MixerControlKind kind, final String name, final ParameterTargetSnapshot parameter, final boolean active, final RgbColor color, final TrackMeterSnapshot meter)
+    private static MixerControlSnapshot knob (final ControllerSnapshot snapshot, final AutomationOverrides overrides, final int index, final MixerControlKind kind, final String name, final ParameterTargetSnapshot parameter, final boolean active, final RgbColor color, final TrackMeterSnapshot meter)
     {
         final double range = snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0;
         final String label = TextContent.candidate (name, 24);
         return new MixerControlSnapshot (index, kind, label.isBlank () ? "Parameter" : label,
             ratio (parameter.value () / range), parameter.modulatedValue () < 0 ? -1 : ratio (parameter.modulatedValue () / range),
             TextContent.candidate (parameter.displayedValue (), 48), MixerControlRole.HOST_COLORED, active && parameter.enabled ().orElse (Boolean.TRUE).booleanValue (),
-            touched (snapshot, parameter), Optional.of (color), meter.left (), meter.right ());
+            touched (snapshot, parameter), overrides.of (parameter, snapshot), Optional.of (color), meter.left (), meter.right ());
     }
 
 
-    static MasterPagePresentation master (final ControllerSnapshot snapshot)
+    static MasterPagePresentation master (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
     {
         final MasterSnapshot master = snapshot.bridge ().master ();
         final Map<ParameterSlot, ParameterTargetSnapshot> parameters = ParameterAlignment.targets (snapshot);
@@ -173,14 +173,14 @@ final class MixerPageProjections
             if (parameter == null) continue;
             controls.add (new MixerControlSnapshot (index, index == 0 ? MixerControlKind.VOLUME : index == 1 ? MixerControlKind.PAN : MixerControlKind.KNOB, labels.get (index),
                 ratio (parameter.value () / PARAMETER_UPPER_BOUND), parameter.modulatedValue () == -1 ? -1 : ratio (parameter.modulatedValue () / PARAMETER_UPPER_BOUND),
-                parameter.displayedValue (), MixerControlRole.HOST_COLORED, index >= 2 || master.trackActive (), touched (snapshot, parameter), Optional.of (master.trackColor ()),
+                parameter.displayedValue (), MixerControlRole.HOST_COLORED, index >= 2 || master.trackActive (), touched (snapshot, parameter), overrides.of (parameter, snapshot), Optional.of (master.trackColor ()),
                 index == 0 ? ratio (master.vuLeft () / PARAMETER_UPPER_BOUND) : 0, index == 0 ? ratio (master.vuRight () / PARAMETER_UPPER_BOUND) : 0));
         }
         return new MasterPagePresentation (controls, new MasterPagePresentation.TrackFooter (master.trackName (), master.cursorPinned () ? DisplayIcon.PIN : DisplayIcon.MASTER,
             master.trackColor (), master.trackSelected (), master.trackActive ()), master.engineActive (), master.projectName (), master.canPrevious (), master.canNext (), master.projectDirty ());
     }
 
-    static GlobalMixerPagePresentation global (final ControllerSnapshot snapshot, final GlobalMixerControlsView.Role role, final int sendIndex, final List<GlobalMixerMenu.Entry> menu)
+    static GlobalMixerPagePresentation global (final ControllerSnapshot snapshot, final GlobalMixerControlsView.Role role, final int sendIndex, final List<GlobalMixerMenu.Entry> menu, final AutomationOverrides overrides)
     {
         final List<GlobalMixerPagePresentation.Control> controls = new ArrayList<> (8);
         if (snapshot.bridge ().encoderConfiguration ().available ())
@@ -213,7 +213,7 @@ final class MixerPageProjections
                     displayed = parameter.displayedValue ().substring (0, Math.min (8, parameter.displayedValue ().length ()));
                 }
                 controls.add (new GlobalMixerPagePresentation.Control (index, widget, displayed,
-                    ratio ((parameter.modulatedValue () == -1 ? parameter.value () : parameter.modulatedValue ()) / upper), active, track.color (),
+                    ratio ((parameter.modulatedValue () == -1 ? parameter.value () : parameter.modulatedValue ()) / upper), active, overrides.of (parameter, snapshot), track.color (),
                     snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? meter.left () * (upper - 1) / upper : 0,
                     snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? meter.right () * (upper - 1) / upper : 0));
             }

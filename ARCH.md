@@ -1,8 +1,15 @@
 # Pull architecture
 
-Working source: Core API 71, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 72, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
+
+API 71 publishes whether each parameter has automation data and whether anything in the project
+overrides its automation. Bitwig does not say which parameter is overridden, so a parameter counts as
+overridden only after the Push changed it during playback and a later snapshot reports an override.
+Overrides made elsewhere, and restoring a single parameter while others stay overridden, are not visible.
+Devices have no lasting identity, so a device remote is recognised by its track and the devices beside it:
+changing that chain forgets its override, and equally named chains on one track share theirs.
 
 Drum Machines are read from fixed bank positions on the pads track: the instruments of the first
 eight layers of its Instrument Layer or FX Layer, or else the first Drum Machine in its chain.

@@ -53,6 +53,7 @@ final class LayerMixView implements ControllerView
     private final ParameterBankId bank;
     private final PageNavigation pages;
     private final SendKeys sendKeys;
+    private final AutomationOverrides overrides;
     private final Toggles<ParameterTargetRef> sends = new Toggles<> ()
     {
         @Override
@@ -65,18 +66,19 @@ final class LayerMixView implements ControllerView
         CoreEffect change (final ParameterTargetRef target, final boolean on) { return new SetParameterEnabledEffect (target, on); }
     };
 
-    private LayerMixView (final ParameterBankId bank, final PageNavigation pages, final SendKeys sendKeys)
+    private LayerMixView (final ParameterBankId bank, final PageNavigation pages, final SendKeys sendKeys, final AutomationOverrides overrides)
     {
         this.bank = bank;
         this.pages = Objects.requireNonNull (pages, "pages");
         this.sendKeys = sendKeys;
+        this.overrides = overrides;
     }
 
     /** One view for each of {@link #BANKS}. */
-    static Map<ParameterBankId, LayerMixView> all (final PageNavigation pages)
+    static Map<ParameterBankId, LayerMixView> all (final PageNavigation pages, final AutomationOverrides overrides)
     {
         final SendKeys sendKeys = new SendKeys ();
-        return BANKS.stream ().collect (Collectors.toMap (Function.identity (), bank -> new LayerMixView (bank, pages, sendKeys)));
+        return BANKS.stream ().collect (Collectors.toMap (Function.identity (), bank -> new LayerMixView (bank, pages, sendKeys, overrides)));
     }
 
     @Override public String id () { return "layer-mix-" + PageId.layer (this.bank).value (); }
@@ -223,7 +225,7 @@ final class LayerMixView implements ControllerView
     public ViewOutput render (final ControllerSnapshot snapshot)
     {
         final Map<ControlId, ParameterSlot> slots = this.slots (snapshot);
-        final var visuals = DevicePageRenderer.selectedDevice (this.menu (snapshot), List.of (), MixerPageProjections.layers (snapshot, KNOBS.stream ().map (slots::get).toList ()), message (snapshot));
+        final var visuals = DevicePageRenderer.selectedDevice (this.menu (snapshot), List.of (), MixerPageProjections.layers (snapshot, this.overrides, KNOBS.stream ().map (slots::get).toList ()), message (snapshot));
         return new ViewOutput (visuals.lights (), Map.of (), visuals.display ());
     }
 

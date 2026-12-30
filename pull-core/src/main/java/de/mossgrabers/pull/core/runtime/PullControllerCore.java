@@ -27,6 +27,7 @@ final class PullControllerCore implements ControllerCore
     private TrackMixerPageState trackMixerPage;
     private PageNavigation pages;
     private ControllerPages catalog;
+    private AutomationOverrides automationOverrides;
     private MasterTrackPageNavigation masterSelection;
     private BrowserPageNavigation browserPage;
     private CompiledWorkspace workspace;
@@ -66,6 +67,8 @@ final class PullControllerCore implements ControllerCore
         this.playbackCoordinator = new ProjectPlaybackCoordinator ();
         this.playbackCoordinator.restoreEngineOwner (restored.engineOwnerIdentity (), restored.engineOwnerPlaying ());
         final ControllerLevelViews controls = new ControllerLevelViews (this.selection, this.playbackCoordinator, this.pages);
+        this.automationOverrides = controls.automationOverrides ();
+        this.automationOverrides.observe (snapshot);
         this.catalog = new ControllerPages (this.selection, controls, this.pages, this.trackMixerPage);
         this.workspace = this.desiredWorkspace (snapshot);
         this.lifecycle = Lifecycle.RUNNING;
@@ -81,6 +84,9 @@ final class PullControllerCore implements ControllerCore
         this.requireRunning ();
         Objects.requireNonNull (event, "event");
         Objects.requireNonNull (snapshot, "snapshot");
+        this.automationOverrides.observe (snapshot);
+        // The shell moves the Master knob itself and only reports it.
+        if (event instanceof final ParameterMutationEvent mutation) this.automationOverrides.changed (mutation.target (), snapshot);
         this.gestures.beginEvent ();
         this.browserPage.reconcile (snapshot.bridge ().browser ());
         this.activateSelectedWorkspace (snapshot);
@@ -198,6 +204,7 @@ final class PullControllerCore implements ControllerCore
     private CoreResult completeResult (final CoreResult activeResult, final ControllerSnapshot snapshot)
     {
         final CoreResult result = this.gestures.decorate (this.workspace, activeResult, snapshot);
+        this.automationOverrides.submitted (result.effects (), snapshot);
         final EnumSet<BridgeSubscription> subscriptions = EnumSet.noneOf (BridgeSubscription.class);
         subscriptions.addAll (result.desiredBridgeSubscriptions ().domains ());
         subscriptions.add (BridgeSubscription.CONTROLLER_PAGES);

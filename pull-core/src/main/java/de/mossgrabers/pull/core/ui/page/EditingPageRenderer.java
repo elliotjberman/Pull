@@ -7,6 +7,7 @@ import de.mossgrabers.pull.core.api.output.*;
 import de.mossgrabers.pull.core.ui.component.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import static de.mossgrabers.pull.core.ui.PageStyle.*;
 
@@ -15,9 +16,11 @@ public final class EditingPageRenderer
 {
     private static final ChoiceCell.Style MENU = new ChoiceCell.Style (COLUMN_WIDTH - 2, 17, 5, 0, 13, 9);
     private EditingPageRenderer () { }
-    public static ControllerDisplayScene render (final EditingPageState state) { return render (EditingPageProjector.project (state)); }
-    public static ControllerDisplayScene render (final EditingPagePresentation page)
+    public static ControllerDisplayScene render (final EditingPageState state) { return render (state, Map.of ()); }
+    /** @param automation The automation of the knobs by column, for those which have any */
+    public static ControllerDisplayScene render (final EditingPageState state, final Map<Integer, ParameterAutomation> automation)
     {
+        final EditingPagePresentation page = EditingPageProjector.project (state);
         final List<DisplayCommand> commands = new ArrayList<> (List.of (new DisplayCommand.Rectangle (0, 0, WIDTH, HEIGHT, BLACK)));
         for (int index = 0; index < page.upper ().size (); index++) page.upper ().get (index).append (commands, index * COLUMN_WIDTH, 0, MENU);
         for (int index = 0; index < page.lower ().size (); index++) page.lower ().get (index).append (commands, index * COLUMN_WIDTH, HEIGHT - 17, MENU);
@@ -25,7 +28,7 @@ public final class EditingPageRenderer
         {
             if (control.kind () == EditingPagePresentation.Kind.RING)
             {
-                MixerDisplayScene.append (commands, new MixerControlSnapshot (control.column (), MixerControlKind.KNOB, TextContent.candidate (control.name (), 32), control.position (), -1, TextContent.candidate (control.value (), 32), MixerControlRole.HOST_COLORED, true, control.touched (), Optional.of (WHITE), 0, 0));
+                MixerDisplayScene.append (commands, new MixerControlSnapshot (control.column (), MixerControlKind.KNOB, TextContent.candidate (control.name (), 32), control.position (), -1, TextContent.candidate (control.value (), 32), MixerControlRole.HOST_COLORED, true, control.touched (), automation.getOrDefault (control.column (), ParameterAutomation.NONE), Optional.of (WHITE), 0, 0));
                 continue;
             }
             final double left = control.column () * COLUMN_WIDTH + MixerControlStyle.CONTENT_LEFT;

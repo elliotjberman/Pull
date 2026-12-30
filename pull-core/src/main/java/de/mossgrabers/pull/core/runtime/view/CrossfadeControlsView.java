@@ -26,6 +26,10 @@ final class CrossfadeControlsView implements ControllerView
     private static final Map<ControlId, ParameterSlot> BINDINGS = IntStream.range (0, 8).boxed ().collect (Collectors.toUnmodifiableMap (
         index -> PushControlIds.continuous ("KNOB" + (index + 1)), index -> new ParameterSlot (ParameterBankId.TRACK_CROSSFADE, index)));
 
+    private final AutomationOverrides overrides;
+
+    CrossfadeControlsView (final AutomationOverrides overrides) { this.overrides = overrides; }
+
     @Override public String id () { return "crossfade-parameters"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.PARAMETERS, BridgeSubscription.CONTROLLER_PAGE_DISPLAY, BridgeSubscription.AUTOMATION, BridgeSubscription.ENCODER_CONFIGURATION); }
@@ -60,6 +64,6 @@ final class CrossfadeControlsView implements ControllerView
     {
         final var page = snapshot.bridge ().pageDisplay ();
         final DevicePageState state = MODE.equals (page.modeId ()) && page.state () instanceof final DevicePageState observed ? observed : DevicePageState.empty ();
-        return new ViewOutput (Map.of (), Map.of (), DevicePageRenderer.render (state, MixerPageProjections.crossfade (snapshot, state.channels ())));
+        return new ViewOutput (Map.of (), Map.of (), DevicePageRenderer.render (state, MixerPageProjections.crossfade (snapshot, this.overrides, state.channels ())));
     }
 }

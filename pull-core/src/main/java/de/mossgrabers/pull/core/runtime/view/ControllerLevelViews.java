@@ -22,6 +22,7 @@ public final class ControllerLevelViews
     private final List<ControllerView> metronomePage;
     private final List<ControllerView> automationPage;
     private final TrackToggles trackToggles = new TrackToggles ();
+    private final AutomationOverrides automationOverrides = new AutomationOverrides ();
     private final ControllerView rawPitchBend = new RawPitchBendView ();
 
 
@@ -95,6 +96,10 @@ public final class ControllerLevelViews
 
 
     TrackToggles trackToggles () { return this.trackToggles; }
+
+
+    /** Shared by every page which shows parameters. */
+    public AutomationOverrides automationOverrides () { return this.automationOverrides; }
 
 
     /** Fixed full-display page with the current project's metronome and pre-roll settings. */

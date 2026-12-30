@@ -68,8 +68,8 @@ public final class ControllerPageCompositions
         // Frozen pages whose knobs and display have moved: the same grid, with their own view for the display.
         final Map<String, ControllerView> views = new LinkedHashMap<> ();
         views.put ("TRACK_DETAILS", details);
-        views.put ("CROSSFADER", new CrossfadeControlsView ());
-        views.put ("GROOVE", new GrooveParameterControlsView ());
+        views.put ("CROSSFADER", new CrossfadeControlsView (controllerViews.automationOverrides ()));
+        views.put ("GROOVE", new GrooveParameterControlsView (controllerViews.automationOverrides ()));
         views.put ("NOTE", new NoteParameterControlsView ());
         final Map<String, CompiledWorkspace> parameterPages = new LinkedHashMap<> ();
         views.forEach ((mode, view) -> parameterPages.put (mode, compile (controllerViews, background, view.id (),

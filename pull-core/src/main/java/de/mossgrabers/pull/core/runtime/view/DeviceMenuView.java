@@ -49,6 +49,7 @@ final class DeviceMenuView implements ControllerView
 
     private final boolean chains;
     private final PageNavigation pages;
+    private final AutomationOverrides overrides;
     private final Toggles<DeviceSwitch> toggles = new Toggles<> ()
     {
         @Override
@@ -62,14 +63,15 @@ final class DeviceMenuView implements ControllerView
         CoreEffect change (final DeviceSwitch target, final boolean on) { return new DeviceEffect (target.device (), new Switch (target.property (), on)); }
     };
 
-    private DeviceMenuView (final boolean chains, final PageNavigation pages)
+    private DeviceMenuView (final boolean chains, final PageNavigation pages, final AutomationOverrides overrides)
     {
         this.chains = chains;
         this.pages = Objects.requireNonNull (pages, "pages");
+        this.overrides = Objects.requireNonNull (overrides, "overrides");
     }
 
-    static DeviceMenuView banks (final PageNavigation pages) { return new DeviceMenuView (false, pages); }
-    static DeviceMenuView chains (final PageNavigation pages) { return new DeviceMenuView (true, pages); }
+    static DeviceMenuView banks (final PageNavigation pages, final AutomationOverrides overrides) { return new DeviceMenuView (false, pages, overrides); }
+    static DeviceMenuView chains (final PageNavigation pages, final AutomationOverrides overrides) { return new DeviceMenuView (true, pages, overrides); }
 
     @Override public String id () { return this.chains ? "device-chains" : "device-banks"; }
     @Override public ViewProfile profile () { return PROFILE; }
@@ -144,7 +146,7 @@ final class DeviceMenuView implements ControllerView
         final var visuals = DevicePageRenderer.selectedDevice (
             DevicePageRenderer.row (index -> new ChoiceCell (LABELS.get (index), selected.exists () || !SWITCHES.containsKey (UPPER.get (index)), this.isOn (UPPER.get (index), selected))),
             DevicePageRenderer.row (index -> new ChoiceCell (first + index < names.size () ? names.get (first + index) : "", true, this.chains || first + index == selected.selectedPage ())),
-            MixerPageProjections.device (snapshot), DeviceListView.message (snapshot));
+            MixerPageProjections.device (snapshot, this.overrides), DeviceListView.message (snapshot));
         return new ViewOutput (visuals.lights (), Map.of (), visuals.display ());
     }
 

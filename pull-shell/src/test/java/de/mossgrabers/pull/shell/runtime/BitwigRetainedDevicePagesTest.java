@@ -196,6 +196,16 @@ class BitwigRetainedDevicePagesTest
     }
 
     @Test
+    void parameterReportsAutomationOnceTheHostDeliversIt ()
+    {
+        final Fixture fixture = new Fixture (3);
+        final var parameter = fixture.ready ().parameters ().getFirst ();
+        assertFalse (parameter.hasAutomation ());
+        fixture.children[0].page.remotes[0].automated.deliver (true);
+        assertTrue (parameter.hasAutomation ());
+    }
+
+    @Test
     void sourceRoundTripRevokesEditingButOrdinaryValueDeliveryKeepsCleanup ()
     {
         for (final String change: List.of ("device", "device-exists", "page", "remote-exists", "name", "mapping", "topology"))
@@ -583,6 +593,7 @@ class BitwigRetainedDevicePagesTest
         private final RemoteControl proxy;
         private final Value<Boolean> exists = new Value<> (false);
         private final Value<Boolean> mapped = new Value<> (false);
+        private final Value<Boolean> automated = new Value<> (false);
         private final Value<String> name;
         private final Value<Double> value;
         private final Value<String> display;
@@ -596,6 +607,7 @@ class BitwigRetainedDevicePagesTest
             {
                 case "exists" -> this.exists.nativeProxy (BooleanValue.class);
                 case "isBeingMapped" -> this.mapped.nativeProxy (SettableBooleanValue.class);
+                case "hasAutomation" -> this.automated.nativeProxy (BooleanValue.class);
                 case "name" -> this.name.nativeProxy (SettableStringValue.class);
                 case "value" -> this.value.nativeProxy (SettableRangedValue.class);
                 case "modulatedValue" -> this.value.nativeProxy (RangedValue.class);
