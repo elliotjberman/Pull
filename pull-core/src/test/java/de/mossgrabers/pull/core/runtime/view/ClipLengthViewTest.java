@@ -29,23 +29,43 @@ class ClipLengthViewTest
         final Fixture f = new Fixture ();
         f.loop (6 * 4, 4 * 4);
         assertEquals (Set.of (6, 7, 8, 9), f.lit (BLUE));
-        assertEquals (Map.of (), f.blinks ());
+        assertEquals (Set.of (), f.lit (GREEN));
     }
 
     @Test
-    void pulsesThePlayingBarFromLaterHostProgressEvenWhenTheClipWasAlreadyRunning ()
+    void thePlayingBarIsGreenForItsFirstHalfFromLaterHostProgressEvenWhenTheClipWasAlreadyRunning ()
     {
         final Fixture f = new Fixture ();
         f.loop (4, 16);
         f.playing = true;
         f.loopCount = 7;
         f.progress = 0;
-        assertEquals (Map.of (1, new LightBlink (GREEN, false)), f.blinks ());
-        f.progress = 47 / 64.0;
-        assertEquals (Map.of (3, new LightBlink (GREEN, false)), f.blinks ());
-        f.progress = 48 / 64.0;
-        assertEquals (Map.of (4, new LightBlink (GREEN, false)), f.blinks ());
-        assertEquals (Set.of (1, 2, 3, 4), f.lit (BLUE), "the pulse keeps the range color");
+        assertEquals (Set.of (1), f.lit (GREEN));
+        assertEquals (Set.of (2, 3, 4), f.lit (BLUE));
+        f.progress = 7 / 64.0;
+        assertEquals (Set.of (1), f.lit (GREEN));
+        f.progress = 8 / 64.0;
+        assertEquals (Set.of (), f.lit (GREEN), "the second half of the bar");
+        assertEquals (Set.of (1, 2, 3, 4), f.lit (BLUE));
+        f.progress = 15 / 64.0;
+        assertEquals (Set.of (), f.lit (GREEN));
+        f.progress = 16 / 64.0;
+        assertEquals (Set.of (2), f.lit (GREEN));
+    }
+
+    @Test
+    void thePlayingPadStaysGreenWhenProgressStepsAreTooCoarseToPulse ()
+    {
+        final Fixture f = new Fixture ();
+        f.playing = true;
+        f.loop (0, 32 * 4);
+        f.progress = 3 / 64.0;
+        assertEquals (Set.of (), f.lit (GREEN), "two steps in a bar are enough");
+        f.loop (0, 48 * 4);
+        f.progress = 2 / 64.0;
+        assertEquals (Set.of (1), f.lit (GREEN), "the only step in this bar is in its second half");
+        f.loopEnabled = false;
+        assertEquals (Set.of (1), f.lit (GREEN));
     }
 
     @Test
@@ -55,17 +75,20 @@ class ClipLengthViewTest
         f.loop (0, 8);
         f.playing = true;
         f.progress = 0.5;
-        assertEquals (Map.of (1, new LightBlink (GREEN, false)), f.blinks ());
+        assertEquals (Set.of (1), f.lit (GREEN));
 
         assertEquals (List.of (new ShowHostNotificationEffect ("1/4")), f.edge (BEATS, true));
         f.edge (BEATS, false);
-        assertEquals (Map.of (4, new LightBlink (GREEN, true)), f.blinks ());
-        assertEquals (IntStream.range (0, 8).boxed ().collect (java.util.stream.Collectors.toSet ()), f.lit (BLUE));
+        assertEquals (Set.of (4), f.lit (GREEN));
+        assertEquals (Set.of (0, 1, 2, 3, 5, 6, 7), f.lit (BLUE));
+        f.progress = 0.5 + 4 / 64.0;
+        assertEquals (Set.of (), f.lit (GREEN), "the second half of the beat");
 
         assertEquals (List.of (new ShowHostNotificationEffect ("1/16")), f.edge (SIXTEENTHS, true));
         f.edge (SIXTEENTHS, false);
-        assertEquals (Map.of (), f.blinks (), "a sixteenth ends before a blink does");
-        assertEquals (Set.of (16), f.lit (GREEN));
+        assertEquals (Set.of (18), f.lit (GREEN));
+        f.progress += 1 / 64.0;
+        assertEquals (Set.of (18), f.lit (GREEN), "a sixteenth is too short to pulse");
         assertEquals (31, f.lit (BLUE).size ());
 
         assertEquals (List.of (), f.edge (PushControlIds.button ("SCENE4"), true));
@@ -82,15 +105,15 @@ class ClipLengthViewTest
         final Fixture f = new Fixture ();
         f.loop (4, 16);
         f.progress = 0.25;
-        assertEquals (Map.of (), f.blinks (), "another clip may be the one with this progress");
+        assertEquals (Set.of (), f.lit (GREEN), "another clip may be the one with this progress");
         f.playing = true;
-        assertEquals (Set.of (2), f.blinks ().keySet ());
+        assertEquals (Set.of (2), f.lit (GREEN));
         f.transportPlaying = false;
-        assertEquals (Map.of (), f.blinks ());
+        assertEquals (Set.of (), f.lit (GREEN));
         f.transportPlaying = true;
         f.loop (0, 1000);
         f.progress = 0.75;
-        assertEquals (Map.of (), f.blinks (), "a position past the last pad has no pad");
+        assertEquals (Set.of (), f.lit (GREEN), "a position past the last pad has no pad");
     }
 
     @Test
@@ -101,13 +124,16 @@ class ClipLengthViewTest
         f.playStart = 8;
         f.playing = true;
         f.progress = 0;
-        assertEquals (Set.of (2), f.blinks ().keySet ());
-        f.progress = 63 / 64.0;
-        assertEquals (Set.of (5), f.blinks ().keySet ());
+        assertEquals (Set.of (2), f.lit (GREEN));
+        f.progress = 8 / 64.0;
+        assertEquals (Set.of (), f.lit (GREEN));
+        assertEquals (Set.of (4, 5), f.lit (BLUE), "a bar outside the loop pulses from dark");
+        f.progress = 48 / 64.0;
+        assertEquals (Set.of (5), f.lit (GREEN));
         f.loopCount = 1;
         f.progress = 0.5;
-        assertEquals (Set.of (4), f.blinks ().keySet (), "the first repeat begins at the loop start");
-        assertEquals (Set.of (4, 5), f.lit (BLUE));
+        assertEquals (Set.of (4), f.lit (GREEN), "the first repeat begins at the loop start");
+        assertEquals (Set.of (5), f.lit (BLUE));
     }
 
     @Test
@@ -119,7 +145,7 @@ class ClipLengthViewTest
         f.playing = true;
         f.loopCount = 1;
         f.progress = 33 / 64.0;
-        assertEquals (Set.of (1), f.blinks ().keySet ());
+        assertEquals (Set.of (1), f.lit (GREEN));
     }
 
     @Test
@@ -130,12 +156,12 @@ class ClipLengthViewTest
         f.playStart = 8;
         f.playing = true;
         f.progress = 0;
-        assertEquals (Map.of (), f.blinks (), "just launched, no step played yet");
+        assertEquals (Set.of (), f.lit (GREEN), "just launched, no step played yet");
         f.progress = 0.5;
-        assertEquals (Set.of (2), f.blinks ().keySet ());
+        assertEquals (Set.of (2), f.lit (GREEN));
         f.loopCount = 1;
         f.progress = 0;
-        assertEquals (Set.of (0), f.blinks ().keySet ());
+        assertEquals (Set.of (0), f.lit (GREEN));
     }
 
     @Test
@@ -148,7 +174,7 @@ class ClipLengthViewTest
         f.playStop = 16;
         f.playing = true;
         f.progress = 0.5;
-        assertEquals (Set.of (3), f.blinks ().keySet ());
+        assertEquals (Set.of (3), f.lit (GREEN));
     }
 
     @Test
@@ -273,16 +299,6 @@ class ClipLengthViewTest
         {
             final var lights = this.render ().desiredOutput ().lights ();
             return IntStream.range (0, 64).filter (position -> color.equals (lights.get (pad (position)))).boxed ().collect (java.util.stream.Collectors.toSet ());
-        }
-
-        Map<Integer, LightBlink> blinks ()
-        {
-            final var blinks = this.render ().desiredOutput ().lightBlinks ();
-            final Map<Integer, LightBlink> result = new HashMap<> ();
-            for (int position = 0; position < 64; position++)
-                if (blinks.containsKey (pad (position))) result.put (position, blinks.get (pad (position)));
-            assertEquals (blinks.size (), result.size (), "only pads blink");
-            return result;
         }
 
         ControllerSnapshot snapshot ()

@@ -16,7 +16,6 @@ import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.event.InputPhase;
-import de.mossgrabers.pull.core.api.output.LightBlink;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.InputTarget;
@@ -46,6 +45,8 @@ public final class ClipLengthView implements ControllerView
     private static final List<ControlId> SCENES = IntStream.rangeClosed (1, 8).mapToObj (scene -> PushControlIds.button ("SCENE" + scene)).toList ();
     /** How many pads make up a bar, for each of the first scene keys. */
     private static final List<Integer> PADS_PER_BAR = List.of (Integer.valueOf (1), Integer.valueOf (4), Integer.valueOf (16));
+    /** Bitwig reports progress in this many steps. */
+    private static final int PROGRESS_STEPS = 64;
     private static final int NONE = -1;
 
     private static final RgbColor OFF = new RgbColor (0, 0, 0);
@@ -142,14 +143,19 @@ public final class ClipLengthView implements ControllerView
             lights.put (PADS.get (pad), clip.color ());
 
         final double playing = transport.playing () ? playPosition (clip) / quartersPerPad : NONE;
-        if (!(playing >= 0 && playing < PADS.size ()))
-            return new ViewOutput (lights, Map.of ());
-        final ControlId pad = PADS.get ((int) playing);
-        if (this.resolution < PADS_PER_BAR.size () - 1)
-            return new ViewOutput (lights, Map.of ()).withLightBlinks (Map.of (pad, new LightBlink (GREEN, this.resolution > 0)));
-        // A sixteenth is over before the pad could blink.
-        lights.put (pad, GREEN);
+        if (playing >= 0 && playing < PADS.size () && (playing % 1 < 0.5 || !this.pulses (clip, quartersPerPad)))
+            lights.put (PADS.get ((int) playing), GREEN);
         return new ViewOutput (lights, Map.of ());
+    }
+
+
+    /**
+     * Whether the playing pad is green for the first half of its bar or beat only. A sixteenth is too
+     * short for that, and in a long clip a progress step can skip half a pad.
+     */
+    private boolean pulses (final LauncherClipSnapshot clip, final double quartersPerPad)
+    {
+        return this.resolution < PADS_PER_BAR.size () - 1 && progressLength (clip) / PROGRESS_STEPS <= quartersPerPad / 2;
     }
 
 
@@ -200,15 +206,26 @@ public final class ClipLengthView implements ControllerView
     {
         if (!clip.playing ())
             return NONE;
+        final double position = progressStart (clip) + clip.progress () * progressLength (clip);
         if (!clip.loopEnabled ())
-            return clip.playStart () + clip.progress () * (clip.playStop () - clip.playStart ());
-        // Bitwig measures from the play start if it lies before the loop, on every repeat.
-        final double start = Math.min (clip.playStart (), clip.loopStart ());
-        final double position = start + clip.progress () * (clip.loopStart () + clip.loopLength () - start);
+            return position;
         // Progress is rounded down, which can put a repeat just before the loop.
         if (clip.loopCount () > 0)
             return Math.max (position, clip.loopStart ());
         // A clip that starts inside its loop reports no progress until its first steps are played.
         return position < clip.playStart () ? NONE : position;
+    }
+
+
+    /** Bitwig measures from the play start if it lies before the loop, on every repeat. */
+    private static double progressStart (final LauncherClipSnapshot clip)
+    {
+        return clip.loopEnabled () ? Math.min (clip.playStart (), clip.loopStart ()) : clip.playStart ();
+    }
+
+
+    private static double progressLength (final LauncherClipSnapshot clip)
+    {
+        return (clip.loopEnabled () ? clip.loopStart () + clip.loopLength () : clip.playStop ()) - progressStart (clip);
     }
 }

@@ -2713,7 +2713,8 @@ class PullControllerCoreTest
         assertTrue (host.effects ().desiredInputRoutes ().ownsExclusively (thirdBar, InputKind.PAD));
         assertTrue (host.effects ().desiredInputRoutes ().ownsExclusively (PushControlIds.button ("SCENE1"), InputKind.BUTTON));
         assertEquals (DesiredNoteInputRoute.disabled (), host.effects ().desiredNoteInputRoute ());
-        assertEquals (Set.of (thirdBar), host.effects ().desiredOutput ().lightBlinks ().keySet ());
+        assertEquals (new RgbColor (0, 89, 0), host.effects ().desiredOutput ().lights ().get (thirdBar));
+        assertEquals (clip.color (), host.effects ().desiredOutput ().lights ().get (PushControlIds.pad (60)));
 
         host.controllerPad (thirdBar, true);
         host.controllerPad (thirdBar, false);
