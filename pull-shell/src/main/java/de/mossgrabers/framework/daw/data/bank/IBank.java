@@ -38,14 +38,6 @@ public interface IBank<T> extends IObserverManagement
 
 
     /**
-     * Check if there is at least 1 existing item in the current page.
-     *
-     * @return True if there is at least 1 existing item
-     */
-    boolean hasExistingItems ();
-
-
-    /**
      * Get the item at the given index.
      *
      * @param index The index of the item to get

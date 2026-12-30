@@ -7,7 +7,6 @@ package de.mossgrabers.framework.daw.data;
 import de.mossgrabers.framework.daw.data.bank.IDrumPadBank;
 import de.mossgrabers.framework.daw.data.bank.ILayerBank;
 import de.mossgrabers.framework.daw.data.bank.IParameterBank;
-import de.mossgrabers.framework.observer.IValueObserver;
 
 
 /**
@@ -39,14 +38,6 @@ public interface ISpecificDevice extends IItem
      * @return True if the device has drum pads
      */
     boolean hasDrumPads ();
-
-
-    /**
-     * Add an observer for changes of drum pads support.
-     *
-     * @param observer True if it the selected device provides support
-     */
-    void addHasDrumPadsObserver (IValueObserver<Boolean> observer);
 
 
     /**

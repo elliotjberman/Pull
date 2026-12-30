@@ -22,6 +22,7 @@ import java.util.stream.IntStream;
  */
 final class DeviceListView implements ControllerView
 {
+    static final String NO_DEVICE = "Please select a device or press 'Add Device'...";
     private static final List<ControlId> KEYS = IntStream.rangeClosed (1, 8).mapToObj (index -> PushControlIds.button ("ROW2_" + index)).toList ();
     private static final ViewProfile PROFILE = ViewProfile.fixed ("default", Set.of (
         new SurfaceClaim (SurfaceArea.SOFT_KEYS_UPPER, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
@@ -85,7 +86,7 @@ final class DeviceListView implements ControllerView
             if (!device.equals (selected.location ()))
                 return List.of (new DeviceEffect (device, Action.SELECT));
             this.pages.select (origin, selected.hasLayers () ? DevicePages.latestLayers (this.pages) : DevicePages.BANKS);
-            return selected.hasLayers () ? List.of (new DeviceEffect (device, Action.SELECT_LAYER)) : List.of ();
+            return selected.hasLayers () ? List.of (new DeviceEffect (device, Action.SELECT_ANY_LAYER)) : List.of ();
         });
     }
 
@@ -103,6 +104,6 @@ final class DeviceListView implements ControllerView
     static String message (final ControllerSnapshot snapshot)
     {
         final DeviceLocation device = snapshot.bridge ().selectedDevice ().location ();
-        return device.trackId ().isEmpty () || !device.chain ().isEmpty () ? "" : "Please select a device or press 'Add Device'...";
+        return device.trackId ().isEmpty () || !device.chain ().isEmpty () ? "" : NO_DEVICE;
     }
 }

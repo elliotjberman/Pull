@@ -34,7 +34,6 @@ import de.mossgrabers.controller.ableton.push.mode.NoteRepeatMode;
 import de.mossgrabers.controller.ableton.push.mode.QuantizeMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceBrowserMode;
 import de.mossgrabers.controller.ableton.push.mode.device.DeviceLayerDetailsMode;
-import de.mossgrabers.controller.ableton.push.mode.device.DeviceLayerMode;
 import de.mossgrabers.controller.ableton.push.mode.track.AddTrackMode;
 import de.mossgrabers.controller.ableton.push.mode.track.ClipMode;
 import de.mossgrabers.controller.ableton.push.mode.track.CrossfadeMode;
@@ -262,12 +261,12 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
 
         modeManager.register (Modes.DEVICE_PARAMS, corePageAdapter);
         modeManager.register (Modes.DEVICE_CHAINS, corePageAdapter);
-        modeManager.register (Modes.DEVICE_LAYER, new DeviceLayerMode (surface, this.model));
-        modeManager.register (Modes.DEVICE_LAYER_VOLUME, new DeviceLayerMode (Modes.NAME_LAYER_VOLUME, surface, this.model));
-        modeManager.register (Modes.DEVICE_LAYER_PAN, new DeviceLayerMode (Modes.NAME_LAYER_PANNING, surface, this.model));
+        modeManager.register (Modes.DEVICE_LAYER, corePageAdapter);
+        modeManager.register (Modes.DEVICE_LAYER_VOLUME, corePageAdapter);
+        modeManager.register (Modes.DEVICE_LAYER_PAN, corePageAdapter);
 
         for (int i = 0; i < 8; i++)
-            modeManager.register (Modes.get (Modes.DEVICE_LAYER_SEND1, i), new DeviceLayerMode (Modes.NAME_LAYER_SENDS, surface, this.model));
+            modeManager.register (Modes.get (Modes.DEVICE_LAYER_SEND1, i), corePageAdapter);
 
         modeManager.register (Modes.DEVICE_LAYER_DETAILS, new DeviceLayerDetailsMode (surface, this.model));
         modeManager.register (Modes.BROWSER, new DeviceBrowserMode (surface, this.model));

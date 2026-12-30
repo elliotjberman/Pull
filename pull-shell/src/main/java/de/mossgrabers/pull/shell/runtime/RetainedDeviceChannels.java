@@ -27,11 +27,7 @@ final class RetainedDeviceChannels
     void select ()
     {
         for (final Window window: this.windows)
-        {
             window.bank.scrollPosition ().set (window.source.scrollPosition ().get ());
-            for (int index = 0; index < window.parameters.size (); index++)
-                window.bank.getItemAt (index).sendBank ().scrollPosition ().set (window.source.getItemAt (index).sendBank ().scrollPosition ().get ());
-        }
     }
 
     boolean coherent ()
@@ -47,8 +43,7 @@ final class RetainedDeviceChannels
                 if (child.exists ().get () != source.exists ().get ()) return false;
                 if (!child.exists ().get ()) continue;
                 if (child.channelId ().get ().isBlank () || !child.channelId ().get ().equals (source.channelId ().get ()) ||
-                    !RetainedCursorHost.sameParameter (child.volume (), source.volume ()) || !RetainedCursorHost.sameParameter (child.pan (), source.pan ()) ||
-                    child.sendBank ().scrollPosition ().get () != source.sendBank ().scrollPosition ().get ()) return false;
+                    !RetainedCursorHost.sameParameter (child.volume (), source.volume ()) || !RetainedCursorHost.sameParameter (child.pan (), source.pan ())) return false;
                 for (int send = 0; send < 8; send++)
                 {
                     final Send left = child.sendBank ().getItemAt (send);
@@ -115,8 +110,6 @@ final class RetainedDeviceChannels
             channel.channelId ().addValueObserver (ignored -> changed.run ());
             RetainedCursorHost.markParameter (channel.volume ());
             RetainedCursorHost.markParameter (channel.pan ());
-            channel.sendBank ().scrollPosition ().markInterested ();
-            channel.sendBank ().scrollPosition ().addValueObserver (ignored -> changed.run ());
             channel.sendBank ().itemCount ().markInterested ();
             channel.sendBank ().itemCount ().addValueObserver (ignored -> changed.run ());
             for (int index = 0; index < 8; index++)

@@ -4,9 +4,6 @@
 
 package de.mossgrabers.bitwig.framework.daw.data;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.Device;
 
@@ -35,7 +32,6 @@ public class SpecificDeviceImpl extends AbstractItemImpl implements ISpecificDev
     private final IParameterBank                parameterBank;
     private final ILayerBank                    layerBank;
     private final IDrumPadBank                  drumPadBank;
-    private final List<IValueObserver<Boolean>> hasDrumPadsObservers = new ArrayList<> ();
 
 
     /**
@@ -90,13 +86,11 @@ public class SpecificDeviceImpl extends AbstractItemImpl implements ISpecificDev
             this.parameterBank = null;
 
         // Monitor the layers of a container device (if any)
-        this.layerBank = new LayerBankImpl (host, valueChanger, checkedNumDeviceLayers > 0 ? this.device.createLayerBank (checkedNumDeviceLayers) : null, this.device.createCursorLayer (), checkedNumDeviceLayers, numSends);
+        this.layerBank = new LayerBankImpl (host, valueChanger, checkedNumDeviceLayers > 0 ? this.device.createLayerBank (checkedNumDeviceLayers) : null, checkedNumDeviceLayers, numSends);
 
         // Monitor the drum pad layers of a container device (if any)
         this.drumPadBank = new DrumPadBankImpl (host, valueChanger, checkedNumDrumPadLayers > 0 ? this.device.createDrumPadBank (checkedNumDrumPadLayers) : null, checkedNumDrumPadLayers, numSends);
         this.drumPadBank.setIndication (false);
-
-        this.device.hasDrumPads ().addValueObserver (this::callbackHasDrumPads);
     }
 
 
@@ -192,14 +186,6 @@ public class SpecificDeviceImpl extends AbstractItemImpl implements ISpecificDev
 
     /** {@inheritDoc} */
     @Override
-    public void addHasDrumPadsObserver (final IValueObserver<Boolean> observer)
-    {
-        this.hasDrumPadsObservers.add (observer);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean hasLayers ()
     {
         return this.device.hasLayers ().get ();
@@ -227,12 +213,5 @@ public class SpecificDeviceImpl extends AbstractItemImpl implements ISpecificDev
     public IDrumPadBank getDrumPadBank ()
     {
         return this.drumPadBank;
-    }
-
-
-    private void callbackHasDrumPads (final boolean hasDrumPads)
-    {
-        final Boolean v = Boolean.valueOf (hasDrumPads);
-        this.hasDrumPadsObservers.forEach (observer -> observer.update (v));
     }
 }

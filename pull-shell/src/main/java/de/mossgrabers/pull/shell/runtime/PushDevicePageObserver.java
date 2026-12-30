@@ -3,25 +3,20 @@
 package de.mossgrabers.pull.shell.runtime;
 
 import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
-import de.mossgrabers.controller.ableton.push.mode.BaseMode;
-import de.mossgrabers.controller.ableton.push.mode.device.*;
+import de.mossgrabers.controller.ableton.push.mode.device.DeviceLayerDetailsMode;
 import de.mossgrabers.controller.ableton.push.mode.track.CrossfadeMode;
 import de.mossgrabers.controller.ableton.push.mode.track.TrackDetailsMode;
 import de.mossgrabers.framework.daw.IModel;
 import de.mossgrabers.framework.daw.data.IChannel;
-import de.mossgrabers.framework.daw.data.ICursorDevice;
 import de.mossgrabers.framework.daw.data.ITrack;
-import de.mossgrabers.framework.daw.data.ISend;
 import de.mossgrabers.framework.daw.data.bank.IBank;
 import de.mossgrabers.framework.daw.data.bank.IDrumPadBank;
-import de.mossgrabers.framework.daw.data.bank.ILayerBank;
 import de.mossgrabers.framework.daw.data.bank.ISendBank;
-import de.mossgrabers.framework.mode.Modes;
 import de.mossgrabers.pull.core.api.DevicePageState;
 import de.mossgrabers.pull.core.api.DevicePageState.*;
 import de.mossgrabers.pull.core.api.output.RgbColor;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /** Copies existing cached model values on the controller thread. No rendering, setters, or new proxies. */
 public final class PushDevicePageObserver
@@ -30,48 +25,18 @@ public final class PushDevicePageObserver
 
     public static DevicePageState capture (final PushControlSurface surface, final IModel model)
     {
-        if (!(surface.getModeManager ().getActive () instanceof final BaseMode<?> mode)) return DevicePageState.empty ();
-        final Modes modeId = surface.getModeManager ().getActiveID ();
-        final Kind kind = kind (mode, modeId);
-        if (kind == Kind.NONE) return DevicePageState.empty ();
-        if (kind == Kind.TRACK_DETAILS)
-        {
-            final Selection settings = new Selection (false, false, true, 0, 0, 0, false, false,
-                model.getCursorTrack ().isPinned (), surface.getConfiguration ().getMidiEditChannel ());
-            return new DevicePageState (kind, Device.empty (), List.of (), Channel.empty (), List.of (), List.of (), settings);
-        }
-        final boolean layer = mode instanceof DeviceLayerMode || mode instanceof DeviceLayerDetailsMode;
-        final IBank<?> bank = layer ? mode.getBank () : model.getCurrentTrackBank ();
-        final ICursorDevice cursor = model.getCursorDevice ();
-        final Object selected = bank.getSelectedItem ().orElse (null);
-        final IChannel selectedChannel = layer ? selected instanceof IChannel channel ? channel : null : model.getCursorTrack ();
-        final boolean drum = layer && bank instanceof IDrumPadBank;
-        final int offset = mode instanceof DeviceLayerMode && drum && selectedChannel != null && selectedChannel.getIndex () > 7 ? 8 : 0;
-        // Frozen row callbacks and observations must refer to the same bank during propagation.
-        final boolean aligned = !(mode instanceof DeviceLayerMode) || bank == (cursor.hasDrumPads () ? cursor.getDrumPadBank () : cursor.getLayerBank ());
-        final List<Channel> channels = new ArrayList<> (8);
-        for (int index = 0; index < 8 && offset + index < bank.getPageSize (); index++)
-            channels.add (channel (bank.getItem (offset + index) instanceof IChannel value ? value : null, model, surface));
-        final List<Parameter> parameters = new ArrayList<> (8);
-        final Device device = mode instanceof DeviceLayerMode ? new Device (cursor.doesExist (), cursor.hasLayers (), cursor.hasDrumPads ()) : Device.empty ();
-        final Selection selection = new Selection (drum, bank.hasExistingItems (), aligned, offset,
-            kind == Kind.LAYER_SEND ? modeId.ordinal () - Modes.DEVICE_LAYER_SEND1.ordinal () : 0,
-            surface.getConfiguration ().getMixSendOffset (), surface.isShiftPressed (), mode.isKnobTouched (7),
-            model.getCursorTrack ().isPinned (), surface.getConfiguration ().getMidiEditChannel ());
-        return new DevicePageState (kind, device, channels,
-            channel (selectedChannel, model, surface), parameters, sends (layer ? bank : null, selectedChannel), selection);
-    }
-
-    private static Kind kind (final BaseMode<?> mode, final Modes id)
-    {
-        if (id == Modes.DEVICE_LAYER_VOLUME) return Kind.LAYER_VOLUME;
-        if (id == Modes.DEVICE_LAYER_PAN) return Kind.LAYER_PAN;
-        if (id.ordinal () >= Modes.DEVICE_LAYER_SEND1.ordinal () && id.ordinal () <= Modes.DEVICE_LAYER_SEND8.ordinal ()) return Kind.LAYER_SEND;
-        if (mode instanceof DeviceLayerMode) return Kind.LAYER;
-        if (mode instanceof DeviceLayerDetailsMode) return Kind.LAYER_DETAILS;
-        if (mode instanceof TrackDetailsMode) return Kind.TRACK_DETAILS;
-        if (mode instanceof CrossfadeMode) return Kind.CROSSFADE;
-        return Kind.NONE;
+        final Object mode = surface.getModeManager ().getActive ();
+        final Selection selection = new Selection (mode instanceof final DeviceLayerDetailsMode layers && layers.getBank () instanceof IDrumPadBank,
+            surface.getConfiguration ().getMixSendOffset (), model.getCursorTrack ().isPinned (), surface.getConfiguration ().getMidiEditChannel ());
+        if (mode instanceof TrackDetailsMode)
+            return new DevicePageState (Kind.TRACK_DETAILS, List.of (), Channel.empty (), List.of (), selection);
+        if (mode instanceof final DeviceLayerDetailsMode layers)
+            return new DevicePageState (Kind.LAYER_DETAILS, List.of (), channel (layers.getBank ().getSelectedItem ().orElse (null), model, surface), List.of (), selection);
+        if (!(mode instanceof CrossfadeMode))
+            return DevicePageState.empty ();
+        final IBank<ITrack> tracks = model.getCurrentTrackBank ();
+        return new DevicePageState (Kind.CROSSFADE, IntStream.range (0, Math.min (8, tracks.getPageSize ())).mapToObj (index -> channel (tracks.getItem (index), model, surface)).toList (),
+            channel (model.getCursorTrack (), model, surface), sends (model.getCursorTrack ().getSendBank ()), selection);
     }
 
     private static Channel channel (final IChannel channel, final IModel model, final PushControlSurface surface)
@@ -87,19 +52,9 @@ public final class PushDevicePageObserver
             meters ? normalized (channel.getVuLeft (), model) : 0, meters ? normalized (channel.getVuRight (), model) : 0);
     }
 
-    private static List<Send> sends (final IBank<?> layerBank, final IChannel selected)
+    private static List<Send> sends (final ISendBank bank)
     {
-        final IChannel source = layerBank != null && layerBank.getPageSize () > 0 && layerBank.getItem (0) instanceof IChannel first ? first : selected;
-        if (source == null) return List.of ();
-        final ISendBank bank = source.getSendBank ();
-        final List<Send> result = new ArrayList<> (8);
-        for (int index = 0; index < 8 && index < bank.getPageSize (); index++)
-        {
-            final ISend send = bank.getItem (index);
-            final String name = layerBank instanceof ILayerBank layers ? layers.getEditSendName (index) : send.getName ();
-            result.add (new Send (send.doesExist (), text (name), send.getPosition (), send.isEnabled ()));
-        }
-        return result;
+        return IntStream.range (0, Math.min (8, bank.getPageSize ())).mapToObj (bank::getItem).map (send -> new Send (send.doesExist (), text (send.getName ()), send.getPosition (), send.isEnabled ())).toList ();
     }
 
     private static double normalized (final int value, final IModel model) { return Math.max (0, Math.min (1, model.getValueChanger ().toNormalizedValue (value))); }

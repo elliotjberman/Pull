@@ -4,12 +4,10 @@
 
 package de.mossgrabers.bitwig.framework.daw.data.bank;
 
-import com.bitwig.extension.controller.api.CursorDeviceLayer;
 import com.bitwig.extension.controller.api.DeviceLayer;
 import com.bitwig.extension.controller.api.DeviceLayerBank;
 
 import de.mossgrabers.bitwig.framework.daw.data.LayerImpl;
-import de.mossgrabers.bitwig.framework.daw.data.Util;
 import de.mossgrabers.framework.controller.valuechanger.IValueChanger;
 import de.mossgrabers.framework.daw.IHost;
 import de.mossgrabers.framework.daw.data.ILayer;
@@ -23,26 +21,18 @@ import de.mossgrabers.framework.daw.data.bank.ILayerBank;
  */
 public class LayerBankImpl extends AbstractChannelBankImpl<DeviceLayerBank, ILayer> implements ILayerBank
 {
-    private final CursorDeviceLayer cursorDeviceLayer;
-
-
     /**
      * Constructor.
      *
      * @param host The DAW host
      * @param valueChanger The value changer
      * @param layerBank The layer bank
-     * @param cursorDeviceLayer The cursor device layer
      * @param numLayers The number of layers in the page of the bank
      * @param numSends The number of sends
      */
-    public LayerBankImpl (final IHost host, final IValueChanger valueChanger, final DeviceLayerBank layerBank, final CursorDeviceLayer cursorDeviceLayer, final int numLayers, final int numSends)
+    public LayerBankImpl (final IHost host, final IValueChanger valueChanger, final DeviceLayerBank layerBank, final int numLayers, final int numSends)
     {
         super (host, valueChanger, layerBank, numLayers, 0, numSends);
-
-        this.cursorDeviceLayer = cursorDeviceLayer;
-        this.cursorDeviceLayer.hasPrevious ().markInterested ();
-        this.cursorDeviceLayer.hasNext ().markInterested ();
 
         if (this.bank.isEmpty ())
             return;
@@ -66,9 +56,6 @@ public class LayerBankImpl extends AbstractChannelBankImpl<DeviceLayerBank, ILay
     {
         super.enableObservers (enable);
 
-        Util.setIsSubscribed (this.cursorDeviceLayer.hasPrevious (), enable);
-        Util.setIsSubscribed (this.cursorDeviceLayer.hasNext (), enable);
-
         for (int i = 0; i < this.getPageSize (); i++)
             this.getItem (i).enableObservers (enable);
     }
@@ -79,32 +66,5 @@ public class LayerBankImpl extends AbstractChannelBankImpl<DeviceLayerBank, ILay
     public void setIndication (final boolean enable)
     {
         // Not supported
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean canScrollPageBackwards ()
-    {
-        return this.cursorDeviceLayer.hasPrevious ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean canScrollPageForwards ()
-    {
-        return this.cursorDeviceLayer.hasNext ().get ();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getEditSendName (final int sendIndex)
-    {
-        if (this.items.isEmpty () || sendIndex < 0 || sendIndex >= this.numSends)
-            return "";
-
-        return this.getItem (0).getSendBank ().getItem (sendIndex).getName ();
     }
 }

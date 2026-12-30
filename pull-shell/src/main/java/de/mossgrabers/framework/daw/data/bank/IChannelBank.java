@@ -30,14 +30,4 @@ public interface IChannelBank<T extends IChannel> extends IBank<T>
      * @param enable True to enable
      */
     void setIndication (final boolean enable);
-
-
-    /**
-     * DAWs which can put different sends in a slot can return here a name to be displayed for a
-     * slot.
-     *
-     * @param sendIndex The index of the send
-     * @return The name to display
-     */
-    String getEditSendName (int sendIndex);
 }

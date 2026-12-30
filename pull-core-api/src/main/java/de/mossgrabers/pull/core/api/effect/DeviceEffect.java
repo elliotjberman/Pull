@@ -22,7 +22,7 @@ public record DeviceEffect (DeviceLocation device, Change change) implements Cor
     }
 
     /** What to change. */
-    public sealed interface Change permits Switch, SelectPage, EnterChain, Action { }
+    public sealed interface Change permits Switch, SelectPage, EnterChain, SelectLayer, EnterLayer, ScrollLayers, Action { }
 
     /** Turn a property on or off. */
     public record Switch (Property property, boolean on) implements Change
@@ -38,6 +38,21 @@ public record DeviceEffect (DeviceLocation device, Change change) implements Cor
     {
         public EnterChain { Objects.requireNonNull (name, "name"); }
     }
+
+    /** Select a layer or drum pad of the selected device. */
+    public record SelectLayer (String layerId) implements Change
+    {
+        public SelectLayer { Objects.requireNonNull (layerId, "layerId"); }
+    }
+
+    /** Go to the first device in a layer or drum pad of the selected device. */
+    public record EnterLayer (String layerId) implements Change
+    {
+        public EnterLayer { Objects.requireNonNull (layerId, "layerId"); }
+    }
+
+    /** Show the layers or drum pads of the selected device from another place on. */
+    public record ScrollLayers (int first) implements Change { }
 
     public enum Property
     {
@@ -58,7 +73,7 @@ public record DeviceEffect (DeviceLocation device, Change change) implements Cor
         MOVE_RIGHT,
         /** Go to the device around the selected one. */
         SELECT_PARENT,
-        /** Select the first layer of the selected device, unless it already has a selected one. */
-        SELECT_LAYER
+        /** Select the first layer of the selected device, unless one is selected. */
+        SELECT_ANY_LAYER
     }
 }

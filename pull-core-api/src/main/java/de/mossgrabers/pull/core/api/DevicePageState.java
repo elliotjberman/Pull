@@ -6,56 +6,31 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 import java.util.List;
 import java.util.Objects;
 
-/** Bounded observations for frozen Device/channel handlers. No layout or actuator authority. */
-public record DevicePageState (Kind kind, Device device, List<Channel> channels, Channel selectedChannel,
-                               List<Parameter> parameters, List<Send> sends, Selection selection, String parameterOwnerId)
+/** Bounded observations for the frozen details and Crossfade pages. No layout or actuator authority. */
+public record DevicePageState (Kind kind, List<Channel> channels, Channel selectedChannel,
+                               List<Send> sends, Selection selection)
     implements ControllerPageDisplayState
 {
-    public enum Kind { NONE, LAYER, LAYER_VOLUME, LAYER_PAN, LAYER_SEND, TRACK_DETAILS, LAYER_DETAILS, CROSSFADE }
+    public enum Kind { NONE, TRACK_DETAILS, LAYER_DETAILS, CROSSFADE }
 
     public DevicePageState
     {
         Objects.requireNonNull (kind, "kind");
-        Objects.requireNonNull (device, "device");
         channels = window (channels);
         Objects.requireNonNull (selectedChannel, "selectedChannel");
-        parameters = window (parameters);
         sends = window (sends);
         Objects.requireNonNull (selection, "selection");
-        parameterOwnerId = text (parameterOwnerId);
-    }
-
-    public DevicePageState (final Kind kind, final Device device, final List<Channel> channels, final Channel selectedChannel,
-                            final List<Parameter> parameters, final List<Send> sends, final Selection selection)
-    {
-        this (kind, device, channels, selectedChannel, parameters, sends, selection, "");
-    }
-
-    /** Attach only the currently source-aligned opaque parameter lease; this is not a device ID. */
-    public DevicePageState withParameterOwner (final String owner)
-    {
-        return new DevicePageState (this.kind, this.device, this.channels, this.selectedChannel, this.parameters, this.sends, this.selection, owner);
     }
 
     /** Legacy local selection and physical observations, not successful host writes. */
-    public record Selection (boolean drumPadBank,
-                             boolean bankHasItems, boolean bankAligned, int bankOffset, int sendIndex,
-                             int mixSendOffset, boolean shift, boolean knobEightTouched,
-                             boolean trackPinned, int midiEditChannel)
+    public record Selection (boolean drumPadBank, int mixSendOffset, boolean trackPinned, int midiEditChannel)
     {
         public Selection
         {
-            if (bankOffset < 0 || bankOffset > 56 || sendIndex < 0 || sendIndex > 7 ||
-                mixSendOffset < 0 || mixSendOffset > 4 || midiEditChannel < 0 || midiEditChannel > 15)
+            if (mixSendOffset < 0 || mixSendOffset > 4 || midiEditChannel < 0 || midiEditChannel > 15)
                 throw new IllegalArgumentException ("Invalid observed selection");
         }
-        public static Selection empty () { return new Selection (false, false, true, 0, 0, 0, false, false, false, 0); }
-    }
-
-    /** What a layer page has to know about the device around the layers. */
-    public record Device (boolean exists, boolean hasLayers, boolean hasDrumPads)
-    {
-        public static Device empty () { return new Device (false, false, false); }
+        public static Selection empty () { return new Selection (false, 0, false, 0); }
     }
 
     public record Channel (boolean exists, String id, String name, String type, RgbColor color,
@@ -72,29 +47,12 @@ public record DevicePageState (Kind kind, Device device, List<Channel> channels,
         public static Channel empty () { return new Channel (false, "", "", "UNKNOWN", new RgbColor (0, 0, 0), false, false, false, false, false, false, false, false, 0, 0); }
     }
 
-    /** Native host parameter value text is retained whole, with only a transport capacity bound. */
-    public record Parameter (boolean exists, String name, double value, double modulatedValue,
-                             String displayedValue, boolean enabled, boolean touched, ParameterAutomation automation)
-    {
-        public Parameter
-        {
-            name = text (name); displayedValue = text (displayedValue);
-            normalized (value);
-            if (modulatedValue != -1) normalized (modulatedValue);
-            java.util.Objects.requireNonNull (automation, "automation");
-        }
-        /** A parameter without automation. */
-        public Parameter (final boolean exists, final String name, final double value, final double modulatedValue, final String displayedValue, final boolean enabled, final boolean touched)
-        { this (exists, name, value, modulatedValue, displayedValue, enabled, touched, ParameterAutomation.NONE); }
-        public static Parameter empty () { return new Parameter (false, "", 0, -1, "", false, false); }
-    }
-
     public record Send (boolean exists, String name, int position, boolean enabled)
     {
         public Send { name = text (name); }
     }
 
-    public static DevicePageState empty () { return new DevicePageState (Kind.NONE, Device.empty (), List.of (), Channel.empty (), List.of (), List.of (), Selection.empty ()); }
+    public static DevicePageState empty () { return new DevicePageState (Kind.NONE, List.of (), Channel.empty (), List.of (), Selection.empty ()); }
 
     private static <T> List<T> window (final List<T> values)
     {

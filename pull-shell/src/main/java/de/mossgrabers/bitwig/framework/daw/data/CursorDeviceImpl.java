@@ -38,14 +38,6 @@ public class CursorDeviceImpl extends SpecificDeviceImpl implements ICursorDevic
     }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public void selectChannel ()
-    {
-        this.cursorDevice.channel ().selectInEditor ();
-    }
-
-
     /**
      * Get the Bitwig cursor device.
      *

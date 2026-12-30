@@ -22,7 +22,7 @@ public final class DevicePageGallery
     private DevicePageGallery () { }
     public record Example (String id, String title, String description, DevicePageState state, ControllerDisplayScene display)
     {
-        Example (final String id, final String title, final String description, final DevicePageState state) { this (id, title, description, state, DevicePageRenderer.render (state)); }
+        Example (final String id, final String title, final String description, final DevicePageState state) { this (id, title, description, state, DevicePageRenderer.render (state, state.kind () == Kind.CROSSFADE ? knobs (false) : List.of ())); }
         Example (final String id, final String title, final String description, final ControllerDisplayScene display) { this (id, title, description, null, display); }
     }
 
@@ -48,16 +48,12 @@ public final class DevicePageGallery
             if (kind != Kind.NONE)
                 result.add (new Example ("device-" + kind.name ().toLowerCase (java.util.Locale.ROOT).replace ('_', '-'), title (kind),
                     "Observed values through the core component library.", sample (kind)));
-        final DevicePageState layer = sample (Kind.LAYER_SEND);
-        result.add (new Example ("device-layer-shift", "Layer · fourth send with Shift", "Shift or touched knob eight reveals the fourth send in place of Up.",
-            selection (layer, new Selection (true, true, true, 8, 3, 0, true, false, false, 0))));
-        result.add (new Example ("device-bank-unavailable", "Device · bank propagation", "A bank mismatch renders a waiting state instead of pairing new parameters with old channel labels.",
-            selection (layer, new Selection (true, true, false, 8, 3, 0, false, false, false, 0))));
         final DevicePageState details = sample (Kind.TRACK_DETAILS);
         result.add (new Example ("track-details-no-selection", "Track · no selection", "Track actions are unavailable while there is no selected track.",
-            new DevicePageState (Kind.TRACK_DETAILS, Device.empty (), List.of (), Channel.empty (), List.of (), List.of (), details.selection ())));
-        result.add (new Example ("device-absent", "Device · absent", "No device state invents parameters or chain names; the existing Up affordance remains visible.",
-            new DevicePageState (Kind.LAYER, Device.empty (), List.of (), Channel.empty (), List.of (), List.of (), Selection.empty ())));
+            new DevicePageState (Kind.TRACK_DETAILS, List.of (), Channel.empty (), List.of (), details.selection ())));
+        result.add (new Example ("device-layers", "Device · layers", "The first layer page: the knobs of the selected layer under the keys for the other layer pages; the row of layers is composed below.",
+            DevicePageRenderer.selectedDevice (DevicePageRenderer.row (index -> new ChoiceCell (List.of ("Volume", "Pan", "", "Sends 1–4", "Reverb", "Delay", "Chorus", "Up").get (index), true, index == 7)),
+                List.of (), knobs (false), "").display ()));
         result.add (new Example ("device-list", "Device · device list", "The devices beside the selected one over its knobs; the track footer is composed below.",
             DevicePageRenderer.selectedDevice (DevicePageRenderer.row (index -> new ChoiceCell (List.of ("Note Grid", "Polymer", "EQ+", "Delay+", "Tool", "", "", "").get (index), true, index == 1)),
                 List.of (), knobs (false), "").display ()));
@@ -69,24 +65,17 @@ public final class DevicePageGallery
 
     public static DevicePageState sample (final Kind kind)
     {
-        final boolean layer = kind == Kind.LAYER || kind == Kind.LAYER_VOLUME || kind == Kind.LAYER_PAN || kind == Kind.LAYER_SEND || kind == Kind.LAYER_DETAILS;
+        final boolean layer = kind == Kind.LAYER_DETAILS;
         final List<Channel> channels = IntStream.range (0, 8).mapToObj (index -> new Channel (index != 6, "channel-" + index,
             (layer ? "Layer " : "Track ") + (index + 1), layer ? "LAYER" : index == 0 ? "GROUP" : "INSTRUMENT",
             new RgbColor (40 + index * 20, 160, 220 - index * 15), index == 1, index != 3, index == 3, index == 1, index == 1,
             false, true, index == 0, index / 8.0, (7 - index) / 8.0)).toList ();
-        final List<Parameter> parameters = IntStream.range (0, 8).mapToObj (index -> new Parameter (index != 6 && !(kind == Kind.LAYER && (index == 2 || index == 3)),
-            "Parameter " + (index + 1), index / 7.0, index == 2 ? 0.8 : -1, kind == Kind.CROSSFADE ? List.of ("A", "AB", "B").get (index % 3) : index * 12 + " %", index != 3, index == 2)).toList ();
         final List<Send> sends = IntStream.range (0, 8).mapToObj (index -> new Send (true, List.of ("Reverb", "Delay", "Chorus", "Echo", "Hall", "Space", "Slap", "Room").get (index), index, index != 2)).toList ();
-        final Device device = new Device (true, true, layer);
-        return new DevicePageState (kind, device, channels, channels.get (1), parameters, sends,
-            new Selection (layer, true, true, layer ? 8 : 0, 2, 4, false, false, !layer, 9));
+        return new DevicePageState (kind, channels, channels.get (1), sends, new Selection (layer, 4, !layer, 9));
     }
 
-    private static DevicePageState selection (final DevicePageState state, final Selection selection)
-    { return new DevicePageState (state.kind (), state.device (), state.channels (), state.selectedChannel (), state.parameters (), state.sends (), selection); }
     private static String title (final Kind kind)
     {
-        return switch (kind) { case LAYER -> "Layer · selected channel"; case LAYER_VOLUME -> "Layers · volume"; case LAYER_PAN -> "Layers · pan"; case LAYER_SEND -> "Layers · send";
-            case TRACK_DETAILS -> "Track · details"; case LAYER_DETAILS -> "Layer · details"; case CROSSFADE -> "Tracks · crossfade"; default -> "Device"; };
+        return switch (kind) { case TRACK_DETAILS -> "Track · details"; case LAYER_DETAILS -> "Layer · details"; case CROSSFADE -> "Tracks · crossfade"; default -> "Device"; };
     }
 }
