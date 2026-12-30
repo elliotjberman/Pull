@@ -3,6 +3,8 @@
 
 package de.mossgrabers.bitwig.framework.daw;
 
+import java.util.function.LongSupplier;
+
 import com.bitwig.extension.controller.api.BooleanValue;
 import com.bitwig.extension.controller.api.CursorTrack;
 import com.bitwig.extension.controller.api.DoubleValue;
@@ -21,6 +23,9 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
  */
 public final class LauncherClipTarget
 {
+    /** How long Bitwig may take to show a range it was given. */
+    private static final long    READ_BACK_NANOS = 500_000_000L;
+
     private final CursorClipImpl clip;
     private final StringValue    trackId;
     private final StringValue    clipTrackId;
@@ -28,6 +33,13 @@ public final class LauncherClipTarget
     private final BooleanValue   playing;
     private final DoubleValue    progress;
     private final IntegerValue   loopCount;
+    private final LongSupplier   clock;
+
+    /** The clip's own range while it has a temporary one. */
+    private Range                own;
+    /** The last range asked for. It counts until Bitwig had time to show it. */
+    private Range                requested;
+    private long                 requestedNanos;
 
 
     /**
@@ -37,6 +49,13 @@ public final class LauncherClipTarget
      */
     public LauncherClipTarget (final HostImpl host)
     {
+        this (host, System::nanoTime);
+    }
+
+
+    LauncherClipTarget (final HostImpl host, final LongSupplier clock)
+    {
+        this.clock = clock;
         final CursorTrack track = host.selectionTargetTrack ();
         // Without a step grid the clip needs no copy cursors and no relative value changes.
         this.clip = new CursorClipImpl (host, host.getControllerHost (), track, null, 0, 0, () -> "");
@@ -77,14 +96,83 @@ public final class LauncherClipTarget
      * @param scene The launcher slot of the clip
      * @param start The start of the range in quarter notes
      * @param length The length of the range in quarter notes
+     * @param temporary Whether {@link #restoreRange()} brings the clip's own range back. The target
+     *            stays on the clip until then, whatever is selected.
      */
-    public void setRange (final String channelId, final int scene, final double start, final double length)
+    public void setRange (final String channelId, final int scene, final double start, final double length, final boolean temporary)
     {
         if (!this.isAvailable () || !channelId.equals (this.trackId.get ()) || scene != this.sceneIndex.get ())
             return;
-        this.clip.setLoopStart (start);
-        this.clip.setLoopLength (length);
-        this.clip.setPlayRange (start, start + length);
+        if (!temporary)
+            this.release ();
+        else if (this.own == null)
+        {
+            this.own = this.currentRange ();
+            this.clip.getClip ().isPinned ().set (true);
+        }
+        this.write (new Range (channelId, scene, start, length, start, start + length));
+    }
+
+
+    /**
+     * Give the clip with a temporary range its own range back.
+     *
+     * @return False if the clip can no longer be reached
+     */
+    public boolean restoreRange ()
+    {
+        if (this.own == null)
+            return true;
+        final boolean reachable = this.shows (this.own);
+        if (reachable)
+            this.write (this.own);
+        this.release ();
+        return reachable;
+    }
+
+
+    private void release ()
+    {
+        if (this.own == null)
+            return;
+        this.own = null;
+        this.clip.getClip ().isPinned ().set (false);
+    }
+
+
+    private void write (final Range range)
+    {
+        // The end moves first when the range moves right: the start can never pass it.
+        final boolean right = this.currentRange ().playStart () < range.playStart ();
+        this.clip.setLoopStart (range.loopStart ());
+        this.clip.setLoopLength (range.loopLength ());
+        if (right)
+            this.clip.setPlayEnd (range.playStop ());
+        this.clip.setPlayStart (range.playStart ());
+        if (!right)
+            this.clip.setPlayEnd (range.playStop ());
+        this.requested = range;
+        this.requestedNanos = this.clock.getAsLong ();
+    }
+
+
+    /** The range the clip is about to have. Bitwig still shows the previous one right after a change. */
+    private Range currentRange ()
+    {
+        final boolean pending = this.requested != null && this.shows (this.requested) && this.clock.getAsLong () - this.requestedNanos < READ_BACK_NANOS;
+        return pending ? this.requested : this.shownRange ();
+    }
+
+
+    private Range shownRange ()
+    {
+        return new Range (this.clipTrackId.get (), this.sceneIndex.get (), this.clip.getLoopStart (), this.clip.getLoopLength (), this.clip.getPlayStart (), this.clip.getPlayEnd ());
+    }
+
+
+    private boolean shows (final Range range)
+    {
+        return this.clip.doesExist () && range.channelId ().equals (this.clipTrackId.get ()) && range.scene () == this.sceneIndex.get ();
     }
 
 
@@ -92,5 +180,11 @@ public final class LauncherClipTarget
     {
         final String id = this.trackId.get ();
         return this.clip.doesExist () && id != null && !id.isBlank () && id.equals (this.clipTrackId.get ()) && this.sceneIndex.get () >= 0;
+    }
+
+
+    private record Range (String channelId, int scene, double loopStart, double loopLength, double playStart, double playStop)
+    {
+        // A clip and its complete range
     }
 }

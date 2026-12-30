@@ -75,9 +75,21 @@ public interface ISelectedTrackNoteTarget extends IPadsNoteTarget, ITrackControl
      * @param sceneIndex The launcher slot of the clip
      * @param start The start of the range in quarter notes
      * @param length The length of the range in quarter notes
+     * @param temporary Whether {@link #restoreLauncherClipRange()} brings the clip's own range back
      */
-    default void setLauncherClipRange (final String channelId, final int sceneIndex, final double start, final double length)
+    default void setLauncherClipRange (final String channelId, final int sceneIndex, final double start, final double length, final boolean temporary)
     {
         // A target without a clip has nothing to change.
+    }
+
+
+    /**
+     * Give the clip with a temporary range its own range back.
+     *
+     * @return False if the clip can no longer be reached
+     */
+    default boolean restoreLauncherClipRange ()
+    {
+        return true;
     }
 }

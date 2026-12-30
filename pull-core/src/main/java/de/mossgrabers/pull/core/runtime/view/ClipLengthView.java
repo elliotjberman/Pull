@@ -10,6 +10,7 @@ import de.mossgrabers.pull.core.api.LauncherClipSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.TransportSnapshot;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
+import de.mossgrabers.pull.core.api.effect.RestoreLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.effect.ShowHostNotificationEffect;
 import de.mossgrabers.pull.core.api.event.ControllerInputEvent;
@@ -36,13 +37,15 @@ import java.util.stream.Stream;
 /**
  * Loop range of the selected track's launcher clip on the full grid, with the part now playing.
  * Pads run from the top left; the upper scene keys choose whether one covers a bar, a beat or a
- * sixteenth.
+ * sixteenth. With Shift, a pad loops its part only until it is released, and playback goes on where
+ * the clip would have been.
  */
 public final class ClipLengthView implements ControllerView
 {
     /** The pads in playing order. */
     private static final List<ControlId> PADS = IntStream.range (0, 64).mapToObj (pad -> PushControlIds.pad ((7 - pad / 8) * 8 + pad % 8 + 1)).toList ();
     private static final List<ControlId> SCENES = IntStream.rangeClosed (1, 8).mapToObj (scene -> PushControlIds.button ("SCENE" + scene)).toList ();
+    private static final ControlId SHIFT = PushControlIds.button ("SHIFT");
     /** How many pads make up a bar, for each of the first scene keys. */
     private static final List<Integer> PADS_PER_BAR = List.of (Integer.valueOf (1), Integer.valueOf (4), Integer.valueOf (16));
     /** Bitwig reports progress in this many steps. */
@@ -56,8 +59,9 @@ public final class ClipLengthView implements ControllerView
 
     private static final Set<BridgeSubscription> SUBSCRIPTIONS = Set.of (BridgeSubscription.LAUNCHER_CLIP, BridgeSubscription.TRANSPORT);
     private static final ViewProfile PROFILE = ViewProfile.fixed ("full",
-        Stream.of (SurfaceArea.GRID_UPPER, SurfaceArea.GRID_LOWER, SurfaceArea.SCENE_KEYS_UPPER, SurfaceArea.SCENE_KEYS_LOWER)
-            .flatMap (area -> Stream.of (new SurfaceClaim (area, SurfaceClaim.Kind.EXCLUSIVE_INPUT), new SurfaceClaim (area, SurfaceClaim.Kind.OUTPUT)))
+        Stream.concat (Stream.of (new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)),
+            Stream.of (SurfaceArea.GRID_UPPER, SurfaceArea.GRID_LOWER, SurfaceArea.SCENE_KEYS_UPPER, SurfaceArea.SCENE_KEYS_LOWER)
+                .flatMap (area -> Stream.of (new SurfaceClaim (area, SurfaceClaim.Kind.EXCLUSIVE_INPUT), new SurfaceClaim (area, SurfaceClaim.Kind.OUTPUT))))
             .collect (Collectors.toUnmodifiableSet ()),
         Set.of ());
 
@@ -65,6 +69,8 @@ public final class ClipLengthView implements ControllerView
     /** The first pad held, which stays one end of every range chosen until it is released. */
     private int anchor = NONE;
     private boolean anchorUsed;
+    /** The pad whose part loops until it is released. */
+    private int looped = NONE;
 
 
     @Override
@@ -101,9 +107,12 @@ public final class ClipLengthView implements ControllerView
     @Override
     public List<CoreEffect> cancel (final ControlId control, final InputKind kind, final InputTarget target, final ControllerSnapshot snapshot)
     {
-        if (kind == InputKind.PAD && PADS.indexOf (control) == this.anchor)
+        if (kind != InputKind.PAD)
+            return List.of ();
+        final int pad = PADS.indexOf (control);
+        if (pad == this.anchor)
             this.releaseAnchor ();
-        return List.of ();
+        return pad == this.looped ? this.releaseLoop () : List.of ();
     }
 
 
@@ -117,9 +126,12 @@ public final class ClipLengthView implements ControllerView
         if (input.kind () != InputKind.PAD)
             return List.of ();
         final int pad = PADS.indexOf (input.controlId ());
-        if (input.phase () == InputPhase.BEGIN && this.anchor == NONE)
-            this.anchor = pad;
-        return input.phase () == InputPhase.END && this.anchor != NONE ? this.releasePad (pad, snapshot) : List.of ();
+        return switch (input.phase ())
+        {
+            case BEGIN -> this.pressPad (pad, snapshot);
+            case END -> pad == this.looped ? this.releaseLoop () : this.releasePad (pad, snapshot);
+            default -> List.of ();
+        };
     }
 
 
@@ -168,9 +180,29 @@ public final class ClipLengthView implements ControllerView
     }
 
 
+    private List<CoreEffect> pressPad (final int pad, final ControllerSnapshot snapshot)
+    {
+        if (this.anchor != NONE)
+            return List.of ();
+        if (!snapshot.pressedControls ().contains (SHIFT))
+        {
+            if (this.looped == NONE)
+                this.anchor = pad;
+            return List.of ();
+        }
+        final LauncherClipSnapshot clip = snapshot.bridge ().launcherClip ();
+        if (!clip.playing () || !clip.loopEnabled () || !snapshot.bridge ().transport ().playing ())
+            return List.of ();
+        this.looped = pad;
+        return this.setRange (pad, 1, true, snapshot);
+    }
+
+
     /** Releasing another pad sets the range up to it; the first pad alone sets a range of one pad. */
     private List<CoreEffect> releasePad (final int pad, final ControllerSnapshot snapshot)
     {
+        if (this.anchor == NONE)
+            return List.of ();
         final int first = Math.min (this.anchor, pad);
         final int count = Math.max (this.anchor, pad) - first + 1;
         if (pad != this.anchor)
@@ -182,9 +214,22 @@ public final class ClipLengthView implements ControllerView
             if (used)
                 return List.of ();
         }
+        return this.setRange (first, count, false, snapshot);
+    }
+
+
+    private List<CoreEffect> setRange (final int first, final int count, final boolean temporary, final ControllerSnapshot snapshot)
+    {
         final LauncherClipSnapshot clip = snapshot.bridge ().launcherClip ();
         final double quartersPerPad = this.quartersPerPad (snapshot.bridge ().transport ());
-        return List.of (new SetLauncherClipRangeEffect (clip.channelId (), clip.sceneIndex (), first * quartersPerPad, count * quartersPerPad));
+        return List.of (new SetLauncherClipRangeEffect (clip.channelId (), clip.sceneIndex (), first * quartersPerPad, count * quartersPerPad, temporary));
+    }
+
+
+    private List<CoreEffect> releaseLoop ()
+    {
+        this.looped = NONE;
+        return List.of (new RestoreLauncherClipRangeEffect ());
     }
 
 

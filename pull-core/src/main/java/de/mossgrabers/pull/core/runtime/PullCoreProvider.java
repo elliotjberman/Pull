@@ -44,7 +44,7 @@ public final class PullCoreProvider implements CoreProvider
         Map.entry (CoreCapabilities.EFFECT_TRANSPORT, Integer.valueOf (4)),
         Map.entry (CoreCapabilities.EFFECT_HOST_NOTIFICATION, Integer.valueOf (1)),
         Map.entry (CoreCapabilities.EFFECT_TRACK, Integer.valueOf (1)),
-        Map.entry (CoreCapabilities.EFFECT_LAUNCHER_CLIP, Integer.valueOf (1)),
+        Map.entry (CoreCapabilities.EFFECT_LAUNCHER_CLIP, Integer.valueOf (2)),
         Map.entry (CoreCapabilities.EFFECT_CURRENT_TRACK_BANK, Integer.valueOf (3)),
         Map.entry (CoreCapabilities.EFFECT_CONTROLLER_SETTINGS, Integer.valueOf (2)),
         Map.entry (CoreCapabilities.EFFECT_APPLICATION_UI, Integer.valueOf (1)),

@@ -51,6 +51,7 @@ import de.mossgrabers.pull.core.api.DesiredPadsTarget;
 import de.mossgrabers.pull.core.api.DrumContextSnapshot;
 import de.mossgrabers.pull.core.api.DrumMachineSnapshot;
 import de.mossgrabers.pull.core.api.effect.SetDrumWindowPositionEffect;
+import de.mossgrabers.pull.core.api.effect.RestoreLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.DrumPadSnapshot;
 import de.mossgrabers.pull.core.api.GridPressureConfiguration;
@@ -349,6 +350,7 @@ final class BoundedControllerBridge implements ControllerBridge
         if (this.activeCoreGeneration != 0 && generation != this.activeCoreGeneration)
         {
             this.sessionBank.invalidate ();
+            this.restoreLauncherClipRange ();
             this.inputLifecycleCleanup.run ();
             this.resetNoteInputMidiState ();
             this.parameterTargets.releaseTouches ();
@@ -366,6 +368,7 @@ final class BoundedControllerBridge implements ControllerBridge
     public void invalidate ()
     {
         this.sessionBank.invalidate ();
+        this.restoreLauncherClipRange ();
         this.inputLifecycleCleanup.run ();
         this.resetNoteInputMidiState ();
         this.surface.getModeManager ().invalidate ();
@@ -403,6 +406,14 @@ final class BoundedControllerBridge implements ControllerBridge
         catch (final RuntimeException failure)
         {
             this.log.warn ("Session launch quarantine cleanup failed: " + failure.getMessage ());
+        }
+        try
+        {
+            this.restoreLauncherClipRange ();
+        }
+        catch (final RuntimeException failure)
+        {
+            this.log.warn ("Launcher clip quarantine cleanup failed: " + failure.getMessage ());
         }
         try
         {
@@ -669,6 +680,8 @@ final class BoundedControllerBridge implements ControllerBridge
                 throw new IllegalArgumentException ("Launcher clip range targets stale state");
             return new PreparedLauncherClipRange (range);
         }
+        if (effect instanceof RestoreLauncherClipRangeEffect)
+            return new PreparedLauncherClipRestore ();
         if (effect instanceof final SetDrumWindowPositionEffect position)
         {
             final DrumContextSnapshot drum = this.snapshot.drum ();
@@ -797,7 +810,9 @@ final class BoundedControllerBridge implements ControllerBridge
         else if (action instanceof final PreparedNoteViewPreference preference)
             this.applyNoteViewPreference (preference);
         else if (action instanceof final PreparedLauncherClipRange range)
-            this.selectedTarget.setLauncherClipRange (range.effect ().channelId (), range.effect ().sceneIndex (), range.effect ().start (), range.effect ().length ());
+            this.selectedTarget.setLauncherClipRange (range.effect ().channelId (), range.effect ().sceneIndex (), range.effect ().start (), range.effect ().length (), range.effect ().temporary ());
+        else if (action instanceof PreparedLauncherClipRestore)
+            this.restoreLauncherClipRange ();
         else if (action instanceof final PreparedDrumWindow window)
         {
             final SetDrumWindowPositionEffect effect = window.effect ();
@@ -1222,6 +1237,13 @@ final class BoundedControllerBridge implements ControllerBridge
     }
 
 
+    private void restoreLauncherClipRange ()
+    {
+        if (!this.selectedTarget.restoreLauncherClipRange ())
+            this.log.warn ("Temporary launcher clip range stays: its clip can no longer be reached");
+    }
+
+
     private void resetNoteInputMidiState ()
     {
         // A target or note-route change retires receivers and musical state, not physical holds.
@@ -1425,6 +1447,7 @@ final class BoundedControllerBridge implements ControllerBridge
 
 
     private record PreparedLauncherClipRange (SetLauncherClipRangeEffect effect) implements ControllerBridge.PreparedAction { }
+    private record PreparedLauncherClipRestore () implements ControllerBridge.PreparedAction { }
 
     private record PreparedDrumWindow (SetDrumWindowPositionEffect effect, int previousBase) implements ControllerBridge.PreparedAction { }
 

@@ -270,7 +270,7 @@ class ControllerRuntimeEnvironmentTest
         final ControllerRuntimeEnvironment environment = new ControllerRuntimeEnvironment (host (1), new PassthroughControllerBridge (), new RecordingLog (), () -> 0);
         final List<CoreEffect> effects = List.of (
             new de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect ("track-a"),
-            new de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect ("track-a", 0, 0, 4),
+            new de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect ("track-a", 0, 0, 4, false),
             new de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect ("main", de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect.Operation.TRACK_PAGE_NEXT),
             new de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect.Setting.VU_METERS, true),
             new de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect.Setting.MIX_SEND_OFFSET, 4),

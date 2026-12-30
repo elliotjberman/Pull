@@ -163,10 +163,18 @@ final class SelectedTrackTargetState implements ISelectedTrackNoteTarget
 
     /** {@inheritDoc} */
     @Override
-    public void setLauncherClipRange (final String channelId, final int sceneIndex, final double start, final double length)
+    public void setLauncherClipRange (final String channelId, final int sceneIndex, final double start, final double length, final boolean temporary)
     {
         if (this.launcherClip != null)
-            this.launcherClip.setRange (channelId, sceneIndex, start, length);
+            this.launcherClip.setRange (channelId, sceneIndex, start, length, temporary);
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean restoreLauncherClipRange ()
+    {
+        return this.launcherClip == null || this.launcherClip.restoreRange ();
     }
 
 

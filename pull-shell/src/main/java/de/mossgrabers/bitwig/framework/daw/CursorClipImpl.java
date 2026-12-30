@@ -842,11 +842,11 @@ public class CursorClipImpl implements INoteClip
 
 
     /**
-     * Get the launcher or arranger clip. Depending on which is active.
+     * Get the launcher clip.
      *
      * @return The clip
      */
-    public Clip getClip ()
+    public PinnableCursorClip getClip ()
     {
         return this.launcherClip;
     }
