@@ -57,8 +57,8 @@ Snapback still waits for observed restoration, with the separate
   context, not an owning-track identity. Retained child equality and observed invalidation revisions
   passed the documented ordinary nested acquisition and deletion/undo checks; same-named remaps without an observable event
   remain outside a proved exact-cleanup contract.
-- The API 58 send/layer/note cutover passed its scoped live checks. Distinct Device menu
-  navigation/lights remain frozen. No device UUID is inferred from name, slot or wrapper.
+- The API 58 send/layer/note cutover passed its scoped live checks. No device UUID is inferred from
+  name, slot or wrapper.
 - Note identity is a retained clip plus grid and selected cell. API 25 has no stable note ID or
   geometry ACK; unobserved same-cell deletion/recreation is outside the guarantee.
 - Two proxies exposing the same semantic parameter are not generally deduplicated. Document exact

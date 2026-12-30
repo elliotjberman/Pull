@@ -45,6 +45,9 @@ public enum BridgeSubscription
     /** The followed device, the devices beside it, and its parameter pages. */
     SELECTED_DEVICE,
 
+    /** The layers or drum pads of the followed device, with their levels. */
+    DEVICE_LAYERS,
+
     /** Core-requested page of the private selected-track clip scanner. */
     SELECTED_TRACK_CLIPS,
 

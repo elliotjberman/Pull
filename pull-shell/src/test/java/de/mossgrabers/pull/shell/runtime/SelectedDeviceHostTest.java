@@ -3,21 +3,29 @@
 package de.mossgrabers.pull.shell.runtime;
 
 import com.bitwig.extension.controller.api.*;
+import de.mossgrabers.framework.controller.color.ColorEx;
+import de.mossgrabers.framework.controller.valuechanger.TwosComplementValueChanger;
+import de.mossgrabers.framework.daw.data.ICursorDevice;
 import de.mossgrabers.framework.daw.data.ILayer;
+import de.mossgrabers.framework.daw.data.ISend;
+import de.mossgrabers.framework.daw.data.bank.IDrumPadBank;
 import de.mossgrabers.framework.daw.data.bank.ILayerBank;
+import de.mossgrabers.framework.daw.data.bank.ISendBank;
 import de.mossgrabers.pull.core.api.DeviceLocation;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect.Action;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect.Change;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect.EnterChain;
+import de.mossgrabers.pull.core.api.effect.DeviceEffect.EnterLayer;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect.Property;
+import de.mossgrabers.pull.core.api.effect.DeviceEffect.ScrollLayers;
+import de.mossgrabers.pull.core.api.effect.DeviceEffect.SelectLayer;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect.SelectPage;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect.Switch;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -86,13 +94,44 @@ class SelectedDeviceHostTest
         assertRequests (1, new SelectPage (0), "page=0");
         assertRequests (1, new EnterChain ("Post FX"), "selected.selectFirstInSlot Post FX");
         assertRequests (1, Action.SELECT_PARENT, "selected.selectParent");
-        assertRequests (1, Action.SELECT_LAYER, "layer.select");
-        for (final Change change: List.of (new Switch (Property.PINNED, true), new SelectPage (0), new EnterChain ("Post FX"), Action.SELECT_PARENT, Action.SELECT_LAYER))
+        assertRequests (1, Action.SELECT_ANY_LAYER, "layer-1.select");
+        assertRequests (1, new SelectLayer ("layer-2"), "layer-2.select");
+        assertRequests (1, new EnterLayer ("layer-2"), "layer-2.enter");
+        assertRequests (1, new ScrollLayers (8), "layers=8");
+        for (final Change change: List.of (new Switch (Property.PINNED, true), new SelectPage (0), new EnterChain ("Post FX"), Action.SELECT_PARENT, Action.SELECT_ANY_LAYER,
+            new SelectLayer ("layer-2"), new EnterLayer ("layer-2"), new ScrollLayers (8)))
             assertRequests (0, change);
+    }
 
+    @Test
+    void layersAndDrumPadsAreShownWithTheirPlacesAndTheSendsOfTheFirstOneThere ()
+    {
         final Fixture f = new Fixture ();
-        f.layerSelected = true;
-        f.host.apply (new DeviceEffect (f.location (1), Action.SELECT_LAYER));
+        f.selectedLayer = 2;
+        final var layers = f.host.layers ();
+        assertEquals (List.of (false, 0, 3), List.of (layers.pads (), layers.first (), layers.count ()));
+        assertEquals (List.of ("", "layer-1", "layer-2"), layers.layers ().stream ().map (layer -> layer.id ()).toList ());
+        assertEquals (2, layers.selected ());
+        assertEquals (List.of ("Reverb", "Delay"), layers.sends ());
+        assertEquals (0.5, layers.layer (1).meter ().left (), 0.01);
+
+        f.on.add ("hasDrumPads");
+        f.apply (new ScrollLayers (16));
+        f.apply (new SelectLayer ("pad-1"));
+        assertTrue (f.host.layers ().pads ());
+        assertEquals (List.of ("pads=16", "pad-1.select"), f.requests);
+    }
+
+    @Test
+    void aLayerThatIsGoneOrEmptyIsLeftAlone ()
+    {
+        final Fixture f = new Fixture ();
+        f.apply (new SelectLayer ("deleted"));
+        f.apply (new EnterLayer ("deleted"));
+        f.apply (new SelectLayer (""));
+        f.apply (new EnterLayer ("layer-1"));
+        f.selectedLayer = 2;
+        f.apply (Action.SELECT_ANY_LAYER);
         assertEquals (List.of (), f.requests);
     }
 
@@ -129,7 +168,7 @@ class SelectedDeviceHostTest
         private List<String> chain = List.of ("Synth", "EQ", "Tool");
         private int selected = 1;
         private int skipped = -1;
-        private boolean layerSelected;
+        private int selectedLayer = -1;
         private final SelectedDeviceHost host;
 
         private Fixture ()
@@ -153,9 +192,51 @@ class SelectedDeviceHostTest
                 case "selectedPageIndex" -> proxy (SettableIntegerValue.class, (name, values) -> "get".equals (name) ? 1 : "set".equals (name) ? this.request ("page=" + values[0]) : null);
                 default -> null;
             });
-            final ILayer layer = proxy (ILayer.class, (method, args) -> "select".equals (method) ? this.request ("layer.select") : null);
-            final ILayerBank layers = proxy (ILayerBank.class, (method, args) -> "getItem".equals (method) ? layer : Optional.ofNullable (this.layerSelected ? layer : null));
-            this.host = new SelectedDeviceHost (cursor, pages, layers);
+            final ILayerBank layers = proxy (ILayerBank.class, (method, args) -> this.layers ("layer", method, args));
+            final IDrumPadBank pads = proxy (IDrumPadBank.class, (method, args) -> this.layers ("pad", method, args));
+            final ICursorDevice device = proxy (ICursorDevice.class, (method, args) -> switch (method)
+            {
+                case "hasDrumPads" -> this.on.contains (method);
+                case "getLayerBank" -> layers;
+                case "getDrumPadBank" -> pads;
+                default -> null;
+            });
+            this.host = new SelectedDeviceHost (cursor, pages, new DeviceLayersHost (device, new TwosComplementValueChanger (1024, 1), () -> true));
+        }
+
+        private void apply (final Change change) { this.host.apply (new DeviceEffect (this.location (1), change)); }
+
+        /** Three places; there is nothing at the first one, and only the last one has a device in it. */
+        private Object layers (final String kind, final String method, final Object [] args)
+        {
+            return switch (method)
+            {
+                case "getPageSize", "getItemCount" -> 3;
+                case "getScrollPosition" -> 0;
+                case "scrollTo" -> this.request (kind + "s=" + args[0]);
+                case "getItem" -> this.layer (kind, (int) args[0]);
+                default -> null;
+            };
+        }
+
+        private ILayer layer (final String kind, final int index)
+        {
+            final List<String> names = List.of ("Reverb", "Delay");
+            final ISendBank sends = proxy (ISendBank.class, (method, args) -> "getPageSize".equals (method) ? 8 : "getItem".equals (method) ? proxy (ISend.class,
+                (name, values) -> "doesExist".equals (name) ? (int) args[0] < names.size () : "getName".equals (name) ? names.get ((int) args[0]) : null) : null);
+            return proxy (ILayer.class, (method, args) -> switch (method)
+            {
+                case "doesExist" -> index > 0;
+                case "getChannelID", "getName" -> kind + "-" + index;
+                case "getColor" -> ColorEx.BLUE;
+                case "isSelected" -> index == this.selectedLayer;
+                case "isActivated" -> true;
+                case "hasDevices" -> index == 2;
+                case "getVuLeft", "getVuRight" -> 512;
+                case "getSendBank" -> sends;
+                case "select", "enter" -> this.request (kind + "-" + index + "." + method);
+                default -> null;
+            });
         }
 
         private DeviceLocation location (final int index) { return new DeviceLocation (this.track, this.chain, index); }

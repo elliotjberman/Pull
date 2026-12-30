@@ -8,7 +8,7 @@ import com.bitwig.extension.controller.api.Device;
 import com.bitwig.extension.controller.api.DeviceBank;
 import com.bitwig.extension.controller.api.PinnableCursorDevice;
 import com.bitwig.extension.controller.api.SettableBooleanValue;
-import de.mossgrabers.framework.daw.data.bank.ILayerBank;
+import de.mossgrabers.pull.core.api.DeviceLayersSnapshot;
 import de.mossgrabers.pull.core.api.DeviceLocation;
 import de.mossgrabers.pull.core.api.SelectedDeviceSnapshot;
 import de.mossgrabers.pull.core.api.effect.DeviceEffect;
@@ -29,13 +29,13 @@ final class SelectedDeviceHost
 {
     private final PinnableCursorDevice selected;
     private final CursorRemoteControlsPage pages;
-    private final ILayerBank layers;
+    private final DeviceLayersHost layers;
     private final DeviceBank chain;
     private final List<BooleanValue> isSelected = new ArrayList<> ();
 
 
     /** Only during initialization: this creates the device bank and all observers. */
-    SelectedDeviceHost (final PinnableCursorDevice selected, final CursorRemoteControlsPage pages, final ILayerBank layers)
+    SelectedDeviceHost (final PinnableCursorDevice selected, final CursorRemoteControlsPage pages, final DeviceLayersHost layers)
     {
         this.selected = Objects.requireNonNull (selected, "selected");
         this.pages = Objects.requireNonNull (pages, "pages");
@@ -88,6 +88,9 @@ final class SelectedDeviceHost
     }
 
 
+    DeviceLayersSnapshot layers () { return this.layers.snapshot (); }
+
+
     void apply (final DeviceEffect effect)
     {
         final DeviceLocation now = this.location ();
@@ -100,6 +103,9 @@ final class SelectedDeviceHost
             case DeviceEffect.Switch (final Property property, final boolean on) -> this.value (device, property).set (on);
             case DeviceEffect.SelectPage (final int page) -> this.pages.selectedPageIndex ().set (page);
             case DeviceEffect.EnterChain (final String name) -> this.selected.selectFirstInSlot (name);
+            case DeviceEffect.SelectLayer (final String layerId) -> this.layers.select (layerId);
+            case DeviceEffect.EnterLayer (final String layerId) -> this.layers.enter (layerId);
+            case DeviceEffect.ScrollLayers (final int first) -> this.layers.scroll (first);
             case final DeviceEffect.Action action -> this.perform (action, device, target);
         }
     }
@@ -131,9 +137,8 @@ final class SelectedDeviceHost
         return switch (change)
         {
             case DeviceEffect.Switch (final Property property, final boolean on) -> property == Property.PINNED;
-            case final DeviceEffect.Action action -> action == DeviceEffect.Action.SELECT_PARENT || action == DeviceEffect.Action.SELECT_LAYER;
-            case final DeviceEffect.SelectPage page -> true;
-            case final DeviceEffect.EnterChain enter -> true;
+            case final DeviceEffect.Action action -> action == DeviceEffect.Action.SELECT_PARENT || action == DeviceEffect.Action.SELECT_ANY_LAYER;
+            default -> true;
         };
     }
 
@@ -170,11 +175,7 @@ final class SelectedDeviceHost
                     this.chain.getItemAt (target.index () + 1).afterDeviceInsertionPoint ().moveDevices (device);
             }
             case SELECT_PARENT -> this.selected.selectParent ();
-            case SELECT_LAYER ->
-            {
-                if (this.layers.getSelectedItem ().isEmpty ())
-                    this.layers.getItem (0).select ();
-            }
+            case SELECT_ANY_LAYER -> this.layers.selectAny ();
         }
     }
 }

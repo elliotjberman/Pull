@@ -3,6 +3,7 @@
 package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.ControllerPageRef;
+import de.mossgrabers.pull.core.api.ParameterBankId;
 import de.mossgrabers.pull.core.view.PageId;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -53,6 +54,8 @@ public final class LegacyPageAliases
         result.put ("SCALES", PageId.SCALES);
         result.put ("DEVICE_PARAMS", PageId.DEVICES);
         result.put ("DEVICE_CHAINS", PageId.DEVICE_CHAINS);
+        for (final ParameterBankId bank: LayerMixView.BANKS)
+            result.put (bank == ParameterBankId.SELECTED_LAYER ? "DEVICE_LAYER" : "DEVICE_" + bank.name (), PageId.layer (bank));
         for (int index = 0; index < 8; index++)
             result.put ("SEND" + (index + 1), PageId.send (index));
         return java.util.Collections.unmodifiableMap (result);

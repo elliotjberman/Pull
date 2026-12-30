@@ -53,7 +53,6 @@ class DeviceParameterControlsViewTest
             final Fixture f = new Fixture ();
             f.layerBank = bank;
             f.observedMode = "DEVICE_" + bank.name ();
-            f.observedKind = bank == ParameterBankId.LAYER_VOLUME ? DevicePageState.Kind.LAYER_VOLUME : bank == ParameterBankId.LAYER_PAN ? DevicePageState.Kind.LAYER_PAN : DevicePageState.Kind.LAYER_SEND;
             f.page (f.observedMode);
             f.pressed = Set.of (DELETE);
             f.touch (0, InputPhase.BEGIN);
@@ -85,7 +84,6 @@ class DeviceParameterControlsViewTest
         final Fixture f = new Fixture ();
         f.layerBank = ParameterBankId.LAYER_SEND1;
         f.observedMode = "DEVICE_LAYER_SEND1";
-        f.observedKind = DevicePageState.Kind.LAYER_SEND;
         f.page (f.observedMode);
         assertTrue (hasText (f.result, "Remote 0"));
         f.observedOwner = "next-send-window";
@@ -109,7 +107,6 @@ class DeviceParameterControlsViewTest
         final Fixture f = new Fixture ();
         f.layerBank = ParameterBankId.SELECTED_LAYER;
         f.observedMode = "DEVICE_LAYER";
-        f.observedKind = DevicePageState.Kind.LAYER;
         f.page (f.observedMode);
         f.turn (2, 1);
         assertTrue (f.result.effects ().isEmpty ());
@@ -132,7 +129,6 @@ class DeviceParameterControlsViewTest
         final Fixture f = new Fixture ();
         f.layerBank = ParameterBankId.TRACK_CROSSFADE;
         f.observedMode = "CROSSFADER";
-        f.observedKind = DevicePageState.Kind.CROSSFADE;
         f.value = 1023;
         f.page (f.observedMode);
         final var display = f.result.desiredOutput ().display ();
@@ -185,7 +181,6 @@ class DeviceParameterControlsViewTest
         final Fixture f = new Fixture ();
         f.layerBank = ParameterBankId.SELECTED_LAYER;
         f.observedMode = "DEVICE_LAYER";
-        f.observedKind = DevicePageState.Kind.LAYER;
         f.page (f.observedMode);
         f.pressed = Set.of (DELETE, SHIFT);
         f.touch (4, InputPhase.BEGIN);
@@ -398,7 +393,6 @@ class DeviceParameterControlsViewTest
         private String observedOwner = "retained-device-page";
         private String parameterOwner = this.observedOwner;
         private String observedMode = "DEVICE_PARAMS";
-        private DevicePageState.Kind observedKind = DevicePageState.Kind.LAYER;
         private ParameterBankId layerBank;
         private int channelOffset;
         private boolean sendEnabled = true;
@@ -465,18 +459,18 @@ class DeviceParameterControlsViewTest
                     this.layerBank != null && role.equals ("send") ? Optional.of (this.sendEnabled) : Optional.empty (), new ParameterTargetIdentitySnapshot (
                         this.layerBank == ParameterBankId.GROOVE ? "project-groove" : this.layerBank == null ? "retained-device-remote" : "channel-" + role, this.layerBank == ParameterBankId.GROOVE ? "project" : this.layerBank == null ? this.parameterOwner : "layer-" + (selected ? 0 : this.channelOffset + index), this.parameterPage, this.layerBank == ParameterBankId.GROOVE ? slot.index () : this.layerBank != null ? role.equals ("send") ? selected ? index - 4 : this.layerBank.ordinal () - ParameterBankId.LAYER_SEND1.ordinal () : 0 : index + this.slotOffset, this.layerBank != null && this.layerBank.isLayer () ? this.parameterOwner : "")));
             }
-            final List<DevicePageState.Channel> channels = java.util.stream.IntStream.range (0, 8).mapToObj (index -> new DevicePageState.Channel (true, "layer-" + (this.channelOffset + index), "Layer", "LAYER", new de.mossgrabers.pull.core.api.output.RgbColor (50, 50, 50), index == 0, true, false, false, false, false, false, false, 0, 0)).toList ();
-            final var device = new DevicePageState.Device (true, true, true);
-            final var selected = new SelectedDeviceSnapshot (new DeviceLocation ("track", List.of ("Polymer"), 0), Set.of (), false, false,
+            final var color = new de.mossgrabers.pull.core.api.output.RgbColor (50, 50, 50);
+            final var tracks = java.util.stream.IntStream.range (0, 8).mapToObj (index -> new DevicePageState.Channel (true, "layer-" + index, "Track", "AUDIO", color, index == 0, true, false, false, false, false, false, false, 0, 0)).toList ();
+            final var layers = new DeviceLayersSnapshot (true, 0, 16, java.util.stream.IntStream.range (0, 16).mapToObj (index -> new DeviceLayersSnapshot.Layer ("layer-" + index, "Layer", color, index == this.channelOffset, true, false, TrackMeterSnapshot.silent ())).toList (),
+                java.util.stream.IntStream.rangeClosed (1, 8).mapToObj (send -> "Send " + send).toList ());
+            final var selected = new SelectedDeviceSnapshot (new DeviceLocation ("track", List.of ("Polymer"), 0), Set.of (), false, this.layerBank != null && this.layerBank.isLayer (),
                 java.util.Collections.nCopies (12, "Page"), this.observedPage, List.of (), this.observedOwner);
-            final var selection = new DevicePageState.Selection (this.layerBank != null, true, true, this.channelOffset, 0, 0, false, false, false, 0);
-            final var page = new DevicePageState (this.observedKind, device, channels, channels.get (0),
-                List.of (new DevicePageState.Parameter (true, "Stale raw parameter", 0, 0, "Stale raw value", true, false)), List.of (), selection, this.observedOwner);
+            final var page = new DevicePageState (DevicePageState.Kind.CROSSFADE, tracks, tracks.get (0), List.of (), DevicePageState.Selection.empty ());
             final var e = ControllerBridgeSnapshot.empty ();
             final var bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (),
                 new ParameterBridgeSnapshot (parameters, Map.of (), this.leases), e.controllerMappingFeedback (), e.master (), e.project (),
                 new AutomationSnapshot ("project", this.writingAutomation, true), CONFIG, e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (),
-                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (this.observedMode, this.layerBank == ParameterBankId.GROOVE ? new EditingPageState.Groove (true, List.of ()) : page), selected);
+                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (this.observedMode, this.layerBank == ParameterBankId.GROOVE ? new EditingPageState.Groove (true, List.of ()) : page), selected, layers);
             return new ControllerSnapshot (this.revision, this.revision, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge,
                 ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);
         }

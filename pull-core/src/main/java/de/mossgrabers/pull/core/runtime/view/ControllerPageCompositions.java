@@ -3,7 +3,6 @@
 package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.SessionBankShape;
-import de.mossgrabers.pull.core.api.ParameterBankId;
 import de.mossgrabers.pull.core.api.BridgeSubscription;
 import de.mossgrabers.pull.core.view.ViewProfile;
 import java.util.Set;
@@ -69,15 +68,9 @@ public final class ControllerPageCompositions
         // Frozen pages whose knobs and display have moved: the same grid, with their own view for the display.
         final Map<String, ControllerView> views = new LinkedHashMap<> ();
         views.put ("TRACK_DETAILS", details);
-        views.put ("CROSSFADER", new ChannelParameterControlsView ("CROSSFADER", ParameterBankId.TRACK_CROSSFADE));
+        views.put ("CROSSFADER", new CrossfadeControlsView ());
         views.put ("GROOVE", new GrooveParameterControlsView ());
         views.put ("NOTE", new NoteParameterControlsView ());
-        for (final ParameterBankId bank: ParameterBankId.values ())
-        {
-            if (!bank.isLayer () || bank == ParameterBankId.SELECTED_LAYER_SENDS) continue;
-            final String mode = bank == ParameterBankId.SELECTED_LAYER ? "DEVICE_LAYER" : "DEVICE_" + bank.name ();
-            views.put (mode, new ChannelParameterControlsView (mode, bank));
-        }
         final Map<String, CompiledWorkspace> parameterPages = new LinkedHashMap<> ();
         views.forEach ((mode, view) -> parameterPages.put (mode, compile (controllerViews, background, view.id (),
             background.legacyPageViews ().stream ().map (legacyView -> legacyView instanceof LegacyPageDisplayView ? view : legacyView).toList ())));

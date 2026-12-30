@@ -118,14 +118,6 @@ public enum Modes
 
     /** The name of the Cross-fade mode. */
     public static final String      NAME_CROSSFADE     = "Crossfade";
-    /** The name of the Layer mode. */
-    public static final String      NAME_LAYER         = "Layer";
-    /** The name of the Layer Volume mode. */
-    public static final String      NAME_LAYER_VOLUME  = "Layer Volume";
-    /** The name of the Layer Pan mode. */
-    public static final String      NAME_LAYER_PANNING = "Layer Pan";
-    /** The name of the Layer Sends mode. */
-    public static final String      NAME_LAYER_SENDS   = "Layer Sends";
 
     private static final Set<Modes> TRACK_MODES        = EnumSet.of (TRACK, TRACK_DETAILS, VOLUME, PAN, CROSSFADER, REC_ARM, SEND1, SEND2, SEND3, SEND4, SEND5, SEND6, SEND7, SEND8);
     private static final Set<Modes> LAYER_MODES        = EnumSet.of (DEVICE_LAYER, DEVICE_LAYER_VOLUME, DEVICE_LAYER_PAN, DEVICE_LAYER_SEND1, DEVICE_LAYER_SEND2, DEVICE_LAYER_SEND3, DEVICE_LAYER_SEND4, DEVICE_LAYER_SEND5, DEVICE_LAYER_SEND6, DEVICE_LAYER_SEND7, DEVICE_LAYER_SEND8, DEVICE_LAYER_DETAILS);
