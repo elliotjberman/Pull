@@ -7,6 +7,7 @@ import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.api.ParameterTargetIdentitySnapshot;
 import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
+import de.mossgrabers.pull.core.api.SelectedDeviceSnapshot;
 import de.mossgrabers.pull.core.api.effect.AdjustParameterValueEffect;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.effect.ResetParameterEffect;
@@ -81,9 +82,9 @@ public final class AutomationOverrides
         if (target == null || !target.automated () || target.identity ().domain ().isBlank () || !snapshot.bridge ().transport ().playing ())
             return;
         if (snapshot.bridge ().automation ().writingEnabled ())
-            this.overridden.remove (key (target));
+            this.overridden.remove (key (target, snapshot));
         else
-            this.changed.put (key (target), Long.valueOf (snapshot.monotonicTimeNanos ()));
+            this.changed.put (key (target, snapshot), Long.valueOf (snapshot.monotonicTimeNanos ()));
     }
 
 
@@ -93,14 +94,16 @@ public final class AutomationOverrides
             return ParameterAutomation.NONE;
         if (snapshot.bridge ().automation ().writingEnabled () && snapshot.bridge ().transport ().playing () && snapshot.bridge ().parameters ().touchLeases ().contains (target.target ()))
             return ParameterAutomation.WRITING;
-        return this.overridden.contains (key (target)) ? ParameterAutomation.OVERRIDDEN : ParameterAutomation.ACTIVE;
+        return this.overridden.contains (key (target, snapshot)) ? ParameterAutomation.OVERRIDDEN : ParameterAutomation.ACTIVE;
     }
 
 
-    /** A layer channel stays the same parameter when its device page is opened again. */
-    private static ParameterTargetIdentitySnapshot key (final ParameterTargetSnapshot target)
+    /** The same parameter after its device page was opened again, which gives its device a new owner. */
+    private static ParameterTargetIdentitySnapshot key (final ParameterTargetSnapshot target, final ControllerSnapshot snapshot)
     {
         final ParameterTargetIdentitySnapshot identity = target.identity ();
-        return new ParameterTargetIdentitySnapshot (identity.domain (), identity.ownerId (), identity.page (), identity.index ());
+        final SelectedDeviceSnapshot device = snapshot.bridge ().selectedDevice ();
+        final String owner = identity.ownerId ().equals (device.parameterOwnerId ()) ? device.location ().toString () : identity.ownerId ();
+        return new ParameterTargetIdentitySnapshot (identity.domain (), owner, identity.page (), identity.index ());
     }
 }

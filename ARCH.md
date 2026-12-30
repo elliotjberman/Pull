@@ -8,7 +8,8 @@ API 71 publishes whether each parameter has automation data and whether anything
 overrides its automation. Bitwig does not say which parameter is overridden, so a parameter counts as
 overridden only after the Push changed it during playback and a later snapshot reports an override.
 Overrides made elsewhere, and restoring a single parameter while others stay overridden, are not visible.
-Device remotes have no lasting identity, so their overrides are forgotten when that page closes.
+Devices have no lasting identity, so a device remote is recognised by its track and the devices beside it:
+changing that chain forgets its override, and equally named chains on one track share theirs.
 
 Drum Machines are read from fixed bank positions on the pads track: the instruments of the first
 eight layers of its Instrument Layer or FX Layer, or else the first Drum Machine in its chain.

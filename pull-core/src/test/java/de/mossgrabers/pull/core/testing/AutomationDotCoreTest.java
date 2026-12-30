@@ -34,6 +34,7 @@ class AutomationDotCoreTest
     private String page = "";
     private String displayed = "64 units";
     private String project = "project-a";
+    private String deviceOwner = "device";
     private boolean automated = true;
     private boolean overridden;
     private boolean writing;
@@ -93,6 +94,17 @@ class AutomationDotCoreTest
         this.overridden = true;
         this.observe ();
         assertEquals (FIRST_OVERRIDDEN, this.dots ());
+    }
+
+    @Test
+    void grooveHasDotsToo ()
+    {
+        this.open ("GROOVE");
+        assertEquals (Map.of (2, ACTIVE, 3, ACTIVE), this.dots ());
+        this.host.controllerMotion (PushControlIds.continuous ("KNOB3"), InputKind.RELATIVE, 1);
+        this.overridden = true;
+        this.observe ();
+        assertEquals (Map.of (2, OVERRIDDEN, 3, ACTIVE), this.dots ());
     }
 
     @Test
@@ -177,6 +189,7 @@ class AutomationDotCoreTest
     private void open (final String page)
     {
         this.page = page;
+        this.deviceOwner += "'"; // Bitwig has no device IDs, so every opened device page is a new owner
         this.observe ();
         this.host.requestPage (LegacyControllerPageRequest.Operation.SELECT, page);
         this.observe ();
@@ -189,11 +202,12 @@ class AutomationDotCoreTest
         for (int index = 0; index < 2; index++)
         {
             this.add (slots, ParameterSlot.projectRemote (index), "project-remote", this.project, index);
+            this.add (slots, new ParameterSlot (ParameterBankId.GROOVE, index), "project-groove", this.project, index);
             this.add (slots, ParameterSlot.trackVolume (index), "channel-volume", "track-" + index, 0);
             this.add (slots, ParameterSlot.trackPan (index), "channel-pan", "track-" + index, 0);
             this.add (slots, ParameterSlot.trackSend (0, index), "channel-send", "track-" + index, 0);
             this.add (slots, new ParameterSlot (ParameterBankId.LAYER_VOLUME, index), "channel-volume", "layer-" + index, 0);
-            this.add (slots, ParameterSlot.selectedDeviceRemote (index), "retained-device-remote", "device", index);
+            this.add (slots, ParameterSlot.selectedDeviceRemote (index), "retained-device-remote", this.deviceOwner, index);
         }
         this.add (slots, ParameterSlot.SELECTED_TRACK_VOLUME, "channel-volume", "track-0", 0);
         this.add (slots, ParameterSlot.SELECTED_TRACK_PAN, "channel-pan", "track-0", 0);
@@ -202,13 +216,13 @@ class AutomationDotCoreTest
         final var parameters = new ParameterBridgeSnapshot (slots, Map.of (), this.touched ? Set.of (slots.get (ParameterSlot.projectRemote (0)).target ()) : Set.of ());
         final List<TrackSnapshot> tracks = List.of (TestTrack.track ("track-0").selected (true).build (), TestTrack.track ("track-1").position (1).build ());
         final var channels = List.of (channel (0), channel (1));
-        final var layers = new DevicePageState (DevicePageState.Kind.LAYER_VOLUME, new DevicePageState.Device (true, true, false), channels, channels.get (0), List.of (), List.of (), new DevicePageState.Selection (false, true, true, 0, 0, 0, false, false, false, 0), "device");
-        final var device = new SelectedDeviceSnapshot (new DeviceLocation ("track-0", List.of ("Device"), 0), Set.of (), false, true, List.of ("Page"), 0, List.of ("Chain"), "device");
+        final var layers = new DevicePageState (DevicePageState.Kind.LAYER_VOLUME, new DevicePageState.Device (true, true, false), channels, channels.get (0), List.of (), List.of (), new DevicePageState.Selection (false, true, true, 0, 0, 0, false, false, false, 0), this.deviceOwner);
+        final var device = new SelectedDeviceSnapshot (new DeviceLocation ("track-0", List.of ("Device"), 0), Set.of (), false, true, List.of ("Page"), 0, List.of ("Chain"), this.deviceOwner);
         final var e = ControllerBridgeSnapshot.empty ();
         this.host.bridge (new ControllerBridgeSnapshot (new TransportSnapshot (true, true, this.playing, false, false, false, false, false, false, 120, 0, 4, 4), tracks.get (0), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), parameters, e.controllerMappingFeedback (),
             new MasterSnapshot (true, this.project, "Project", true, false, false, false, false, "Master", new RgbColor (0, 100, 200), true, true, false, 0, 0), e.project (),
             new AutomationSnapshot (this.project, this.writing, false, AutomationWriteMode.TOUCH, this.overridden), new EncoderConfigurationSnapshot (true, 1024, 10, 0, -90), TestTrack.bank ("main", 0, tracks, "track-0", false, false),
-            e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), this.page.startsWith ("DEVICE_LAYER") ? new ControllerPageDisplaySnapshot (this.page, layers) : e.pageDisplay (), device));
+            e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), this.page.startsWith ("DEVICE_LAYER") ? new ControllerPageDisplaySnapshot (this.page, layers) : "GROOVE".equals (this.page) ? new ControllerPageDisplaySnapshot (this.page, new EditingPageState.Groove (true, List.of ())) : e.pageDisplay (), device));
     }
 
     private void add (final Map<ParameterSlot, ParameterTargetSnapshot> slots, final ParameterSlot slot, final String domain, final String owner, final int index) { slots.put (slot, this.parameter (slot, domain, owner, index)); }
@@ -216,7 +230,7 @@ class AutomationDotCoreTest
     private ParameterTargetSnapshot parameter (final ParameterSlot slot, final String domain, final String owner, final int index)
     {
         return new ParameterTargetSnapshot (new ParameterTargetRef (ParameterTargetKind.LIVE, slot.toString ()), "Parameter", 512, 512, this.displayed, -1, 0.5, Optional.empty (), this.automated,
-            new ParameterTargetIdentitySnapshot (domain, owner, 0, index, owner.startsWith ("layer") ? "device" : ""));
+            new ParameterTargetIdentitySnapshot (domain, owner, 0, index, owner.startsWith ("layer") ? this.deviceOwner : ""));
     }
 
     private static DevicePageState.Channel channel (final int index)

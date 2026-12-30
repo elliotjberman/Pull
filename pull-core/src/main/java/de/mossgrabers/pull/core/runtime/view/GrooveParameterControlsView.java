@@ -20,6 +20,10 @@ public final class GrooveParameterControlsView implements ControllerView
         new SurfaceClaim (SurfaceArea.DISPLAY_PARAMETERS, SurfaceClaim.Kind.OUTPUT),
         new SurfaceClaim (SurfaceArea.DISPLAY_BOTTOM_STRIP, SurfaceClaim.Kind.OUTPUT)), Set.of ());
 
+    private final AutomationOverrides overrides;
+
+    GrooveParameterControlsView (final AutomationOverrides overrides) { this.overrides = overrides; }
+
     @Override public String id () { return "groove-parameters"; }
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Map<ControlId, ParameterSlot> parameterBindings () { return BINDINGS; }
@@ -51,14 +55,16 @@ public final class GrooveParameterControlsView implements ControllerView
     {
         final var state = observed (snapshot);
         final List<EditingPageState.Parameter> parameters = new ArrayList<> ();
+        final Map<Integer, ParameterAutomation> automation = new HashMap<> ();
         final double range = snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0;
         for (int index = 0; index < COLUMNS.length; index++)
         {
             final var target = state == null ? null : ParameterAlignment.target (snapshot, new ParameterSlot (ParameterBankId.GROOVE, index));
+            if (target != null) automation.put (COLUMNS[index], this.overrides.of (target, snapshot));
             parameters.add (target == null || range <= 0 ? new EditingPageState.Parameter (false, "", 0, "", false) :
                 new EditingPageState.Parameter (true, target.name (), Math.max (0, Math.min (1, target.value () / range)), target.displayedValue (), snapshot.bridge ().parameters ().touchLeases ().contains (target.target ())));
         }
-        return new ViewOutput (Map.of (), Map.of (), EditingPageRenderer.render (state == null ? EditingPageState.empty () : new EditingPageState.Groove (state.enabled (), parameters)));
+        return new ViewOutput (Map.of (), Map.of (), EditingPageRenderer.render (state == null ? EditingPageState.empty () : new EditingPageState.Groove (state.enabled (), parameters), automation));
     }
 
     private static EditingPageState.Groove observed (final ControllerSnapshot snapshot)

@@ -70,7 +70,7 @@ public final class ControllerPageCompositions
         final Map<String, ControllerView> views = new LinkedHashMap<> ();
         views.put ("TRACK_DETAILS", details);
         views.put ("CROSSFADER", new ChannelParameterControlsView ("CROSSFADER", ParameterBankId.TRACK_CROSSFADE, controllerViews.automationOverrides ()));
-        views.put ("GROOVE", new GrooveParameterControlsView ());
+        views.put ("GROOVE", new GrooveParameterControlsView (controllerViews.automationOverrides ()));
         views.put ("NOTE", new NoteParameterControlsView ());
         for (final ParameterBankId bank: ParameterBankId.values ())
         {
