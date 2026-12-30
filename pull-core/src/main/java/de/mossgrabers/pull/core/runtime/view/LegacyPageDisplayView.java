@@ -33,7 +33,7 @@ public final class LegacyPageDisplayView implements ControllerView
             return new ViewOutput (Map.of (), Map.of (), BLANK);
         final ControllerDisplayScene scene = switch (observed.state ())
         {
-            case DevicePageState state -> DevicePageRenderer.render (state);
+            case DevicePageState state -> DevicePageRenderer.render (state, List.of ());
             case OptionPageState state -> OptionPageRenderer.render (state);
             case EditingPageState state -> EditingPageRenderer.render (state);
             case ControllerPageDisplayState.Empty state -> BLANK;

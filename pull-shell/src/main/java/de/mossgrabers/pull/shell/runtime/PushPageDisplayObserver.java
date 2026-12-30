@@ -11,20 +11,16 @@ final class PushPageDisplayObserver
 {
     private final PushEditingPageObserver editing = new PushEditingPageObserver ();
 
-    ControllerPageDisplaySnapshot capture (final PushControlSurface surface, final IModel model, final String parameterOwner, final String noteOwner)
+    ControllerPageDisplaySnapshot capture (final PushControlSurface surface, final IModel model, final String noteOwner)
     {
         final var mode = surface.getModeManager ().getActiveID ();
         final ControllerPageDisplayState state = mode == null ? new ControllerPageDisplayState.Empty () : switch (mode)
         {
             case BROWSER, FIXED, REPEAT_NOTE, ADD_TRACK -> PushOptionPageObserver.capture (surface, model);
-            case DEVICE_LAYER, DEVICE_LAYER_VOLUME, DEVICE_LAYER_PAN,
-                DEVICE_LAYER_SEND1, DEVICE_LAYER_SEND2, DEVICE_LAYER_SEND3, DEVICE_LAYER_SEND4,
-                DEVICE_LAYER_SEND5, DEVICE_LAYER_SEND6, DEVICE_LAYER_SEND7, DEVICE_LAYER_SEND8,
-                DEVICE_LAYER_DETAILS, TRACK_DETAILS, CROSSFADER -> PushDevicePageObserver.capture (surface, model);
+            case DEVICE_LAYER_DETAILS, TRACK_DETAILS, CROSSFADER -> PushDevicePageObserver.capture (surface, model);
             case CLIP, NOTE, REC_ARM, GROOVE -> this.editing.capture (surface, model);
             default -> new ControllerPageDisplayState.Empty ();
         };
-        final ControllerPageDisplayState aligned = state instanceof final DevicePageState device && (device.kind () == DevicePageState.Kind.LAYER || device.kind () == DevicePageState.Kind.LAYER_VOLUME || device.kind () == DevicePageState.Kind.LAYER_PAN || device.kind () == DevicePageState.Kind.LAYER_SEND) ? device.withParameterOwner (parameterOwner) : state instanceof EditingPageState.Note note ? note.withParameterOwner (noteOwner) : state;
-        return new ControllerPageDisplaySnapshot (mode == null ? "" : mode.name (), aligned);
+        return new ControllerPageDisplaySnapshot (mode == null ? "" : mode.name (), state instanceof final EditingPageState.Note note ? note.withParameterOwner (noteOwner) : state);
     }
 }

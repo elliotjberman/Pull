@@ -198,7 +198,8 @@ public final class ReloadableControllerRuntime implements AutoCloseable
         if (model.getCursorDevice () instanceof final de.mossgrabers.bitwig.framework.daw.data.CursorDeviceImpl cursorDevice &&
             cursorDevice.getParameterBank () instanceof final de.mossgrabers.bitwig.framework.daw.data.bank.ParameterBankImpl parameters)
         {
-            selectedDevice = new SelectedDeviceHost (cursorDevice.getCursorDevice (), parameters.getRemoteControlsPage (), cursorDevice.getLayerBank ());
+            selectedDevice = new SelectedDeviceHost (cursorDevice.getCursorDevice (), parameters.getRemoteControlsPage (),
+                new DeviceLayersHost (cursorDevice, valueChanger, surface.getConfiguration ()::isEnableVUMeters));
             this.retainedDevicePages = new RetainedDevicePageHost (this.retainedCursors.pool (), new BitwigRetainedDevicePages (
                 cursorDevice.getCursorDevice (), parameters.getRemoteControlsPage (),
                 ((de.mossgrabers.bitwig.framework.daw.data.bank.LayerBankImpl) cursorDevice.getLayerBank ()).getNativeBank (),

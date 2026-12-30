@@ -51,18 +51,17 @@ final class ParameterAlignment
 
     private static boolean layerMatches (final ControllerSnapshot snapshot, final ParameterTargetSnapshot target, final ParameterSlot slot)
     {
-        if (!(snapshot.bridge ().pageDisplay ().state () instanceof final de.mossgrabers.pull.core.api.DevicePageState state) ||
-            !state.selection ().bankAligned () || state.parameterOwnerId ().isBlank ()) return false;
+        final var layers = snapshot.bridge ().deviceLayers ();
+        final String owner = snapshot.bridge ().selectedDevice ().parameterOwnerId ();
         final var bank = slot.bank ();
         final boolean selected = bank == de.mossgrabers.pull.core.api.ParameterBankId.SELECTED_LAYER || bank == de.mossgrabers.pull.core.api.ParameterBankId.SELECTED_LAYER_SENDS;
-        final int visible = slot.index () - state.selection ().bankOffset ();
-        final var channel = selected ? state.selectedChannel () : visible >= 0 && visible < state.channels ().size () ? state.channels ().get (visible) : null;
+        final var layer = layers.layer (selected ? layers.selected () : slot.index ());
         final String role = bank == de.mossgrabers.pull.core.api.ParameterBankId.LAYER_VOLUME || bank == de.mossgrabers.pull.core.api.ParameterBankId.SELECTED_LAYER && slot.index () == 0 ? "volume" :
             bank == de.mossgrabers.pull.core.api.ParameterBankId.LAYER_PAN || bank == de.mossgrabers.pull.core.api.ParameterBankId.SELECTED_LAYER && slot.index () == 1 ? "pan" : "send";
         final int roleIndex = !"send".equals (role) ? 0 : bank == de.mossgrabers.pull.core.api.ParameterBankId.SELECTED_LAYER_SENDS ? slot.index () :
             bank.ordinal () - de.mossgrabers.pull.core.api.ParameterBankId.LAYER_SEND1.ordinal ();
-        return channel != null && channel.exists () && matches (target, "channel-" + role, channel.id ()) &&
-            target.identity ().index () == roleIndex && state.parameterOwnerId ().equals (target.identity ().resourceOwnerId ());
+        return matches (target, "channel-" + role, layer.id ()) && target.identity ().index () == roleIndex &&
+            !owner.isBlank () && owner.equals (target.identity ().resourceOwnerId ());
     }
 
     private static boolean deviceMatches (final ControllerSnapshot snapshot, final ParameterTargetSnapshot target, final int index)

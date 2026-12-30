@@ -2706,7 +2706,7 @@ class PullControllerCoreTest
         final var base = noteBridge (1, "CLIP_LENGTH", audio, new NoteViewSnapshot ("audio", 5, ControllerNoteView.CLIP_LENGTH, false), DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ());
         final var transport = new TransportSnapshot (true, true, true, false, false, false, false, false, false, 120, 0, 4, 4);
         final var clip = new LauncherClipSnapshot ("audio", 2, new RgbColor (0, 85, 255), true, 0, 16, 0, 16, true, 0.5, 0);
-        host.bridge (new ControllerBridgeSnapshot (transport, base.selectedTrack (), base.sessionBank (), base.layout (), base.noteView (), base.noteRepeat (), base.drum (), base.parameters (), base.controllerMappingFeedback (), base.master (), base.project (), base.automation (), base.encoderConfiguration (), base.currentTrackBank (), base.transportSettings (), base.controllerSettings (), base.applicationUi (), base.controllerPages (), base.browser (), base.controllerHardware (), base.pageDisplay (), base.selectedDevice (), clip));
+        host.bridge (new ControllerBridgeSnapshot (transport, base.selectedTrack (), base.sessionBank (), base.layout (), base.noteView (), base.noteRepeat (), base.drum (), base.parameters (), base.controllerMappingFeedback (), base.master (), base.project (), base.automation (), base.encoderConfiguration (), base.currentTrackBank (), base.transportSettings (), base.controllerSettings (), base.applicationUi (), base.controllerPages (), base.browser (), base.controllerHardware (), base.pageDisplay (), base.selectedDevice (), base.deviceLayers (), clip));
 
         final ControlId thirdBar = PushControlIds.pad (59);
         assertTrue (host.effects ().desiredBridgeSubscriptions ().includes (BridgeSubscription.LAUNCHER_CLIP));

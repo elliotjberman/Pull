@@ -53,7 +53,7 @@ Ribbon uses the shared choice cells and option-row geometry; its numeric CC cell
 actions preserve the existing distinctions between display selection and physical light feedback.
 
 For the remaining ordinary pages, API 54's `CONTROLLER_PAGE_DISPLAY` subscription carries raw
-Layer, Option and Editing observations under the observed mode ID. Core projectors format those
+Details, Crossfade, Option and Editing observations under the observed mode ID. Core projectors format those
 values and assemble complete pages; no host objects or actuator authority cross this rendering
 boundary. In particular, note feedback reads host-observed values separately from the optimistic
 working copy used by legacy note editing.
