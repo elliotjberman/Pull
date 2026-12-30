@@ -4,15 +4,19 @@ package de.mossgrabers.pull.core.runtime.view;
 
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.CurrentTrackBankSnapshot;
+import de.mossgrabers.pull.core.api.DeviceLayersSnapshot;
+import de.mossgrabers.pull.core.api.DevicePageState;
 import de.mossgrabers.pull.core.api.MasterSnapshot;
 import de.mossgrabers.pull.core.api.MixerControlKind;
 import de.mossgrabers.pull.core.api.MixerControlRole;
 import de.mossgrabers.pull.core.api.MixerControlSnapshot;
+import de.mossgrabers.pull.core.api.ParameterBankId;
 import de.mossgrabers.pull.core.api.ParameterSlot;
 import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
 import de.mossgrabers.pull.core.api.TrackMeterSnapshot;
 import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.output.DisplayIcon;
+import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.ui.PageStyle;
 import de.mossgrabers.pull.core.ui.component.TextContent;
 import de.mossgrabers.pull.core.ui.page.GlobalMixerPagePresentation;
@@ -90,7 +94,6 @@ final class MixerPageProjections
     /** The knobs of the selected device, in the color of its track. */
     static List<MixerControlSnapshot> device (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
     {
-        final double range = snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0;
         final TrackSnapshot track = snapshot.bridge ().selectedTrack ();
         final Map<ParameterSlot, ParameterTargetSnapshot> parameters = snapshot.bridge ().encoderConfiguration ().available () ? ParameterAlignment.targets (snapshot) : Map.of ();
         final List<MixerControlSnapshot> controls = new ArrayList<> (ParameterSlot.BANK_SIZE);
@@ -98,13 +101,62 @@ final class MixerPageProjections
         {
             final ParameterTargetSnapshot parameter = parameters.get (ParameterSlot.selectedDeviceRemote (index));
             if (parameter == null) continue;
-            final String label = TextContent.candidate (parameter.name (), 24);
-            controls.add (new MixerControlSnapshot (index, MixerControlKind.KNOB, label.isBlank () ? "Parameter" : label,
-                ratio (parameter.value () / range), parameter.modulatedValue () < 0 ? -1 : ratio (parameter.modulatedValue () / range),
-                TextContent.candidate (parameter.displayedValue (), 48), MixerControlRole.HOST_COLORED, parameter.enabled ().orElse (Boolean.TRUE).booleanValue (),
-                touched (snapshot, parameter), overrides.of (parameter, snapshot), Optional.of (track.exists () ? track.color () : PageStyle.WHITE), 0, 0));
+            controls.add (knob (snapshot, overrides, index, MixerControlKind.KNOB, parameter.name (), parameter, true, track.exists () ? track.color () : PageStyle.WHITE, TrackMeterSnapshot.silent ()));
         }
         return controls;
+    }
+
+    /** What the knobs of a layer page control, in the color of each layer; null leaves a knob out. */
+    static List<MixerControlSnapshot> layers (final ControllerSnapshot snapshot, final AutomationOverrides overrides, final List<ParameterSlot> knobs)
+    {
+        final DeviceLayersSnapshot layers = snapshot.bridge ().deviceLayers ();
+        final List<MixerControlSnapshot> controls = new ArrayList<> (knobs.size ());
+        for (int index = 0; index < knobs.size (); index++)
+        {
+            final ParameterSlot slot = knobs.get (index);
+            final ParameterTargetSnapshot parameter = snapshot.bridge ().encoderConfiguration ().available () ? ParameterAlignment.target (snapshot, slot) : null;
+            if (parameter == null) continue;
+            final boolean selected = slot.bank () == ParameterBankId.SELECTED_LAYER || slot.bank () == ParameterBankId.SELECTED_LAYER_SENDS;
+            final DeviceLayersSnapshot.Layer layer = layers.layer (selected ? layers.selected () : slot.index ());
+            controls.add (knob (snapshot, overrides, index, kind (slot), parameter.name (), parameter, layer.activated (), layer.color (), layer.meter ()));
+        }
+        return controls;
+    }
+
+    /** The side of the crossfader each track is on. */
+    static List<MixerControlSnapshot> crossfade (final ControllerSnapshot snapshot, final AutomationOverrides overrides, final List<DevicePageState.Channel> tracks)
+    {
+        final List<MixerControlSnapshot> controls = new ArrayList<> (tracks.size ());
+        for (int index = 0; index < tracks.size (); index++)
+        {
+            final ParameterTargetSnapshot parameter = snapshot.bridge ().encoderConfiguration ().available () ? ParameterAlignment.target (snapshot, new ParameterSlot (ParameterBankId.TRACK_CROSSFADE, index)) : null;
+            if (parameter == null) continue;
+            final DevicePageState.Channel track = tracks.get (index);
+            controls.add (knob (snapshot, overrides, index, MixerControlKind.KNOB, "Crossfader", parameter, track.active (), track.color (), new TrackMeterSnapshot (track.vuLeft (), track.vuRight ())));
+        }
+        return controls;
+    }
+
+    /** What a knob of a layer page looks like. */
+    static MixerControlKind kind (final ParameterSlot slot)
+    {
+        return switch (slot.bank ())
+        {
+            case LAYER_VOLUME -> MixerControlKind.VOLUME;
+            case LAYER_PAN -> MixerControlKind.PAN;
+            case SELECTED_LAYER -> slot.index () == 0 ? MixerControlKind.VOLUME : MixerControlKind.PAN;
+            default -> MixerControlKind.KNOB;
+        };
+    }
+
+    private static MixerControlSnapshot knob (final ControllerSnapshot snapshot, final AutomationOverrides overrides, final int index, final MixerControlKind kind, final String name, final ParameterTargetSnapshot parameter, final boolean active, final RgbColor color, final TrackMeterSnapshot meter)
+    {
+        final double range = snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0;
+        final String label = TextContent.candidate (name, 24);
+        return new MixerControlSnapshot (index, kind, label.isBlank () ? "Parameter" : label,
+            ratio (parameter.value () / range), parameter.modulatedValue () < 0 ? -1 : ratio (parameter.modulatedValue () / range),
+            TextContent.candidate (parameter.displayedValue (), 48), MixerControlRole.HOST_COLORED, active && parameter.enabled ().orElse (Boolean.TRUE).booleanValue (),
+            touched (snapshot, parameter), overrides.of (parameter, snapshot), Optional.of (color), meter.left (), meter.right ());
     }
 
 

@@ -113,15 +113,4 @@ public class DrumPadBankImpl extends AbstractChannelBankImpl<DrumPadBank, ILayer
         if (this.bank.isPresent ())
             this.bank.get ().setIndication (enable);
     }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getEditSendName (final int sendIndex)
-    {
-        if (this.items.isEmpty () || sendIndex < 0 || sendIndex >= this.numSends)
-            return "";
-
-        return this.getItem (0).getSendBank ().getItem (sendIndex).getName ();
-    }
 }

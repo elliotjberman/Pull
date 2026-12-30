@@ -428,12 +428,4 @@ public abstract class AbstractTrackBankImpl extends AbstractChannelBankImpl<Trac
                 break;
         }
     }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public String getEditSendName (final int sendIndex)
-    {
-        return this.getItem (0).getSendBank ().getItem (sendIndex).getName ();
-    }
 }

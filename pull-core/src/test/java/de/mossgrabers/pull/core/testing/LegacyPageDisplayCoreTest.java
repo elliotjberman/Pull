@@ -115,7 +115,7 @@ class LegacyPageDisplayCoreTest
         final var bank = new SessionBankSnapshot (1, shape, 0, 0, tracks, clips);
         final var layout = new ControllerLayoutSnapshot (1, "SESSION", "CLIP", false, false, 0, GridPressureConfiguration.OFF);
         final var project = new ProjectSnapshot (true, "project-1", "Session", true, false, false, false);
-        return new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), bank, layout, e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), project, e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), e.pageDisplay (), e.selectedDevice (), e.launcherClip ());
+        return new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), bank, layout, e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), project, e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), e.pageDisplay (), e.selectedDevice (), e.deviceLayers (), e.launcherClip ());
     }
 
     private static List<String> text (final FakeCoreHost host)
@@ -125,6 +125,6 @@ class LegacyPageDisplayCoreTest
     private static ControllerBridgeSnapshot bridge (final String mode, final ControllerPageDisplayState state)
     {
         final var e = ControllerBridgeSnapshot.empty ();
-        return new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (mode, state), e.selectedDevice (), e.launcherClip ());
+        return new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (mode, state), e.selectedDevice (), e.deviceLayers (), e.launcherClip ());
     }
 }

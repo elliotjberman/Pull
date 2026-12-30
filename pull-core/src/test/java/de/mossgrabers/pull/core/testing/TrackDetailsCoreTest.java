@@ -136,7 +136,7 @@ class TrackDetailsCoreTest
             NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (),
             master, ProjectSnapshot.empty (), AutomationSnapshot.empty (), EncoderConfigurationSnapshot.empty (), CurrentTrackBankSnapshot.empty (),
             TransportSettingsSnapshot.empty (), settings, ApplicationUiSnapshot.empty (), LegacyControllerPageRequests.empty (), BrowserSnapshot.empty (),
-            ControllerHardwareSnapshot.empty (), new ControllerPageDisplaySnapshot ("TRACK_DETAILS", pinned), SelectedDeviceSnapshot.empty (), ControllerBridgeSnapshot.empty ().launcherClip ());
+            ControllerHardwareSnapshot.empty (), new ControllerPageDisplaySnapshot ("TRACK_DETAILS", pinned), SelectedDeviceSnapshot.empty (), DeviceLayersSnapshot.empty (), ControllerBridgeSnapshot.empty ().launcherClip ());
     }
 
     private static TrackSnapshot selected (final String name, final boolean muted)

@@ -11,14 +11,6 @@ package de.mossgrabers.framework.daw.data;
  */
 public interface ICursorDevice extends ISpecificDevice
 {
-
-
-    /**
-     * Select the channel which hosts the device.
-     */
-    void selectChannel ();
-
-
     /**
      * Select the parent of the device.
      */

@@ -294,16 +294,16 @@ class BoundedControllerBridgeTest
     {
         final BridgeFixture fixture = new BridgeFixture ();
         final var page = pageState (1, de.mossgrabers.pull.core.api.ControllerPageRef.core ("test-page"), 0);
-        final var device = pageState (1, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("DEVICE_LAYER"), 0);
-        final var layerPan = pageState (2, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("DEVICE_LAYER_PAN"), 0);
+        final var crossfade = pageState (1, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("CROSSFADER"), 0);
+        final var note = pageState (2, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("NOTE"), 0);
         final var details = pageState (3, de.mossgrabers.pull.core.api.ControllerPageRef.legacy ("TRACK_DETAILS"), 0);
         for (int index = 1; index <= 8; index++)
         {
             final var knob = PushControlIds.continuous ("KNOB" + index);
             for (final var kind: List.of (de.mossgrabers.pull.core.api.event.InputKind.RELATIVE, de.mossgrabers.pull.core.api.event.InputKind.TOUCH))
             {
-                assertTrue (fixture.bridge.supportsPageInput (device, knob, kind));
-                assertTrue (fixture.bridge.supportsPageInput (layerPan, knob, kind));
+                assertTrue (fixture.bridge.supportsPageInput (crossfade, knob, kind));
+                assertTrue (fixture.bridge.supportsPageInput (note, knob, kind));
                 assertTrue (fixture.bridge.supportsPageInput (page, knob, kind));
             }
             assertFalse (fixture.bridge.supportsPageInput (page, knob, de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
@@ -319,11 +319,11 @@ class BoundedControllerBridgeTest
                 assertEquals (trackAction, fixture.bridge.supportsPageLight (details, button));
             }
             assertFalse (fixture.bridge.supportsPageInput (details, knob, de.mossgrabers.pull.core.api.event.InputKind.RELATIVE));
-            assertFalse (fixture.bridge.supportsPageInput (device, PushControlIds.button ("ROW1_" + index), de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
-            assertFalse (fixture.bridge.supportsPageInput (device, PushControlIds.button ("ROW2_" + index), de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
+            assertFalse (fixture.bridge.supportsPageInput (crossfade, PushControlIds.button ("ROW1_" + index), de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
+            assertFalse (fixture.bridge.supportsPageInput (crossfade, PushControlIds.button ("ROW2_" + index), de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
         }
-        assertFalse (fixture.bridge.supportsPageInput (device, PushControlIds.button ("ARROW_RIGHT"), de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
-        assertFalse (fixture.bridge.supportsPageLight (device, PushControlIds.button ("ROW1_1")));
+        assertFalse (fixture.bridge.supportsPageInput (crossfade, PushControlIds.button ("ARROW_RIGHT"), de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
+        assertFalse (fixture.bridge.supportsPageLight (crossfade, PushControlIds.button ("ROW1_1")));
         for (final String arrow: List.of ("ARROW_LEFT", "ARROW_RIGHT", "ARROW_UP", "ARROW_DOWN"))
             assertTrue (fixture.bridge.supportsPageInput (page, PushControlIds.button (arrow), de.mossgrabers.pull.core.api.event.InputKind.BUTTON));
     }

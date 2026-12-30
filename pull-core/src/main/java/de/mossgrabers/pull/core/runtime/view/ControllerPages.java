@@ -80,6 +80,9 @@ public final class ControllerPages
         shared.add (new Page (PageId.DEVICES, List.of (deviceKnobs, new DeviceListView (navigation, overrides), footer), new DeviceNavigationView (true)));
         shared.add (new Page (PageId.DEVICE_BANKS, List.of (deviceKnobs, DeviceMenuView.banks (navigation, overrides)), parameterPages));
         shared.add (new Page (PageId.DEVICE_CHAINS, List.of (deviceKnobs, DeviceMenuView.chains (navigation, overrides)), parameterPages));
+        final ControllerView layerRow = new LayerRowView (navigation);
+        final ControllerView layerNavigation = new LayerNavigationView ();
+        LayerMixView.all (navigation, overrides).forEach ((bank, mix) -> shared.add (new Page (PageId.layer (bank), List.of (mix, layerRow), layerNavigation)));
         final List<Page> normal = new ArrayList<> (shared);
         normal.add (normalTrack);
         for (final var background: List.of (this.note, this.drum, this.drumLegacy, this.clipLength, this.session, this.sessionPending))

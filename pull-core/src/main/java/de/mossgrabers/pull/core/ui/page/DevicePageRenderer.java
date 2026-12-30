@@ -34,11 +34,11 @@ public final class DevicePageRenderer
         final var channel = new DevicePageState.Channel (track.exists (), track.channelId (), track.name (), track.type ().name (), track.color (),
             true, track.activated (), track.muted (), track.soloed (), track.recordArmed (), track.monitoring (),
             track.monitorMode () == TrackMonitorMode.AUTO, track.groupExpanded (), 0, 0);
-        final var state = new DevicePageState (DevicePageState.Kind.TRACK_DETAILS, DevicePageState.Device.empty (), List.of (), channel, List.of (), List.of (), settings.orElseGet (DevicePageState.Selection::empty));
-        return render (DevicePageProjector.project (state, settings.isPresent ()));
+        final var state = new DevicePageState (DevicePageState.Kind.TRACK_DETAILS, List.of (), channel, List.of (), settings.orElseGet (DevicePageState.Selection::empty));
+        return render (DevicePageProjector.project (state, List.of (), settings.isPresent ()));
     }
 
-    public static ControllerDisplayScene render (final DevicePageState state) { return render (DevicePageProjector.project (state)); }
+    public static ControllerDisplayScene render (final DevicePageState state, final List<MixerControlSnapshot> controls) { return render (DevicePageProjector.project (state, controls, true)); }
 
     /**
      * The knobs of the selected device between two rows of choices, with the lights of those rows. Without
