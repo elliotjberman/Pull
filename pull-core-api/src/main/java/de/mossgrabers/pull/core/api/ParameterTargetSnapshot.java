@@ -18,8 +18,10 @@ import java.util.Optional;
  * @param numberOfSteps Discrete step count, or {@code -1} for a continuous parameter
  * @param tolerance Read-back tolerance for equality
  * @param enabled Optional authoritative enablement for parameters with that capability
+ * @param automated True when the host reports automation data for the parameter. It does not say
+ *            whether that automation is currently playing or overridden
  */
-public record ParameterTargetSnapshot (ParameterTargetRef target, String name, double value, double modulatedValue, String displayedValue, int numberOfSteps, double tolerance, Optional<Boolean> enabled, ParameterTargetIdentitySnapshot identity)
+public record ParameterTargetSnapshot (ParameterTargetRef target, String name, double value, double modulatedValue, String displayedValue, int numberOfSteps, double tolerance, Optional<Boolean> enabled, boolean automated, ParameterTargetIdentitySnapshot identity)
 {
     /**
      * Validate the snapshot.
@@ -39,6 +41,13 @@ public record ParameterTargetSnapshot (ParameterTargetRef target, String name, d
             throw new IllegalArgumentException ("parameter step count must be -1 or non-negative");
         if (!Double.isFinite (tolerance) || tolerance < 0)
             throw new IllegalArgumentException ("parameter tolerance must be finite and non-negative");
+    }
+
+
+    /** Convenience constructor for parameters without automation data. */
+    public ParameterTargetSnapshot (final ParameterTargetRef target, final String name, final double value, final double modulatedValue, final String displayedValue, final int numberOfSteps, final double tolerance, final Optional<Boolean> enabled, final ParameterTargetIdentitySnapshot identity)
+    {
+        this (target, name, value, modulatedValue, displayedValue, numberOfSteps, tolerance, enabled, false, identity);
     }
 
 

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,8 +21,9 @@ class AutomationHostTest
     {
         final AtomicReference<String> project = new AtomicReference<> ("project-a");
         final AtomicReference<de.mossgrabers.pull.core.api.AutomationWriteMode> mode = new AtomicReference<> (de.mossgrabers.pull.core.api.AutomationWriteMode.LATCH);
+        final AtomicBoolean overridden = new AtomicBoolean (true);
         final List<Object> writes = new ArrayList<> ();
-        final AutomationHost host = new AutomationHost (project::get, () -> false, writes::add, () -> false, mode::get, writes::add, () -> writes.add ("reset"));
+        final AutomationHost host = new AutomationHost (project::get, () -> false, writes::add, () -> false, mode::get, writes::add, () -> writes.add ("reset"), overridden::get);
         final var modeRequest = host.prepare (new de.mossgrabers.pull.core.api.effect.SetAutomationModeEffect ("project-a", de.mossgrabers.pull.core.api.AutomationWriteMode.TOUCH));
         host.apply (modeRequest);
         assertEquals (List.of (de.mossgrabers.pull.core.api.AutomationWriteMode.TOUCH), writes);
@@ -31,6 +33,9 @@ class AutomationHostTest
         assertEquals (mode.get (), host.snapshot ().mode ());
         final var reset = host.prepare (new de.mossgrabers.pull.core.api.effect.ResetAutomationOverridesEffect ("project-a"));
         host.apply (reset);
+        assertTrue (host.snapshot ().overrideActive (), "a submitted reset is not host read-back");
+        overridden.set (false);
+        assertFalse (host.snapshot ().overrideActive ());
         project.set ("project-b");
         assertThrows (IllegalStateException.class, () -> host.apply (modeRequest));
         assertThrows (IllegalStateException.class, () -> host.apply (reset));

@@ -692,11 +692,12 @@ final class ParameterTargetHost
             final IParameter parameter = this.model.getMasterTrack ().getVolumeParameter ();
             if (parameter.doesExist ())
             {
+                final String project = this.model.getProject ().getIdentity ();
                 final LiveTarget master = parameterTarget (
                     MASTER_VOLUME_TARGET,
                     masterControl,
                     parameter,
-                    null,
+                    project == null || project.isBlank () ? null : new ParameterIdentity ("project-master", project, 0, 0, parameter.getName ()),
                     () -> parameter.doesExist () && masterControl.getCommand () == command && !this.surface.isSelectPressed ());
                 this.currentTargets.put (master.reference, master);
             }
@@ -1106,6 +1107,7 @@ final class ParameterTargetHost
                 this.parameter.getNumberOfSteps (),
                 this.tolerance,
                 this.parameter instanceof final ISend send ? Optional.of (Boolean.valueOf (send.isEnabled ())) : Optional.empty (),
+                this.parameter.hasAutomation (),
                 this.targetIdentity == null || this.targetIdentity.page () < 0 || this.targetIdentity.index () < 0 ? de.mossgrabers.pull.core.api.ParameterTargetIdentitySnapshot.empty () : new de.mossgrabers.pull.core.api.ParameterTargetIdentitySnapshot (this.targetIdentity.domain (), this.targetIdentity.ownerId (), this.targetIdentity.page (), this.targetIdentity.index (), this.retainedDevice == null ? "" : this.retainedDevice.owner ()));
         }
 

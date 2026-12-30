@@ -412,6 +412,7 @@ class RetainedCursorHostTest
             case "get" -> pan ? 0.5 : target.get ().volume;
             case "displayedValue" -> value (StringValue.class, () -> Double.toString (pan ? 0.5 : target.get ().volume));
             case "discreteValueCount" -> value (IntegerValue.class, () -> -1);
+            case "hasAutomation" -> value (BooleanValue.class, () -> false);
             case "set", "setImmediately" -> {
                 final TrackState state = target.get ();
                 final double next = ((Number) args[0]).doubleValue () / (args.length == 2 ? ((Number) args[1]).doubleValue () - 1 : 1);

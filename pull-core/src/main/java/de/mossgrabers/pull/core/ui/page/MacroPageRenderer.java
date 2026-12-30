@@ -10,6 +10,7 @@ import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.DisplayTextAlignment;
 import de.mossgrabers.pull.core.api.output.DisplayTextFit;
 import de.mossgrabers.pull.core.api.output.RgbColor;
+import de.mossgrabers.pull.core.ui.component.AutomationDot;
 import de.mossgrabers.pull.core.ui.component.ParameterValue;
 import de.mossgrabers.pull.core.ui.component.RingMeter;
 import de.mossgrabers.pull.core.ui.component.Toggle;
@@ -57,9 +58,11 @@ public final class MacroPageRenderer
         if (control.widget () != MacroPagePresentation.Widget.RING)
         {
             Toggle.append (commands, left + CONTENT_LEFT, RING_CENTER_Y, control.widget () == MacroPagePresentation.Widget.TOGGLE_ON, meterOn);
+            AutomationDot.onCurve (commands, left + CONTENT_LEFT + PageStyle.TOGGLE_WIDTH - PageStyle.TOGGLE_HEIGHT / 2, RING_CENTER_Y, PageStyle.TOGGLE_HEIGHT / 2, control.automation ());
             return;
         }
         RingMeter.append (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, control.value (), meterOff, meterOn, RING);
+        AutomationDot.onCurve (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, RING.radius () + RING.dotRadius (), control.automation ());
     }
 
 
