@@ -17,10 +17,17 @@ TAKE_LOCK_LIKE_AN_OLDER_CHECKOUT = (
     ["lockf", "-s", "-t", "0"] if sys.platform == "darwin" else ["flock", "-n"])
 
 
-# Stand-ins for the macOS commands, so the tests decide whether the screen is locked.
+# Stand-ins for the macOS commands, so the tests decide whether the screen is locked and who has the Push.
 FAKE_COMMANDS = {
-    "ioreg": """[ -f "$HOME/screen-locked" ] && locked=true || locked=false
-printf '<key>IOConsoleLocked</key>\\n<%s/>\\n' "$locked"
+    "ioreg": """case "$*" in
+*"Ableton Push 2"*)
+    printf '| "UsbExclusiveOwner" = "pid 2, MIDIServer"\\n'
+    [ -f "$HOME/live-open" ] && owner=Push2DisplayProc || owner=BitwigStudio
+    printf '| | "UsbExclusiveOwner" = "pid 3, %s"\\n' "$owner" ;;
+*)
+    [ -f "$HOME/screen-locked" ] && locked=true || locked=false
+    printf '<key>IOConsoleLocked</key>\\n<%s/>\\n' "$locked" ;;
+esac
 """,
     "caffeinate": 'echo "$@" >> "$HOME/kept-awake"\n',
 }
@@ -97,6 +104,12 @@ class StudioTest(unittest.TestCase):
 
     def unlock_screen(self):
         (self.root / "screen-locked").unlink()
+
+    def open_live(self):
+        (self.root / "live-open").touch()
+
+    def quit_live(self):
+        (self.root / "live-open").unlink()
 
     def has_lease(self, name):
         return (self.root / f"{name}.has").exists()
@@ -229,6 +242,37 @@ class StudioTest(unittest.TestCase):
         self.lock_screen()
         self.agent("asked", "--elliot-asked")
         eventually(lambda: self.has_lease("asked"))
+
+    def test_a_turn_that_needs_the_push_waits_for_it_without_holding_up_others(self):
+        self.open_live()
+        refused = self.agent("impatient", "--push")
+        self.assertEqual(75, refused.wait(timeout=5))
+        self.assertIn("Another app has the Push", refused.stderr.read())
+
+        self.agent("push test", "--wait", "--push")
+        eventually(lambda: self.waiting() == ["push test"])
+        self.assertEqual("Ableton Live", self.studio()["push_blocked_by"])
+        time.sleep(1.1)
+        self.agent("export", "--wait")
+        eventually(lambda: self.has_lease("export"))
+        self.agent("next export", "--wait")
+        eventually(lambda: self.waiting() == ["push test", "next export"])
+
+        self.quit_live()
+        self.assertEqual("", self.studio()["push_blocked_by"])
+        self.release("export")
+        eventually(lambda: self.has_lease("push test"))
+        self.assertFalse(self.has_lease("next export"))
+
+    def test_a_session_waiting_for_the_push_is_told_why(self):
+        self.open_live()
+        waiting = self.as_session("a", "use", "--push", "check")
+        eventually(lambda: self.waiting() == ["check"])
+        self.quit_live()
+        output = self.finish(waiting)
+        self.assertIn("Ableton Live has the Push", output)
+        self.assertIn("Bitwig is yours", output)
+        self.finish(self.as_session("a", "done"))
 
     def test_a_session_keeps_its_turn_when_the_screen_locks(self):
         self.env["STUDIO_HOLD_SECONDS"] = "2"

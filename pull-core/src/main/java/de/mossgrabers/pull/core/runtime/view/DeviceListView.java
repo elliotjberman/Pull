@@ -31,8 +31,13 @@ final class DeviceListView implements ControllerView
         ControllerActionId.NAVIGATE_SELECTED_TARGET, Set.of (ControllerStateScope.ACTIVE_PARAMETERS))).collect (Collectors.toUnmodifiableSet ());
 
     private final PageNavigation pages;
+    private final AutomationOverrides overrides;
 
-    DeviceListView (final PageNavigation pages) { this.pages = Objects.requireNonNull (pages, "pages"); }
+    DeviceListView (final PageNavigation pages, final AutomationOverrides overrides)
+    {
+        this.pages = Objects.requireNonNull (pages, "pages");
+        this.overrides = Objects.requireNonNull (overrides, "overrides");
+    }
 
     @Override public String id () { return "device-list"; }
     @Override public ViewProfile profile () { return PROFILE; }
@@ -91,7 +96,7 @@ final class DeviceListView implements ControllerView
         final int first = DevicePages.firstVisible (selected.index ());
         final var visuals = DevicePageRenderer.selectedDevice (DevicePageRenderer.row (index -> new ChoiceCell (
             first + index < selected.chain ().size () ? selected.chain ().get (first + index) : "", true, first + index == selected.index ())),
-            List.of (), MixerPageProjections.device (snapshot), message (snapshot));
+            List.of (), MixerPageProjections.device (snapshot, this.overrides), message (snapshot));
         return new ViewOutput (visuals.lights (), java.util.Map.of (), visuals.display ());
     }
 

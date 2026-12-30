@@ -2,6 +2,7 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.ui.page;
 
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.ui.PageStyle;
 
 import java.util.List;
@@ -19,7 +20,7 @@ public record MacroPagePresentation (List<Control> controls)
 
     public enum Widget { RING, TOGGLE_ON, TOGGLE_OFF }
 
-    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched)
+    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, ParameterAutomation automation)
     {
         public Control
         {
@@ -27,6 +28,7 @@ public record MacroPagePresentation (List<Control> controls)
             Objects.requireNonNull (label, "label");
             Objects.requireNonNull (displayedValue, "displayedValue");
             Objects.requireNonNull (widget, "widget");
+            Objects.requireNonNull (automation, "automation");
             if (!Double.isFinite (value) || value < 0 || value > 1) throw new IllegalArgumentException ("Macro value must be normalized");
         }
     }
