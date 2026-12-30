@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""One switch for whether Elliot or the agents have Bitwig, and one line for the agents.
+"""One switch for whether Elliot or the agents have the studio, and one line for the agents.
+
+A turn covers everything they share: Bitwig, Ableton Live and the Push.
 
 For Elliot:
   studio                    show who has Bitwig and who is waiting
@@ -12,6 +14,9 @@ For Claude and Codex sessions:
   studio use "WHAT"         wait your turn, then keep Bitwig until "studio done", or
                             for an hour. Until then "use ... -- CMD" runs CMD at once
   studio done               release Bitwig, or leave the line
+
+Add --push to "use" when the turn needs the Push. While another app has the Push, that
+turn keeps its place and others can go first.
 
 "studio use --elliot-asked" works while Elliot is in, only when Elliot asked for it
 in that session. Flip in or out only when Elliot says so.
@@ -98,6 +103,20 @@ def screen_is_locked():
     return re.search(rb"<key>IOConsoleLocked</key>\s*<true/>", output) is not None
 
 
+def push_taken_by():
+    """The app that keeps the Push from Bitwig, if any, as tools/with-pull-live decides it."""
+    try:
+        output = subprocess.run(["ioreg", "-p", "IOService", "-l", "-w0", "-r", "-n", "Ableton Push 2"],
+                                capture_output=True, text=True, errors="replace").stdout
+    except OSError:
+        return ""
+    for app in re.findall(r'"UsbExclusiveOwner" = "pid \d+, (.+)"', output):
+        if not app.startswith(("MIDIServer", "Bitwig")):
+            # Live runs the Push from a helper with its own name.
+            return "Ableton Live" if app.startswith("Push2Display") else app
+    return ""
+
+
 def waiters():
     return [record for path in sorted(REQUESTS.glob("*.waiting")) for record in [read(path)] if alive(record)]
 
@@ -169,8 +188,9 @@ def mine(record):
     return record.get("session") == session
 
 
-def use(what, command, elliot_asked):
-    take = [str(WITH_LEASE), "--wait", "--owner", what] + (["--elliot-asked"] if elliot_asked else [])
+def use(what, command, push, elliot_asked):
+    take = [str(WITH_LEASE), "--wait", "--owner", what]
+    take += ["--push"] * push + ["--elliot-asked"] * elliot_asked
     owner = read(OWNER)
     if mine(owner) and alive(owner):
         if not command:
@@ -191,6 +211,8 @@ def use(what, command, elliot_asked):
     print(f"In line for Bitwig: {what}", flush=True)
     if screen_is_locked():
         print("The Mac's screen is locked, so the line is paused. You keep your place.", flush=True)
+    if push and (app := push_taken_by()):
+        print(f"{app} has the Push. You keep your place and get your turn once the Push is free.", flush=True)
     try:
         while read(OWNER).get("pid") != str(keeper.pid):
             if keeper.poll() is not None:
@@ -276,6 +298,7 @@ def state():
         "protected": bool(holder and holder.get("owner") == ELLIOT),
         "waiting": [describe(r, sessions) for r in waiting],
         "screen_locked": screen_is_locked(),
+        "push_blocked_by": push_taken_by() if any(r.get("needs_push") == "true" for r in waiting) else "",
     }
 
 
@@ -311,6 +334,8 @@ def show(current):
         print(f"  Using it: {line(agent)}" if agent else "  No agent has the lease.")
         if current["screen_locked"]:
             print("  The Mac's screen is locked, so the line is paused until it is unlocked.")
+        if current["push_blocked_by"]:
+            print(f"  {current['push_blocked_by']} has the Push, so turns that need it are waiting.")
     if current["waiting"]:
         print("Waiting for a turn:")
         for entry in current["waiting"]:
@@ -428,13 +453,14 @@ def main():
         actions.add_parser(name)
     use_parser = actions.add_parser("use")
     use_parser.add_argument("what")
+    use_parser.add_argument("--push", action="store_true")
     use_parser.add_argument("--elliot-asked", action="store_true")
     arguments = parser.parse_args(words)
     if command and arguments.action != "use":
         parser.error("only 'studio use' takes a command after --")
 
     if arguments.action == "use":
-        return use(arguments.what, command, arguments.elliot_asked)
+        return use(arguments.what, command, arguments.push, arguments.elliot_asked)
     simple = {"done": done, "page": open_page, "serve": serve, "hold": hold, "keep": keep}
     if arguments.action in simple:
         return simple[arguments.action]()
