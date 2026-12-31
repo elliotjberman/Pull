@@ -113,12 +113,6 @@ public interface Configuration
 
 
     /**
-     * Is the VU meters state enabled?
-     *
-     * @return True if enabled
-     */
-    boolean isEnableVUMeters ();
-    /**
      * Is accent active?
      *
      * @return True if active
@@ -239,14 +233,6 @@ public interface Configuration
      * @param documentSettings The document (project) specific user interface settings
      */
     void init (ISettingsUI globalSettings, ISettingsUI documentSettings);
-
-
-    /**
-     * Set the VU meters enabled state.
-     *
-     * @param enabled True if enabled
-     */
-    void setVUMetersEnabled (boolean enabled);
 
 
     /**

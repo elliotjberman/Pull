@@ -243,7 +243,7 @@ class RibbonPageCoreTest
     {
         final var e = ControllerBridgeSnapshot.empty ();
         final var layout = new ControllerLayoutSnapshot (1, "PLAY", "TRACK", false, false, 0, GridPressureConfiguration.OFF);
-        final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, ControllerHardwareSettingsSnapshot.empty (), ribbon);
+        final var settings = new ControllerSettingsSnapshot (true, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, ControllerHardwareSettingsSnapshot.empty (), ribbon);
         return new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), layout, e.noteView (), e.noteRepeat (), e.drum (), parameters, e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), encoders, e.currentTrackBank (), e.transportSettings (), settings, e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware ());
     }
 

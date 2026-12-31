@@ -174,7 +174,6 @@ public class PushConfiguration extends AbstractConfiguration implements IGraphic
         // Workflow
 
         this.activateExcludeDeactivatedItemsSetting (globalSettings);
-        this.activateEnableVUMetersSetting (globalSettings);
         this.activateFootswitchSetting (globalSettings, 0, "Footswitch 2");
         this.activateStopAutomationOnKnobReleaseSetting (globalSettings);
         this.activateNewClipLengthSetting (globalSettings);

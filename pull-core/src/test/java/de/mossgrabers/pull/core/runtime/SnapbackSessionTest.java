@@ -62,22 +62,15 @@ class SnapbackSessionTest
 
 
     @Test
-    void mixVuPreferenceDoesNotSettleParametersButNormalMixEntryDoes ()
+    void mixWaitsForTheTurnedParametersToReturn ()
     {
         final SnapbackSession session = startedSession (parameters (100, 200));
         session.handle (mutation (2, KNOB1, FIRST, 100), snapshot (parameters (90, 200), Set.of (SHIFT)), ParameterSlot.projectRemote (0));
         final RoutedWorkspace workspace = new RoutedWorkspace (CompiledWorkspace.compile ("mix-actions", List.of (new de.mossgrabers.pull.core.runtime.view.TrackMixControlView (new de.mossgrabers.pull.core.runtime.view.PageNavigation (de.mossgrabers.pull.core.api.ControllerPageRef.core ("track", "TRACK"), de.mossgrabers.pull.core.api.ControllerPageRef::legacy)))));
         workspace.start (mixSnapshot (Set.of (SHIFT)));
         final ControlId mix = PushControlIds.button ("TRACK");
-        final ResolvedControllerAction preference = workspace.resolveAction (button (3, mix, InputPhase.BEGIN), mixSnapshot (Set.of (SHIFT)));
-        assertFalse (session.handleAction (preference, mixSnapshot (Set.of (SHIFT))).intercepted ());
-        final CoreResult afterPreference = session.decorate (CoreResult.empty (), List.of ());
-        assertTrue (afterPreference.desiredParameterInteraction ().acceptsMutations ());
-        assertEquals (0, afterPreference.desiredParameterInteraction ().pendingActionCount ());
-        assertEquals (Map.of (FIRST, 100.0), afterPreference.desiredParameterInteraction ().baselines ());
-        workspace.handle (button (4, mix, InputPhase.END), mixSnapshot (Set.of ()));
-        final ResolvedControllerAction page = workspace.resolveAction (button (5, mix, InputPhase.BEGIN), mixSnapshot (Set.of ()));
-        assertTrue (session.handleAction (page, mixSnapshot (Set.of ())).intercepted ());
+        final ResolvedControllerAction page = workspace.resolveAction (button (3, mix, InputPhase.BEGIN), mixSnapshot (Set.of (SHIFT)));
+        assertTrue (session.handleAction (page, mixSnapshot (Set.of (SHIFT))).intercepted ());
         assertEquals (1, session.decorate (CoreResult.empty (), List.of ()).desiredParameterInteraction ().pendingActionCount ());
     }
 
@@ -295,7 +288,7 @@ class SnapbackSessionTest
         final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (
             base.transport (), base.selectedTrack (), base.sessionBank (), base.layout (), base.noteView (), base.noteRepeat (), base.drum (), parameters,
             base.controllerMappingFeedback (), base.master (), base.project (), base.automation (), base.encoderConfiguration (), base.currentTrackBank (), base.transportSettings (),
-            new de.mossgrabers.pull.core.api.ControllerSettingsSnapshot (true, false, "VOLUME", 0, de.mossgrabers.pull.core.api.CursorSendBankSnapshot.empty (), false, 127, de.mossgrabers.pull.core.api.SessionSettingsSnapshot.empty (), 1000, "Linear"));
+            new de.mossgrabers.pull.core.api.ControllerSettingsSnapshot (true, "VOLUME", 0, de.mossgrabers.pull.core.api.CursorSendBankSnapshot.empty (), false, 127, de.mossgrabers.pull.core.api.SessionSettingsSnapshot.empty (), 1000, "Linear"));
         return new ControllerSnapshot (0, millis * 1_000_000, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), Set.of (), Set.of ());
     }
 
@@ -364,7 +357,7 @@ class SnapbackSessionTest
     private static ControllerSnapshot mixSnapshot (final Set<ControlId> pressed)
     {
         final ControllerBridgeSnapshot e = snapshot (parameters (90, 200), pressed).bridge ();
-        final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty ()));
+        final ControllerBridgeSnapshot bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), new ControllerSettingsSnapshot (true, "VOLUME", 0, CursorSendBankSnapshot.empty ()));
         return new ControllerSnapshot (0, 0, ShellCapabilities.empty (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), pressed, Set.of ());
     }
 

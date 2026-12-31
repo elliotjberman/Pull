@@ -3204,7 +3204,7 @@ class PullControllerCoreTest
     private static ControllerBridgeSnapshot withBaselineControllerSettings (final ControllerBridgeSnapshot base)
     {
         return new ControllerBridgeSnapshot (base.transport (), base.selectedTrack (), base.sessionBank (), base.layout (), base.noteView (), base.noteRepeat (), base.drum (), base.parameters (), base.controllerMappingFeedback (), base.master (), base.project (), base.automation (), base.encoderConfiguration (), base.currentTrackBank (), base.transportSettings (),
-            new de.mossgrabers.pull.core.api.ControllerSettingsSnapshot (true, false, "VOLUME", 0, de.mossgrabers.pull.core.api.CursorSendBankSnapshot.empty (), false, 127), base.applicationUi (),
+            new de.mossgrabers.pull.core.api.ControllerSettingsSnapshot (true, "VOLUME", 0, de.mossgrabers.pull.core.api.CursorSendBankSnapshot.empty (), false, 127), base.applicationUi (),
             LegacyControllerPageRequests.empty (), BrowserSnapshot.empty (), ControllerHardwareSnapshot.empty ());
     }
 
@@ -3328,7 +3328,7 @@ class PullControllerCoreTest
             new SessionClipWindowSnapshot (shape, true, slots, scenes, navigation, navigation));
         return new ControllerBridgeSnapshot (base.transport (), base.selectedTrack (), bank, base.layout (), base.noteView (), base.noteRepeat (), base.drum (), base.parameters (), base.controllerMappingFeedback (), base.master (),
             new ProjectSnapshot (true, "session-project", "Session", true, false, false, false), base.automation (), base.encoderConfiguration (), base.currentTrackBank (), base.transportSettings (),
-            new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, new SessionSettingsSnapshot (true, false, armedAction, 16, true)));
+            new ControllerSettingsSnapshot (true, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, new SessionSettingsSnapshot (true, false, armedAction, 16, true)));
     }
 
 
