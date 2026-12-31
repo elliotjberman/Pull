@@ -14,6 +14,7 @@ import java.util.Objects;
  * @param label The name of a knob; faders and pan sliders name themselves
  * @param value From 0 to 1
  * @param modulatedValue From 0 to 1, or -1 without modulation
+ * @param displayedValue The text of a knob or fader; a pan slider writes its own from the value
  */
 public record MixerControl (int column, Kind kind, String label, double value, double modulatedValue, String displayedValue, boolean enabled, ParameterAutomation automation, RgbColor color, VerticalMeter.Stereo meter)
 {

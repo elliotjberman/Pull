@@ -2,12 +2,15 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.ui.page;
 
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.DisplayTextFit;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.testing.MixerTextStressFixture;
 import de.mossgrabers.pull.core.ui.component.VerticalMeter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +47,16 @@ class MixerDisplaySceneTest
         assertTrue (draw (0, 1).containsAll (List.of (new DisplayCommand.Rectangle (63, 100, 6, 2, MixerTextStressFixture.ACCENT), new DisplayCommand.Rectangle (69, 100, 2, 40, MixerTextStressFixture.ACCENT))));
         assertTrue (draw (1, 2).stream ().anyMatch (command -> command instanceof final DisplayCommand.Rectangle rectangle && rectangle.width () == 3 && rectangle.height () == 16));
         assertTrue (draw (2, 3).stream ().anyMatch (DisplayCommand.DottedArc.class::isInstance));
+    }
+
+    @ParameterizedTest
+    @CsvSource ({ "0, 100, L", "506, 1, L", "511, C,", "512, C,", "517, 1, R", "1023, 100, R" })
+    void panNamesItsSideOnlyWhenItIsNotZero (final int step, final String amount, final String side)
+    {
+        final List<DisplayCommand> commands = new ArrayList<> ();
+        MixerDisplayScene.append (commands, new MixerControl (0, MixerControl.Kind.PAN, "", step / 1023.0, -1, "", true, ParameterAutomation.NONE, WHITE, VerticalMeter.Stereo.SILENT));
+
+        assertEquals (side == null ? List.of ("Pan", amount) : List.of ("Pan", amount, side), texts (commands).stream ().map (DisplayCommand.TextBox::text).toList ());
     }
 
     @Test

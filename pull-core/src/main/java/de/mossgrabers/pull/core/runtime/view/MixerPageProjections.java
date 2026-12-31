@@ -30,7 +30,7 @@ import java.util.Optional;
 /** Projects subscribed host values into immutable page data. Renderers never resolve host targets. */
 final class MixerPageProjections
 {
-    private static final double PARAMETER_UPPER_BOUND = 1024.0;
+    private static final double PARAMETER_MAXIMUM = 1023.0;
 
     private MixerPageProjections () { }
 
@@ -45,7 +45,7 @@ final class MixerPageProjections
             final String displayed = target.displayedValue ();
             final MacroPagePresentation.Widget widget = "On".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_ON : "Off".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_OFF : MacroPagePresentation.Widget.RING;
             controls.add (new MacroPagePresentation.Control (index, target.name (), displayed,
-                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_UPPER_BOUND), widget, touched (snapshot, target), overrides.of (target, snapshot)));
+                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_MAXIMUM), widget, touched (snapshot, target), overrides.of (target, snapshot)));
         }
         return new MacroPagePresentation (controls);
     }
@@ -69,7 +69,7 @@ final class MixerPageProjections
             final CurrentTrackBankSnapshot bank = snapshot.bridge ().currentTrackBank ();
             final int meterIndex = bank.indexOf (selected.channelId ());
             final VerticalMeter.Stereo meter = meterIndex < 0 ? VerticalMeter.Stereo.SILENT : peaks.of (selected.channelId (), bank.meters ().get (meterIndex), snapshot);
-            final double range = normalProfile && snapshot.bridge ().encoderConfiguration ().available () ? snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0 : PARAMETER_UPPER_BOUND;
+            final double range = normalProfile && snapshot.bridge ().encoderConfiguration ().available () ? snapshot.bridge ().encoderConfiguration ().valueUpperBound () - 1.0 : PARAMETER_MAXIMUM;
             for (int index = 0; index < ParameterSlot.BANK_SIZE; index++)
             {
                 final int send = page.sendOffset () + index - 2;
@@ -81,7 +81,7 @@ final class MixerPageProjections
                 controls.add (new MixerControl (index, kind, label,
                     ratio (parameter.value () / range),
                     parameter.modulatedValue () == -1 ? -1 : ratio (parameter.modulatedValue () / range),
-                    normalProfile && index == 1 ? formatPan (parameter.value () / range) : parameter.displayedValue (),
+                    parameter.displayedValue (),
                     selected.activated () && parameter.enabled ().orElse (Boolean.TRUE).booleanValue (), overrides.of (parameter, snapshot), selected.color (), index == 0 ? meter : VerticalMeter.Stereo.SILENT));
             }
         }
@@ -169,7 +169,7 @@ final class MixerPageProjections
             final ParameterTargetSnapshot parameter = parameters.get (slots.get (index));
             if (parameter == null) continue;
             controls.add (new MixerControl (index, index == 0 ? MixerControl.Kind.VOLUME : index == 1 ? MixerControl.Kind.PAN : MixerControl.Kind.KNOB, labels.get (index),
-                ratio (parameter.value () / PARAMETER_UPPER_BOUND), parameter.modulatedValue () == -1 ? -1 : ratio (parameter.modulatedValue () / PARAMETER_UPPER_BOUND),
+                ratio (parameter.value () / PARAMETER_MAXIMUM), parameter.modulatedValue () == -1 ? -1 : ratio (parameter.modulatedValue () / PARAMETER_MAXIMUM),
                 parameter.displayedValue (), index >= 2 || master.trackActive (), overrides.of (parameter, snapshot), master.trackColor (),
                 index == 0 ? peaks.master (snapshot) : VerticalMeter.Stereo.SILENT));
         }

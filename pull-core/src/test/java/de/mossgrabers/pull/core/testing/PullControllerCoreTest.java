@@ -1217,12 +1217,13 @@ class PullControllerCoreTest
         final ParameterTargetSnapshot send = parameter (ParameterSlot.selectedTrackSend (0), "Reverb", 256, "25 %");
         host.legacyPageSelection (sessionMixBridge (Map.of (
             ParameterSlot.SELECTED_TRACK_VOLUME, parameter (ParameterSlot.SELECTED_TRACK_VOLUME, "Volume", 768, "-6.0 dB"),
-            ParameterSlot.SELECTED_TRACK_PAN, parameter (ParameterSlot.SELECTED_TRACK_PAN, "Pan", 512, "C"),
+            ParameterSlot.SELECTED_TRACK_PAN, parameter (ParameterSlot.SELECTED_TRACK_PAN, "Pan", 512, "0.10 %"),
             ParameterSlot.selectedTrackSend (0), send)));
 
         assertTrue (host.effects ().desiredParameterBanks ().banks ().contains (ParameterBankId.SELECTED_TRACK_SENDS));
         assertTrue (host.effects ().desiredOutput ().display ().commands ().stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "Volume".equals (text.text ())));
         assertTrue (host.effects ().desiredOutput ().display ().commands ().stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "Reverb".equals (text.text ())));
+        assertTrue (host.effects ().desiredOutput ().display ().commands ().stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "C".equals (text.text ())));
 
         host.controllerMotion (PushControlIds.continuous ("KNOB3"), InputKind.RELATIVE, 2);
 
@@ -3435,7 +3436,7 @@ class PullControllerCoreTest
             ParameterSlot.TEMPO, parameter (ParameterSlot.TEMPO, "Tempo", tempo, String.format ("%.2f BPM", Double.valueOf (tempo))),
             ParameterSlot.MASTER_VOLUME, parameter (ParameterSlot.MASTER_VOLUME, "Master Volume", 84, "-6.0 dB"),
             ParameterSlot.MASTER_MIX_VOLUME, parameter (ParameterSlot.MASTER_MIX_VOLUME, "Master Volume", 96, "-3.0 dB"),
-            ParameterSlot.MASTER_MIX_PAN, parameter (ParameterSlot.MASTER_MIX_PAN, "Pan", 64, "-8.2 %"),
+            ParameterSlot.MASTER_MIX_PAN, parameter (ParameterSlot.MASTER_MIX_PAN, "Pan", 470, "-8.2 %"),
             ParameterSlot.CUE_VOLUME, parameter (ParameterSlot.CUE_VOLUME, "Cue Level", 80, "-9.0 dB"),
             ParameterSlot.CUE_MIX, parameter (ParameterSlot.CUE_MIX, "Cue Mix", 42, "33 %"));
         return new ControllerBridgeSnapshot (
@@ -3453,7 +3454,7 @@ class PullControllerCoreTest
     {
         final Map<ParameterSlot, ParameterTargetSnapshot> slots = Map.of (
             ParameterSlot.MASTER_MIX_VOLUME, parameter (ParameterSlot.MASTER_MIX_VOLUME, "Master Volume", 96, "-3.0 dB"),
-            ParameterSlot.MASTER_MIX_PAN, parameter (ParameterSlot.MASTER_MIX_PAN, "Pan", 64, "-8.2 %"),
+            ParameterSlot.MASTER_MIX_PAN, parameter (ParameterSlot.MASTER_MIX_PAN, "Pan", 470, "-8.2 %"),
             ParameterSlot.CUE_VOLUME, parameter (ParameterSlot.CUE_VOLUME, "Cue Level", 80, "-9.0 dB"),
             ParameterSlot.CUE_MIX, parameter (ParameterSlot.CUE_MIX, "Cue Mix", 42, "33 %"));
         return new ControllerBridgeSnapshot (

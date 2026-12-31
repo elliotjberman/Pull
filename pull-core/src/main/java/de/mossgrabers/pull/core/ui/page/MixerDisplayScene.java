@@ -24,7 +24,6 @@ import java.util.regex.Pattern;
 public final class MixerDisplayScene
 {
     private static final Pattern VALUE_UNIT_PATTERN = Pattern.compile ("^(.+?)(?:\\s*)(%|dB|kHz|Hz|ms|sec|s|st|ct|BPM|x|L|R)$");
-    private static final Pattern PAN_VALUE = Pattern.compile ("[-+]?\\d+(?:[.,]\\d+)?");
 
 
     private MixerDisplayScene ()
@@ -53,7 +52,7 @@ public final class MixerDisplayScene
             }
             case PAN -> {
                 drawLabelAt (commands, left, "Pan", textColor);
-                drawValueAt (commands, left, formatPan (control.displayedValue (), value), true, textColor);
+                drawValueAt (commands, left, formatPan (control.value ()), true, textColor);
                 BipolarSlider.append (commands, left + CONTENT_LEFT, CONTROL_CENTER_Y, value, accent, active ? DARKER_GRAY : dimToGray (DARKER_GRAY), PAN_SLIDER);
                 AutomationDot.onSlider (commands, left + CONTENT_LEFT, CONTROL_CENTER_Y, PAN_SLIDER, control.automation ());
             }
@@ -110,31 +109,11 @@ public final class MixerDisplayScene
     }
 
 
-    private static String formatPan (final String displayedValue, final double normalized)
+    /** Pan as text: "C" as soon as it rounds to the middle, which is never exactly half of Bitwig's 1024 steps. */
+    private static String formatPan (final double value)
     {
-        final String text = displayedValue == null ? "" : displayedValue.trim ();
-        if (text.equalsIgnoreCase ("C") || text.equalsIgnoreCase ("Center"))
-            return "C";
-        final Matcher matcher = PAN_VALUE.matcher (text);
-        if (matcher.find ())
-        {
-            try
-            {
-                final double amount = Double.parseDouble (matcher.group ().replace (',', '.'));
-                if (Math.abs (amount) < 0.005)
-                    return "C";
-                final String upper = text.toUpperCase ();
-                final String direction = upper.contains ("L") ? "L" : upper.contains ("R") ? "R" : amount < 0 ? "L" : "R";
-                return Math.round (Math.abs (amount)) + " " + direction;
-            }
-            catch (final NumberFormatException ignored)
-            {
-                // Fall through to the normalized read-back.
-            }
-        }
-        final double bipolar = 2 * normalized - 1;
-        final long amount = Math.round (100 * Math.abs (bipolar));
-        return amount == 0 ? "C" : amount + (bipolar < 0 ? " L" : " R");
+        final long amount = Math.round (100 * (2 * value - 1));
+        return amount == 0 ? "C" : Math.abs (amount) + (amount < 0 ? " L" : " R");
     }
 
 

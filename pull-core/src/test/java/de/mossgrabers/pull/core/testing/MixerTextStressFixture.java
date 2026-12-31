@@ -21,7 +21,7 @@ public final class MixerTextStressFixture
     {
         return List.of (
             new MixerControl (0, MixerControl.Kind.VOLUME, "", 0.5, -1, "+3.0 dB", true, ParameterAutomation.NONE, ACCENT, METER),
-            new MixerControl (1, MixerControl.Kind.PAN, "", 0.75, -1, "23 R", true, ParameterAutomation.NONE, ACCENT, VerticalMeter.Stereo.SILENT),
+            new MixerControl (1, MixerControl.Kind.PAN, "", 0.615, -1, "", true, ParameterAutomation.NONE, ACCENT, VerticalMeter.Stereo.SILENT),
             knob (2, "Very Long Project Macro Name", 0.6, "-123.456 dB"),
             knob (3, "Positive Decimal Decibels", 0.4, "+123.456 dB"),
             knob (4, "Very Long Frequency Parameter", 0.7, "+12345.678 kHz"),
