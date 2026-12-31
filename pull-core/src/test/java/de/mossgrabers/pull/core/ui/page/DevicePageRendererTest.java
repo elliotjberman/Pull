@@ -15,7 +15,7 @@ class DevicePageRendererTest
     void detailsReadOneTrackAndPromptWhenNoneExists ()
     {
         final var original = DevicePageGallery.sample (Kind.TRACK_DETAILS);
-        final var target = new Channel (true, "selected-track", "Observed owner", "AUDIO", original.selectedChannel ().color (), false, false, true, false, false, true, false, false, 0, 0);
+        final var target = new Channel (true, "selected-track", "Observed owner", "AUDIO", original.selectedChannel ().color (), false, false, true, false, false, true, false, false);
         final var state = new DevicePageState (Kind.TRACK_DETAILS, original.channels (), target, List.of (), original.selection ());
         final var page = DevicePageProjector.project (state, List.of (), true);
         assertEquals ("Audio Track: Observed owner", page.heading ());

@@ -33,7 +33,7 @@ public final class DevicePageRenderer
     {
         final var channel = new DevicePageState.Channel (track.exists (), track.channelId (), track.name (), track.type ().name (), track.color (),
             true, track.activated (), track.muted (), track.soloed (), track.recordArmed (), track.monitoring (),
-            track.monitorMode () == TrackMonitorMode.AUTO, track.groupExpanded (), 0, 0);
+            track.monitorMode () == TrackMonitorMode.AUTO, track.groupExpanded ());
         final var state = new DevicePageState (DevicePageState.Kind.TRACK_DETAILS, List.of (), channel, List.of (), settings.orElseGet (DevicePageState.Selection::empty));
         return render (DevicePageProjector.project (state, List.of (), settings.isPresent ()));
     }

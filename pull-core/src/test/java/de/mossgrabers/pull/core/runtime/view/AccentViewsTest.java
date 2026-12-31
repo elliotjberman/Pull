@@ -164,7 +164,7 @@ class AccentViewsTest
         private String displayedValue () { return ((DisplayCommand.TextBox) this.view.render (this.snapshot ()).display ().commands ().get (2)).text (); }
         private ControllerSnapshot snapshot ()
         {
-            final var settings = this.available ? new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), this.enabled, this.velocity) : ControllerSettingsSnapshot.empty ();
+            final var settings = this.available ? new ControllerSettingsSnapshot (true, "VOLUME", 0, CursorSendBankSnapshot.empty (), this.enabled, this.velocity) : ControllerSettingsSnapshot.empty ();
             final var layout = new ControllerLayoutSnapshot (1, "PLAY", "TRACK", false, false, 0, GridPressureConfiguration.OFF);
             final var bridge = new ControllerBridgeSnapshot (TransportSnapshot.empty (), TrackSnapshot.empty (), SessionBankSnapshot.empty (), layout, NoteViewSnapshot.empty (), NoteRepeatSnapshot.empty (), DrumContextSnapshot.empty (), ParameterBridgeSnapshot.empty (), ControllerMappingFeedbackSnapshot.empty (), MasterSnapshot.empty (), ProjectSnapshot.empty (), AutomationSnapshot.empty (), new EncoderConfigurationSnapshot (true, 1024, 10, 80, -35), CurrentTrackBankSnapshot.empty (), TransportSettingsSnapshot.empty (), settings);
             return new ControllerSnapshot (this.sequence, this.sequence, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, Set.of ());

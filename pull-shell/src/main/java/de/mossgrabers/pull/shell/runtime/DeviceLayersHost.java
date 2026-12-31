@@ -14,7 +14,6 @@ import de.mossgrabers.pull.core.api.output.RgbColor;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -23,13 +22,11 @@ final class DeviceLayersHost
 {
     private final ICursorDevice device;
     private final IValueChanger valueChanger;
-    private final BooleanSupplier metersEnabled;
 
-    DeviceLayersHost (final ICursorDevice device, final IValueChanger valueChanger, final BooleanSupplier metersEnabled)
+    DeviceLayersHost (final ICursorDevice device, final IValueChanger valueChanger)
     {
         this.device = Objects.requireNonNull (device, "device");
         this.valueChanger = Objects.requireNonNull (valueChanger, "valueChanger");
-        this.metersEnabled = Objects.requireNonNull (metersEnabled, "metersEnabled");
     }
 
     DeviceLayersSnapshot snapshot ()
@@ -70,7 +67,7 @@ final class DeviceLayersHost
             return Layer.EMPTY;
         final int [] color = layer.getColor ().toIntRGB255 ();
         return new Layer (layer.getChannelID (), layer.getName (), new RgbColor (color[0], color[1], color[2]), layer.isSelected (), layer.isActivated (), layer.hasDevices (),
-            this.metersEnabled.getAsBoolean () ? new TrackMeterSnapshot (this.level (layer.getVuLeft ()), this.level (layer.getVuRight ())) : TrackMeterSnapshot.silent ());
+            new TrackMeterSnapshot (this.level (layer.getVuLeft ()), this.level (layer.getVuRight ())));
     }
 
     private double level (final int value) { return Math.max (0, Math.min (1, this.valueChanger.toNormalizedValue (value))); }

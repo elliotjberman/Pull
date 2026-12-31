@@ -58,7 +58,7 @@ final class ControllerSettingsHost
         final Scales scales = this.model.getScales ();
         final ScaleSettingsSnapshot scaleSettings = new ScaleSettingsSnapshot (true, SCALE_NAMES, scales.getScale ().ordinal (), Scales.BASES, scales.getScaleOffsetIndex (), scales.isChromatic (), scales.getRangeText (), SCALE_LAYOUTS, scales.getScaleLayout ().ordinal ());
         final RibbonSettingsSnapshot ribbon = new RibbonSettingsSnapshot (true, this.configuration.getRibbonMode (), this.configuration.getRibbonModeCCVal (), this.configuration.getRibbonNoteRepeat ());
-        return new ControllerSettingsSnapshot (true, this.configuration.isEnableVUMeters (), this.configuration.getGlobalMixMode ().name (), this.configuration.getMixSendOffset (), this.cursorSends (), this.configuration.isAccentActive (), this.configuration.getFixedAccentValue (), session, this.hardwareSettings (), ribbon, this.configuration.getParameterReturnMillis (), this.configuration.getParameterReturnCurve (), TRACK_PALETTE, scaleSettings);
+        return new ControllerSettingsSnapshot (true, this.configuration.getGlobalMixMode ().name (), this.configuration.getMixSendOffset (), this.cursorSends (), this.configuration.isAccentActive (), this.configuration.getFixedAccentValue (), session, this.hardwareSettings (), ribbon, this.configuration.getParameterReturnMillis (), this.configuration.getParameterReturnCurve (), TRACK_PALETTE, scaleSettings);
     }
 
     private ControllerHardwareSettingsSnapshot hardwareSettings ()
@@ -112,7 +112,6 @@ final class ControllerSettingsHost
     {
         switch (prepared.effect ().setting ())
         {
-            case VU_METERS -> this.configuration.setVUMetersEnabled (prepared.effect ().enabled ());
             case ACCENT_ENABLED -> this.configuration.setAccentEnabled (prepared.effect ().enabled ());
             case SCALE_CHROMATIC -> this.configuration.setScaleInKey (!prepared.effect ().enabled ());
         }

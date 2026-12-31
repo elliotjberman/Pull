@@ -238,7 +238,7 @@ class AutomationDotCoreTest
 
     private static DevicePageState.Channel channel (final int index)
     {
-        return new DevicePageState.Channel (true, "track-" + index, "Track", "AUDIO", new RgbColor (50, 50, 50), index == 0, true, false, false, false, false, false, false, 0, 0);
+        return new DevicePageState.Channel (true, "track-" + index, "Track", "AUDIO", new RgbColor (50, 50, 50), index == 0, true, false, false, false, false, false, false);
     }
 
     private static DeviceLayersSnapshot.Layer layer (final int index)
