@@ -115,9 +115,6 @@ public final class CoreCapabilities
     /** Temporary complete scene composed above the current Push display page. */
     public static final String OUTPUT_DISPLAY_OVERLAY = "output.display-overlay";
 
-    /** Pure child-core rendering of authoritative stable-adapter mixer data. */
-    public static final String RENDER_MIXER_CONTROLS = "render.mixer-controls";
-
     private CoreCapabilities ()
     {
         // Utility class
