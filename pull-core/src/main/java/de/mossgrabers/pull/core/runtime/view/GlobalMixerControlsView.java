@@ -38,22 +38,24 @@ public final class GlobalMixerControlsView implements ControllerView
     private final ViewProfile profile;
     private final PageNavigation pages;
     private final AutomationOverrides overrides;
+    private final MeterPeaks peaks;
 
-    public GlobalMixerControlsView (final Role role, final PageNavigation pages, final AutomationOverrides overrides)
+    public GlobalMixerControlsView (final Role role, final PageNavigation pages, final AutomationOverrides overrides, final MeterPeaks peaks)
     {
-        this (role, -1, pages, overrides);
+        this (role, -1, pages, overrides, peaks);
     }
 
-    public static GlobalMixerControlsView send (final int sendIndex, final PageNavigation pages, final AutomationOverrides overrides)
+    public static GlobalMixerControlsView send (final int sendIndex, final PageNavigation pages, final AutomationOverrides overrides, final MeterPeaks peaks)
     {
-        return new GlobalMixerControlsView (Role.SEND, sendIndex, pages, overrides);
+        return new GlobalMixerControlsView (Role.SEND, sendIndex, pages, overrides, peaks);
     }
 
-    private GlobalMixerControlsView (final Role role, final int sendIndex, final PageNavigation pages, final AutomationOverrides overrides)
+    private GlobalMixerControlsView (final Role role, final int sendIndex, final PageNavigation pages, final AutomationOverrides overrides, final MeterPeaks peaks)
     {
         this.role = Objects.requireNonNull (role, "role");
         this.pages = Objects.requireNonNull (pages, "pages");
         this.overrides = Objects.requireNonNull (overrides, "overrides");
+        this.peaks = Objects.requireNonNull (peaks, "peaks");
         this.sendIndex = sendIndex;
         this.bank = role == Role.SEND ? ParameterBankId.trackSend (sendIndex) : role == Role.VOLUME ? ParameterBankId.TRACK_VOLUME : ParameterBankId.TRACK_PAN;
         final Map<ControlId, ParameterSlot> slots = new LinkedHashMap<> ();
@@ -163,7 +165,7 @@ public final class GlobalMixerControlsView implements ControllerView
     public ViewOutput render (final ControllerSnapshot snapshot)
     {
         final List<GlobalMixerMenu.Entry> menu = GlobalMixerMenu.entries (snapshot.bridge ().controllerSettings (), this.pages.legacyAlias ());
-        final PageVisuals visuals = GlobalMixerPageRenderer.render (MixerPageProjections.global (snapshot, this.role, this.sendIndex, menu, this.overrides));
+        final PageVisuals visuals = GlobalMixerPageRenderer.render (MixerPageProjections.global (snapshot, this.role, this.sendIndex, menu, this.overrides, this.peaks));
         return new ViewOutput (visuals.lights (), Map.of (), visuals.display (), ControllerPadGridOverlay.inactive (), ControllerDisplayOverlay.inactive (), DesiredNotePerformance.inactive (), DesiredNoteRepeat.unowned (), DesiredControllerMappings.empty ());
     }
 

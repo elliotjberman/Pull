@@ -17,7 +17,6 @@ import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.CoreControls;
 import de.mossgrabers.pull.core.api.PushControlIds;
-import de.mossgrabers.pull.core.api.MixerControlsSnapshot;
 import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
 import de.mossgrabers.pull.core.api.event.ParameterMutationEvent;
@@ -28,7 +27,6 @@ import de.mossgrabers.pull.core.api.output.DesiredTouchStrip;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayScene;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayOverlay;
 import de.mossgrabers.pull.core.api.output.ControllerPadGridOverlay;
-import de.mossgrabers.pull.core.api.output.MixerControlsDisplay;
 
 import java.util.HashSet;
 import java.util.List;
@@ -133,13 +131,6 @@ public final class ReloadableControllerRuntime implements AutoCloseable
     public ControllerDisplayOverlay displayOverlay ()
     {
         return this.environment == null || this.closed ? ControllerDisplayOverlay.inactive () : this.environment.displayOverlay ();
-    }
-
-
-    /** Render stable authoritative mixer data through the active reloadable visual policy. */
-    public MixerControlsDisplay renderMixerControls (final MixerControlsSnapshot snapshot)
-    {
-        return this.supervisor == null || this.closed ? MixerControlsDisplay.empty () : this.supervisor.renderMixerControls (Objects.requireNonNull (snapshot, "snapshot"));
     }
 
 

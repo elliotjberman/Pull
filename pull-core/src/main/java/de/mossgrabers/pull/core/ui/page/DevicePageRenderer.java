@@ -4,7 +4,6 @@ package de.mossgrabers.pull.core.ui.page;
 
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.DevicePageState;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.TrackMonitorMode;
 import de.mossgrabers.pull.core.api.TrackSnapshot;
@@ -38,13 +37,13 @@ public final class DevicePageRenderer
         return render (DevicePageProjector.project (state, List.of (), settings.isPresent ()));
     }
 
-    public static ControllerDisplayScene render (final DevicePageState state, final List<MixerControlSnapshot> controls) { return render (DevicePageProjector.project (state, controls, true)); }
+    public static ControllerDisplayScene render (final DevicePageState state, final List<MixerControl> controls) { return render (DevicePageProjector.project (state, controls, true)); }
 
     /**
      * The knobs of the selected device between two rows of choices, with the lights of those rows. Without
      * a lower row the page ends above the track footer.
      */
-    public static PageVisuals selectedDevice (final List<ChoiceCell> upper, final List<ChoiceCell> lower, final List<MixerControlSnapshot> controls, final String message)
+    public static PageVisuals selectedDevice (final List<ChoiceCell> upper, final List<ChoiceCell> lower, final List<MixerControl> controls, final String message)
     {
         final Map<ControlId, RgbColor> lights = new LinkedHashMap<> ();
         for (int index = 0; index < upper.size (); index++) lights.put (PushControlIds.button ("ROW2_" + (index + 1)), upper.get (index).lightColor ());

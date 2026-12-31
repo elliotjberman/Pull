@@ -1,6 +1,6 @@
 # Pull architecture
 
-Working source: Core API 75, checkpoint schema 6, Bitwig API 26. Migration is incomplete:
+Working source: Core API 78, checkpoint schema 6, Bitwig API 26. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 
@@ -10,6 +10,10 @@ overridden only after the Push changed it during playback and a later snapshot r
 Overrides made elsewhere, and restoring a single parameter while others stay overridden, are not visible.
 Devices have no lasting identity, so a device remote is recognised by its track and the devices beside it:
 changing that chain forgets its override, and equally named chains on one track share theirs.
+
+Bitwig reports only the level of the moment: `MeterPeaks` holds each recent peak for a second and
+remembers clipping (0 dB and above) until playback starts again. It hears Master and the shown track bank on
+every page, layers only on their own pages.
 
 Drum Machines are read from fixed bank positions on the pads track: the instruments of the first
 eight layers of its Instrument Layer or FX Layer, or else the first Drum Machine in its chain.

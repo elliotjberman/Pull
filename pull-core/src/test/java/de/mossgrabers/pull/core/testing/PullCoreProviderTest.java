@@ -9,17 +9,9 @@ import de.mossgrabers.pull.core.api.ControllerCore;
 import de.mossgrabers.pull.core.api.ControllerSnapshot;
 import de.mossgrabers.pull.core.api.CoreApi;
 import de.mossgrabers.pull.core.api.CoreProvider;
-import de.mossgrabers.pull.core.api.MixerControlKind;
-import de.mossgrabers.pull.core.api.MixerControlRole;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
-import de.mossgrabers.pull.core.api.MixerControlsSnapshot;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.StateEnvelope;
 import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
-import de.mossgrabers.pull.core.api.output.DisplayCommand;
-import de.mossgrabers.pull.core.api.output.DisplayTextFit;
-import de.mossgrabers.pull.core.api.output.MixerControlsDisplay;
-import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.runtime.PullCoreProvider;
 
 import org.junit.jupiter.api.Test;
@@ -32,11 +24,9 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.ServiceLoader;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,61 +54,6 @@ class PullCoreProviderTest
         final PullCoreProvider provider = new PullCoreProvider ();
 
         assertNotSame (provider.create (), provider.create ());
-    }
-
-
-    @Test
-    void stressFitsMixerTextAndRemovesPositiveNumericSignsWithoutAHost ()
-    {
-        final ControllerCore core = new PullCoreProvider ().create ();
-        final RgbColor accent = MixerTextStressFixture.ACCENT;
-        final MixerControlsDisplay display = core.renderMixerControls (MixerTextStressFixture.snapshot ());
-        final List<DisplayCommand> commands = display.controls ().stream ().flatMap (control -> control.scene ().commands ().stream ()).toList ();
-        final List<DisplayCommand> volumeCommands = display.controls ().get (0).scene ().commands ();
-        final List<DisplayCommand> wideKnobCommands = display.controls ().get (2).scene ().commands ();
-        final Set<String> fittedText = commands.stream ().filter (DisplayCommand.TextBox.class::isInstance).map (DisplayCommand.TextBox.class::cast).map (DisplayCommand.TextBox::text).collect (Collectors.toSet ());
-
-        assertTrue (commands.contains (new DisplayCommand.Rectangle (63, 83, 6, 2, accent)));
-        assertTrue (commands.contains (new DisplayCommand.Rectangle (69, 83, 2, 40, accent)));
-        assertTrue (commands.stream ().anyMatch (command -> command instanceof final DisplayCommand.Rectangle rectangle && rectangle.width () == 3 && rectangle.height () == 16 && rectangle.color ().equals (accent)));
-        assertTrue (commands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "Volume".equals (text.text ())));
-        assertTrue (volumeCommands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "3.0".equals (text.text ()) && text.width () == 58 && text.maximumFontSize () == 19 && text.fit () == DisplayTextFit.SHRINK));
-        assertTrue (volumeCommands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "dB".equals (text.text ())));
-        assertTrue (commands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "Pan".equals (text.text ())));
-        assertTrue (commands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "23".equals (text.text ())));
-        assertTrue (commands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "R".equals (text.text ())));
-        assertTrue (commands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "Very Long Project Macro Name".equals (text.text ()) && text.maximumFontSize () == 15 && text.minimumFontSize () == 9 && text.fit () == DisplayTextFit.SHRINK_ELLIPSIS));
-        assertTrue (wideKnobCommands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "-123.456".equals (text.text ()) && text.width () == 64 && text.maximumFontSize () == 30 && text.minimumFontSize () == 12 && text.fit () == DisplayTextFit.SHRINK));
-        assertTrue (wideKnobCommands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && "dB".equals (text.text ())));
-        assertTrue (fittedText.containsAll (Set.of ("3.0", "23", "-123.456", "123.456", "12345.678", "-9876.543", "100.000", "On")));
-        assertTrue (fittedText.containsAll (Set.of ("dB", "R", "kHz", "ms", "ct")));
-        assertFalse (commands.stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && text.text ().startsWith ("+")));
-        assertTrue (commands.stream ().anyMatch (command -> command instanceof DisplayCommand.DottedArc));
-
-        assertEquals (8, display.controls ().size ());
-        for (final var control: display.controls ())
-        {
-            assertEquals (120, control.scene ().width ());
-            assertEquals (126, control.scene ().height ());
-        }
-    }
-
-
-    @Test
-    void coreOwnsProjectMacroAccentAndTouchEmphasis ()
-    {
-        final ControllerCore core = new PullCoreProvider ().create ();
-        final MixerControlsDisplay touched = core.renderMixerControls (new MixerControlsSnapshot (List.of (projectMacro (0, "Macro", 0.5, "On", true))));
-        final MixerControlsDisplay untouched = core.renderMixerControls (new MixerControlsSnapshot (List.of (projectMacro (0, "Macro", 0.5, "On", false))));
-
-        assertTrue (touched.controls ().getFirst ().scene ().commands ().stream ().anyMatch (command -> command instanceof final DisplayCommand.DottedArc arc && arc.color ().equals (new RgbColor (132, 214, 255))));
-        assertTrue (untouched.controls ().getFirst ().scene ().commands ().stream ().anyMatch (command -> command instanceof final DisplayCommand.DottedArc arc && arc.color ().equals (new RgbColor (80, 80, 80))));
-    }
-
-
-    private static MixerControlSnapshot projectMacro (final int column, final String label, final double value, final String displayedValue, final boolean touched)
-    {
-        return new MixerControlSnapshot (column, MixerControlKind.KNOB, label, value, -1, displayedValue, MixerControlRole.PROJECT_MACRO, true, touched, Optional.empty (), 0, 0);
     }
 
 

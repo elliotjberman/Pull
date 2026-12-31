@@ -31,7 +31,7 @@ does not integrate or replace production input routing.
 | `Toggle` | One shared on/off geometry, with supplied position and resolved color | Macro Boolean parameters, Master audio engine and editing Boolean values |
 | `RingMeter` | Normalized value and explicit family geometry/colors produce a dotted meter | Mixer, Macro, Accent, Setup, Note Repeat, Device and editing controls |
 | `ParameterValue` | Typed value/unit content fits within explicit separate fields | Mixer, Macro, settings, Device and editing controls |
-| `VerticalMeter`, `FaderMarker`, `BipolarSlider` | Supplied levels, positions, bands and colors within explicit bounds | Global mixer and shared mixer cells |
+| `VerticalMeter`, `FaderMarker`, `BipolarSlider` | Supplied levels, positions, bands and colors within explicit bounds. A meter adds a line at its recent peak and a red cap once it clipped | Global mixer and shared mixer cells |
 | `ResponseCurve` | Bounded normalized samples with explicit width, height, stroke and supplied color | Setup calibration graph |
 | `MixerDisplayScene` | Parameter-cell assembly, including knob/fader/pan and observed modulation | Track, global Volume/Pan/Sends, Master and Metronome |
 | `TrackFooterRenderer` | Track label/icon, selection contrast and inactive treatment, plus observed row feedback | Current-bank footer and Master |

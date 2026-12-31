@@ -43,7 +43,7 @@ public final class SettingsPageRenderer
         if (state.available () && state instanceof final SettingsPagePresentation.Metronome metronome)
         {
             text (commands, "Play Metronome", 5, SettingsPageStyle.METRONOME_HEADING_TOP, SettingsPageStyle.METRONOME_HEADING_FONT);
-            metronome.volume ().ifPresent (volume -> MixerDisplayScene.append (commands, new MixerControlSnapshot (7, MixerControlKind.KNOB, "Volume", volume.value (), volume.modulatedValue (), volume.displayedValue (), MixerControlRole.HOST_COLORED, true, false, Optional.of (WHITE), 0, 0)));
+            metronome.volume ().ifPresent (volume -> MixerDisplayScene.append (commands, MixerControl.knob (7, "Volume", volume.value (), volume.modulatedValue (), volume.displayedValue (), true, ParameterAutomation.NONE, WHITE)));
         }
         return new PageVisuals (lights, new ControllerDisplayScene (WIDTH, HEIGHT, commands));
     }

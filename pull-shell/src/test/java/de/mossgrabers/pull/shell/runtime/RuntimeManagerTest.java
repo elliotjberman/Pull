@@ -11,19 +11,10 @@ import de.mossgrabers.pull.core.api.CoreApi;
 import de.mossgrabers.pull.core.api.CoreDescriptor;
 import de.mossgrabers.pull.core.api.CoreProvider;
 import de.mossgrabers.pull.core.api.CoreResult;
-import de.mossgrabers.pull.core.api.MixerControlKind;
-import de.mossgrabers.pull.core.api.MixerControlRole;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
-import de.mossgrabers.pull.core.api.MixerControlsSnapshot;
 import de.mossgrabers.pull.core.api.ShellCapabilities;
 import de.mossgrabers.pull.core.api.StateEnvelope;
 import de.mossgrabers.pull.core.api.event.ButtonInputEvent;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
-import de.mossgrabers.pull.core.api.output.ControllerDisplayScene;
-import de.mossgrabers.pull.core.api.output.DisplayCommand;
-import de.mossgrabers.pull.core.api.output.MixerControlDisplay;
-import de.mossgrabers.pull.core.api.output.MixerControlsDisplay;
-import de.mossgrabers.pull.core.api.output.RgbColor;
 
 import org.junit.jupiter.api.Test;
 
@@ -466,64 +457,9 @@ class RuntimeManagerTest
     }
 
 
-    @Test
-    void mixerRenderDispatchesThroughTheActiveGenerationAndQuarantinesOnFailure ()
-    {
-        final TestEnvironment environment = new TestEnvironment (ShellCapabilities.empty ());
-        final RecordingLog log = new RecordingLog ();
-        final RuntimeManager manager = new RuntimeManager (environment, log);
-        final TestCore core = new TestCore (1);
-        final TestSource source = source ("stable", core);
-        final MixerControlsDisplay expected = new MixerControlsDisplay (List.of (new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Rectangle (0, 0, 1, 1, new RgbColor (1, 2, 3)))))));
-        final MixerControlsSnapshot snapshot = mixerSnapshot ();
-        core.mixerScene = expected;
-
-        manager.start ();
-        manager.activate ("stable", source, () -> true);
-        assertEquals (expected, manager.renderMixerControls (snapshot));
-
-        core.failMixerRender = true;
-        assertEquals (MixerControlsDisplay.empty (), manager.renderMixerControls (snapshot));
-        assertEquals ("stable", manager.activeBuildId ());
-        assertFalse (source.closed);
-        assertTrue (environment.invalidatedGenerations.isEmpty ());
-        assertEquals (List.of (1L), environment.quarantinedGenerations);
-        assertTrue (log.warnings.stream ().anyMatch (message -> message.contains ("broken mixer render")));
-        assertEquals (MixerControlsDisplay.empty (), manager.renderMixerControls (snapshot));
-        manager.close ();
-    }
-
-
-    @Test
-    void mixerRenderRejectsAContainedButUnrequestedColumn ()
-    {
-        final TestEnvironment environment = new TestEnvironment (ShellCapabilities.empty ());
-        final RuntimeManager manager = new RuntimeManager (environment, new RecordingLog ());
-        final TestCore core = new TestCore (1);
-        final TestSource source = source ("stable", core);
-        core.mixerScene = new MixerControlsDisplay (List.of (new MixerControlDisplay (1, MixerControlKind.PAN, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Rectangle (0, 0, 1, 1, new RgbColor (1, 2, 3)))))));
-        final MixerControlsSnapshot requested = mixerSnapshot ();
-
-        manager.start ();
-        manager.activate ("stable", source, () -> true);
-
-        assertEquals (MixerControlsDisplay.empty (), manager.renderMixerControls (requested));
-        assertEquals ("stable", manager.activeBuildId ());
-        assertFalse (source.closed);
-        assertTrue (environment.invalidatedGenerations.isEmpty ());
-        manager.close ();
-    }
-
-
     private static TestSource source (final String buildId, final TestCore core)
     {
         return new TestSource (new TestProvider (descriptor (buildId), core));
-    }
-
-
-    private static MixerControlsSnapshot mixerSnapshot ()
-    {
-        return new MixerControlsSnapshot (List.of (new MixerControlSnapshot (0, MixerControlKind.VOLUME, "", 0.5, -1, "-3 dB", MixerControlRole.HOST_COLORED, true, false, Optional.of (new RgbColor (4, 5, 6)), 0.25, 0.5)));
     }
 
 
@@ -674,9 +610,7 @@ class RuntimeManagerTest
         private boolean failStart;
         private boolean failCheckpoint;
         private boolean failHandle;
-        private boolean failMixerRender;
         private int handleCount;
-        private MixerControlsDisplay mixerScene = MixerControlsDisplay.empty ();
 
 
         private TestCore (final int checkpointValue)
@@ -702,15 +636,6 @@ class RuntimeManagerTest
             if (this.failHandle)
                 throw new IllegalStateException ("broken handle");
             return CoreResult.empty ();
-        }
-
-
-        @Override
-        public MixerControlsDisplay renderMixerControls (final MixerControlsSnapshot snapshot)
-        {
-            if (this.failMixerRender)
-                throw new IllegalStateException ("broken mixer render");
-            return this.mixerScene;
         }
 
 

@@ -42,10 +42,6 @@ import de.mossgrabers.pull.core.api.DesiredParameterBanks;
 import de.mossgrabers.pull.core.api.GridPressureConfiguration;
 import de.mossgrabers.pull.core.api.InputRoute;
 import de.mossgrabers.pull.core.api.InputRouteMode;
-import de.mossgrabers.pull.core.api.MixerControlKind;
-import de.mossgrabers.pull.core.api.MixerControlRole;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
-import de.mossgrabers.pull.core.api.MixerControlsSnapshot;
 import de.mossgrabers.pull.core.api.PushControlIds;
 import de.mossgrabers.pull.core.api.ParameterBankId;
 import de.mossgrabers.pull.core.api.ParameterSlot;
@@ -76,8 +72,6 @@ import de.mossgrabers.pull.core.api.output.ControllerPadGridOverlay;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.DisplayTextAlignment;
 import de.mossgrabers.pull.core.api.output.DisplayTextFit;
-import de.mossgrabers.pull.core.api.output.MixerControlDisplay;
-import de.mossgrabers.pull.core.api.output.MixerControlsDisplay;
 import de.mossgrabers.pull.core.api.output.PadGridPosition;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 
@@ -94,7 +88,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static de.mossgrabers.pull.core.testing.TestTrack.track;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -222,7 +215,6 @@ class CoreApiValueTest
         assertEquals ("snapshot.controller-mapping-feedback", CoreCapabilities.SNAPSHOT_CONTROLLER_MAPPING_FEEDBACK);
         assertEquals ("output.pad-grid-overlay", CoreCapabilities.OUTPUT_PAD_GRID_OVERLAY);
         assertEquals ("output.display-overlay", CoreCapabilities.OUTPUT_DISPLAY_OVERLAY);
-        assertEquals ("render.mixer-controls", CoreCapabilities.RENDER_MIXER_CONTROLS);
         assertEquals (8, CoreControls.DRUM_FILLS.size ());
         assertEquals (8, new HashSet<> (CoreControls.DRUM_FILLS).size ());
         for (int index = 0; index < CoreControls.DRUM_FILLS.size (); index++)
@@ -397,59 +389,6 @@ class CoreApiValueTest
         assertThrows (IllegalArgumentException.class, () -> new PadGridPosition (-1, 0));
         assertThrows (IllegalArgumentException.class, () -> new PadGridPosition (0, 8));
         assertFalse (DesiredHardwareOutput.empty ().padGridOverlay ().active ());
-    }
-
-
-    @Test
-    void mixerRenderRequestsAreImmutableNormalizedAndColumnBounded ()
-    {
-        final MixerControlSnapshot volume = mixerControl (0, MixerControlKind.VOLUME);
-        final List<MixerControlSnapshot> controls = new ArrayList<> (List.of (volume));
-        final MixerControlsSnapshot snapshot = new MixerControlsSnapshot (controls);
-        controls.clear ();
-
-        assertEquals (List.of (volume), snapshot.controls ());
-        assertThrows (UnsupportedOperationException.class, () -> snapshot.controls ().clear ());
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlsSnapshot (List.of (volume, volume)));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlsSnapshot (java.util.Collections.nCopies (9, volume)));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlSnapshot (0, MixerControlKind.PAN, "", 1.01, -1, "R", MixerControlRole.HOST_COLORED, true, false, Optional.of (new RgbColor (1, 2, 3)), 0, 0));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlSnapshot (8, MixerControlKind.PAN, "", 0.5, -1, "C", MixerControlRole.HOST_COLORED, true, false, Optional.of (new RgbColor (1, 2, 3)), 0, 0));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlSnapshot (2, MixerControlKind.KNOB, "", 0.5, -1, "-12 dB", MixerControlRole.HOST_COLORED, true, false, Optional.of (new RgbColor (1, 2, 3)), 0, 0));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlSnapshot (2, MixerControlKind.KNOB, "Macro", 0.5, -1, "On", MixerControlRole.PROJECT_MACRO, true, false, Optional.of (new RgbColor (1, 2, 3)), 0, 0));
-    }
-
-
-    @Test
-    void mixerRenderResultsCannotEscapeTheirOwnedColumnBody ()
-    {
-        final RgbColor color = new RgbColor (1, 2, 3);
-        final ControllerDisplayScene containedScene = new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Rectangle (0, 0, MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, color)));
-        final MixerControlDisplay contained = new MixerControlDisplay (0, MixerControlKind.VOLUME, containedScene);
-        final MixerControlDisplay containedKnob = new MixerControlDisplay (2, MixerControlKind.KNOB, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.DottedArc (33, 89, 25, 220, -130, 100, 1.1, color))));
-        final MixerControlDisplay containedText = new MixerControlDisplay (1, MixerControlKind.PAN, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.TextBox ("-123.456", 8, 21, 64, 30, DisplayTextAlignment.LEFT, color, 30, 12, DisplayTextFit.SHRINK))));
-
-        assertEquals (List.of (contained), new MixerControlsDisplay (List.of (contained)).controls ());
-        assertEquals (List.of (containedKnob), new MixerControlsDisplay (List.of (containedKnob)).controls ());
-        assertEquals (List.of (containedText), new MixerControlsDisplay (List.of (containedText)).controls ());
-        assertDoesNotThrow (() -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Circle (10, 10, 1, color)))));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (960, 160, List.of (new DisplayCommand.Rectangle (0, 0, 960, 160, color)))));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Rectangle (0, 0, MixerControlDisplay.WIDTH + 1, 1, color)))));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.Circle (0.5, 10, 1, color)))));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (2, MixerControlKind.KNOB, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.DottedArc (10, 10, 25, 220, -130, 100, 1.1, color)))));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.TextAt ("x", -1, 17, color, 12.5)))));
-        assertThrows (IllegalArgumentException.class, () -> new MixerControlDisplay (0, MixerControlKind.VOLUME, new ControllerDisplayScene (MixerControlDisplay.WIDTH, MixerControlDisplay.HEIGHT, List.of (new DisplayCommand.TextBox ("x", 8, 21, MixerControlDisplay.WIDTH, 30, DisplayTextAlignment.LEFT, color, 30, 12, DisplayTextFit.SHRINK)))));
-    }
-
-
-    private static MixerControlSnapshot mixerControl (final int column, final MixerControlKind kind)
-    {
-        final String label = kind == MixerControlKind.KNOB ? "A-Reverb" : "";
-        final String displayedValue = switch (kind)
-        {
-            case VOLUME, KNOB -> "-3.0 dB";
-            case PAN -> "C";
-        };
-        return new MixerControlSnapshot (column, kind, label, 0.5, -1, displayedValue, MixerControlRole.HOST_COLORED, true, false, Optional.of (new RgbColor (1, 2, 3)), 0.25, 0.5);
     }
 
 
