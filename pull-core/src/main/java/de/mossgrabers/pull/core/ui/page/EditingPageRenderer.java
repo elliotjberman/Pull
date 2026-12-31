@@ -8,7 +8,6 @@ import de.mossgrabers.pull.core.ui.component.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import static de.mossgrabers.pull.core.ui.PageStyle.*;
 
 /** Clip, Note, Quantize and Groove share the production choice/parameter/footer components. */
@@ -28,7 +27,7 @@ public final class EditingPageRenderer
         {
             if (control.kind () == EditingPagePresentation.Kind.RING)
             {
-                MixerDisplayScene.append (commands, new MixerControlSnapshot (control.column (), MixerControlKind.KNOB, TextContent.candidate (control.name (), 32), control.position (), -1, TextContent.candidate (control.value (), 32), MixerControlRole.HOST_COLORED, true, control.touched (), automation.getOrDefault (control.column (), ParameterAutomation.NONE), Optional.of (WHITE), 0, 0));
+                MixerDisplayScene.append (commands, MixerControl.knob (control.column (), TextContent.candidate (control.name (), 32), control.position (), -1, TextContent.candidate (control.value (), 32), true, automation.getOrDefault (control.column (), ParameterAutomation.NONE), WHITE));
                 continue;
             }
             final double left = control.column () * COLUMN_WIDTH + MixerControlStyle.CONTENT_LEFT;
