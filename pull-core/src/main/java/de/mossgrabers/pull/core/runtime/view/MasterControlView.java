@@ -81,11 +81,13 @@ public final class MasterControlView implements ControllerView
         Set.of ());
 
     private final AutomationOverrides overrides;
+    private final MeterPeaks peaks;
 
 
-    public MasterControlView (final AutomationOverrides overrides)
+    public MasterControlView (final AutomationOverrides overrides, final MeterPeaks peaks)
     {
         this.overrides = Objects.requireNonNull (overrides, "overrides");
+        this.peaks = Objects.requireNonNull (peaks, "peaks");
     }
 
 
@@ -194,7 +196,7 @@ public final class MasterControlView implements ControllerView
         if (!master.available ())
             return ViewOutput.empty ();
 
-        final PageVisuals visuals = MasterPageRenderer.render (MixerPageProjections.master (snapshot, this.overrides));
+        final PageVisuals visuals = MasterPageRenderer.render (MixerPageProjections.master (snapshot, this.overrides, this.peaks));
         return new ViewOutput (visuals.lights (), Map.of (), visuals.display (), ControllerPadGridOverlay.inactive (), ControllerDisplayOverlay.inactive (), DesiredNotePerformance.inactive (), DesiredNoteRepeat.unowned (), DesiredControllerMappings.empty ());
     }
 

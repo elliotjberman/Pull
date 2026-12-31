@@ -3,9 +3,6 @@
 package de.mossgrabers.pull.core.testing;
 
 import de.mossgrabers.pull.core.api.AutomationWriteMode;
-import de.mossgrabers.pull.core.api.MixerControlKind;
-import de.mossgrabers.pull.core.api.MixerControlRole;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.api.PreRoll;
 import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.api.PushControlIds;
@@ -19,6 +16,7 @@ import de.mossgrabers.pull.core.ui.component.ParameterValue;
 import de.mossgrabers.pull.core.ui.component.RingMeter;
 import de.mossgrabers.pull.core.ui.component.ResponseCurve;
 import de.mossgrabers.pull.core.ui.component.Toggle;
+import de.mossgrabers.pull.core.ui.component.VerticalMeter;
 import de.mossgrabers.pull.core.ui.PageStyle;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -38,6 +36,7 @@ import java.util.stream.IntStream;
 public final class UiComponentCatalog
 {
     private static final RgbColor BLUE = new RgbColor (62, 160, 255);
+    private static final VerticalMeter.Stereo METER = new VerticalMeter.Stereo (new VerticalMeter.Reading (0.65, 0.8, false), new VerticalMeter.Reading (0.5, 0.85, true));
     private static final RgbColor ORANGE = new RgbColor (255, 145, 35);
     private static final RgbColor GREEN = new RgbColor (60, 205, 125);
     private static final RgbColor WHITE = new RgbColor (255, 255, 255);
@@ -266,23 +265,23 @@ public final class UiComponentCatalog
         result.add (new Example ("macros-automation", "Macros", "Project macros · automation states", "Knobs, then toggles: not automated, automated, taken over from the Push, and recording while touched.", MacroPageRenderer.render (new MacroPagePresentation (java.util.stream.IntStream.range (0, 8).mapToObj (index ->
             new MacroPagePresentation.Control (index, states.get (index % 4), index < 4 ? "1.25 kHz" : "On", 0.45, index < 4 ? MacroPagePresentation.Widget.RING : MacroPagePresentation.Widget.TOGGLE_ON, index % 4 > 1, automation[index % 4])).toList ()))));
         result.add (new Example ("track-mixer-automation", "Track mix", "Track mixer · automation states", "The same dots on volume, pan, sends and device parameters.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (false, false, false, Optional.of (BLUE), List.of (), java.util.stream.IntStream.range (0, 8).mapToObj (index ->
-            new MixerControlSnapshot (index, index == 0 ? MixerControlKind.VOLUME : index == 1 ? MixerControlKind.PAN : MixerControlKind.KNOB, index < 4 ? "Send " + (index - 1) : states.get (index % 4), index == 1 ? 1 : 0.75, -1, index == 1 ? "100 R" : "−6.00 dB", MixerControlRole.HOST_COLORED, true, false, index < 4 ? ParameterAutomation.ACTIVE : automation[index % 4], Optional.of (BLUE), 0.65, 0.9)).toList ()))));
+            new MixerControl (index, index == 0 ? MixerControl.Kind.VOLUME : index == 1 ? MixerControl.Kind.PAN : MixerControl.Kind.KNOB, index < 4 ? "Send " + (index - 1) : states.get (index % 4), index == 1 ? 1 : 0.75, -1, index == 1 ? "100 R" : "−6.00 dB", true, index < 4 ? ParameterAutomation.ACTIVE : automation[index % 4], BLUE, METER)).toList ()))));
         result.add (new Example ("global-mixer-automation", "Global mixer", "Global mixer · automation dots", "Volume, pan, send meter and send ring, automated and then overridden.", GlobalMixerPageRenderer.render (new GlobalMixerPagePresentation (java.util.Collections.nCopies (8, new GlobalMixerPagePresentation.MenuItem ("", false, false)), java.util.stream.IntStream.range (0, 8).mapToObj (index ->
-            new GlobalMixerPagePresentation.Control (index, GlobalMixerPagePresentation.Widget.values ()[index / 2], "−6.00 dB", 0.95, true, automation[1 + index % 2], ORANGE, 0.65, 0.9)).toList ()))));
+            new GlobalMixerPagePresentation.Control (index, GlobalMixerPagePresentation.Widget.values ()[index / 2], "−6.00 dB", 0.95, true, automation[1 + index % 2], ORANGE, METER)).toList ()))));
         result.add (new Example ("macros-empty", "Macros", "Project macros · unavailable bank", "No available controls means an empty owned page.", MacroPageRenderer.render (new MacroPagePresentation (List.of ()))));
         result.add (new Example ("accent-minimum", "Accent", "Accent · minimum", "Observed velocity 1, untouched.", AccentPageRenderer.render (new AccentPagePresentation (true, 1, 0, false))));
         result.add (new Example ("accent-maximum-touch", "Accent", "Accent · maximum and touched", "Observed velocity 127 at the upper endpoint, with physical touch brightness.", AccentPageRenderer.render (new AccentPagePresentation (true, 127, 1, true))));
         result.add (new Example ("accent-unavailable", "Accent", "Accent · unavailable", "Touch and a retained numerical value cannot override unavailable state.", AccentPageRenderer.render (new AccentPagePresentation (false, 127, 1, true))));
 
-        final List<MixerControlSnapshot> mixer = List.of (
-            control (0, MixerControlKind.VOLUME, "Volume", "−6.00 dB", 0.75, true, false, BLUE),
-            control (1, MixerControlKind.PAN, "Pan", "50.0 L", 0.25, true, true, BLUE),
-            control (2, MixerControlKind.KNOB, "A very long send destination", "123456.789 ms", 1, true, false, ORANGE),
-            control (3, MixerControlKind.KNOB, "Unavailable", "", 0, false, false, GREEN),
-            control (4, MixerControlKind.KNOB, "Send minimum", "−∞ dB", 0, true, false, GREEN),
-            control (5, MixerControlKind.KNOB, "Send maximum", "+12.00 dB", 1, true, true, ORANGE));
-        result.add (new Example ("track-mixer", "Track mix", "Track mixer · parameter stress", "Volume, pan, long send names, missing value, minimum, maximum, touched, and inactive controls.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (false, false, true, Optional.of (BLUE), List.of (), mixer))));
-        result.add (new Example ("mixer-text-stress", "Track mix", "Mixer · provider text regression", "The provider test's exact observed values: long labels, signed numbers, separate units, pan direction and stereo meters. Reviewed through the same catalog as every other component.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (false, false, false, Optional.of (MixerTextStressFixture.ACCENT), List.of (), MixerTextStressFixture.snapshot ().controls ()))));
+        final List<MixerControl> mixer = List.of (
+            control (0, MixerControl.Kind.VOLUME, "Volume", "−6.00 dB", 0.75, true, BLUE),
+            control (1, MixerControl.Kind.PAN, "Pan", "50.0 L", 0.25, true, BLUE),
+            control (2, MixerControl.Kind.KNOB, "A very long send destination", "123456.789 ms", 1, true, ORANGE),
+            control (3, MixerControl.Kind.KNOB, "Unavailable", "", 0, false, GREEN),
+            control (4, MixerControl.Kind.KNOB, "Send minimum", "−∞ dB", 0, true, GREEN),
+            control (5, MixerControl.Kind.KNOB, "Send maximum", "+12.00 dB", 1, true, ORANGE));
+        result.add (new Example ("track-mixer", "Track mix", "Track mixer · parameter stress", "Volume, pan, long send names, missing value, minimum, maximum, and inactive controls. The meters show the recent peak; the right side clipped.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (false, false, true, Optional.of (BLUE), List.of (), mixer))));
+        result.add (new Example ("mixer-text-stress", "Track mix", "Mixer · provider text regression", "The renderer test's exact observed values: long labels, signed numbers, separate units, pan direction and stereo meters. Reviewed through the same catalog as every other component.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (false, false, false, Optional.of (MixerTextStressFixture.ACCENT), List.of (), MixerTextStressFixture.controls ()))));
         result.add (new Example ("track-io", "Track mix", "Track mixer · input and output", "Long metadata names expose the current layout; inactive output and missing controls remain visible for review.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (true, true, false, Optional.of (ORANGE), List.of (
             new TrackMixerPagePresentation.Metadata (0, "Input", "A very long hardware input name", true),
             new TrackMixerPagePresentation.Metadata (1, "Output", "Unavailable", false)), mixer.subList (2, 6)))));
@@ -406,11 +405,11 @@ public final class UiComponentCatalog
     private static MacroPagePresentation.Control macro (final int column, final String label, final String value, final double position, final MacroPagePresentation.Widget widget, final boolean touched)
     { return new MacroPagePresentation.Control (column, label, value, position, widget, touched, ParameterAutomation.NONE); }
 
-    private static MixerControlSnapshot control (final int column, final MixerControlKind kind, final String label, final String value, final double position, final boolean enabled, final boolean touched, final RgbColor color)
-    { return new MixerControlSnapshot (column, kind, label, position, -1, value, MixerControlRole.HOST_COLORED, enabled, touched, Optional.of (color), 0.65, 0.9); }
+    private static MixerControl control (final int column, final MixerControl.Kind kind, final String label, final String value, final double position, final boolean enabled, final RgbColor color)
+    { return new MixerControl (column, kind, label, position, -1, value, enabled, ParameterAutomation.NONE, color, METER); }
 
     private static GlobalMixerPagePresentation.Control global (final int column, final GlobalMixerPagePresentation.Widget widget, final String value, final double position, final boolean active, final RgbColor color)
-    { return new GlobalMixerPagePresentation.Control (column, widget, value, position, active, ParameterAutomation.NONE, color, 0.65, 0.9); }
+    { return new GlobalMixerPagePresentation.Control (column, widget, value, position, active, ParameterAutomation.NONE, color, METER); }
 
     private static TrackFooterPresentation.Cell footer (final int column, final String name, final DisplayIcon icon, final RgbColor color, final boolean selected, final boolean active, final boolean armed)
     { return new TrackFooterPresentation.Cell (column, name, icon, color, selected, active, armed); }

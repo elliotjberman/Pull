@@ -248,7 +248,7 @@ class GlobalMixerControlsViewTest
         {
             this.role = role;
 
-            this.view = role == GlobalMixerControlsView.Role.SEND ? GlobalMixerControlsView.send (0, this.pages, new AutomationOverrides ()) : new GlobalMixerControlsView (role, this.pages, new AutomationOverrides ());
+            this.view = role == GlobalMixerControlsView.Role.SEND ? GlobalMixerControlsView.send (0, this.pages, new AutomationOverrides (), new MeterPeaks ()) : new GlobalMixerControlsView (role, this.pages, new AutomationOverrides (), new MeterPeaks ());
             this.layout = new ControllerLayoutSnapshot (7, "PLAY", role == GlobalMixerControlsView.Role.SEND ? "SEND1" : role.name (), false, false, 0, GridPressureConfiguration.OFF);
             this.pages.select (this.pages.resolve (this.layout.modeId ()));
             this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (role.name (), List.of (this.view, new CurrentTrackFooterView (this.pages, new TrackToggles ()))));

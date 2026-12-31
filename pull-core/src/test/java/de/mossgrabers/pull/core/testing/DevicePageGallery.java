@@ -4,12 +4,11 @@ package de.mossgrabers.pull.core.testing;
 
 import de.mossgrabers.pull.core.api.DevicePageState;
 import de.mossgrabers.pull.core.api.DevicePageState.*;
-import de.mossgrabers.pull.core.api.MixerControlKind;
-import de.mossgrabers.pull.core.api.MixerControlRole;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.api.output.ControllerDisplayScene;
 import de.mossgrabers.pull.core.api.output.RgbColor;
+import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.ui.component.ChoiceCell;
+import de.mossgrabers.pull.core.ui.page.MixerControl;
 import de.mossgrabers.pull.core.ui.page.DevicePageRenderer;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +25,7 @@ public final class DevicePageGallery
         Example (final String id, final String title, final String description, final ControllerDisplayScene display) { this (id, title, description, null, display); }
     }
 
-    private static ControllerDisplayScene banks (final List<MixerControlSnapshot> knobs, final String message)
+    private static ControllerDisplayScene banks (final List<MixerControl> knobs, final String message)
     {
         final List<String> menu = List.of ("On", "Parameters", "Expanded", "Chains", "Banks", "Pin Device", "Window", "Up");
         final List<String> pages = List.of ("Oscillator", "Filter", "Envelope", "Modulation", "FX", "Macros", "", "");
@@ -34,11 +33,11 @@ public final class DevicePageGallery
             DevicePageRenderer.row (index -> new ChoiceCell (pages.get (index), true, index == 2)), knobs, message).display ();
     }
 
-    private static List<MixerControlSnapshot> knobs (final boolean longNames)
+    private static List<MixerControl> knobs (final boolean longNames)
     {
-        return IntStream.range (0, 8).filter (index -> index != 6).mapToObj (index -> new MixerControlSnapshot (index, MixerControlKind.KNOB,
+        return IntStream.range (0, 8).filter (index -> index != 6).mapToObj (index -> MixerControl.knob (index,
             longNames ? "Unusually descriptive mod" : "Parameter " + (index + 1), index / 7.0, index == 2 ? 0.8 : -1, longNames ? "A very long host-formatted value and unit" : index * 12 + " %",
-            MixerControlRole.HOST_COLORED, index != 3, index == 2, Optional.of (new RgbColor (60, 160, 205)), 0, 0)).toList ();
+            index != 3, ParameterAutomation.NONE, new RgbColor (60, 160, 205))).toList ();
     }
 
     public static List<Example> examples ()

@@ -7,9 +7,7 @@ import de.mossgrabers.pull.core.runtime.curve.ReturnCurve;
 import de.mossgrabers.pull.core.api.*;
 import de.mossgrabers.pull.core.api.effect.CoreEffect;
 import de.mossgrabers.pull.core.api.event.*;
-import de.mossgrabers.pull.core.api.output.MixerControlsDisplay;
 import de.mossgrabers.pull.core.runtime.view.*;
-import de.mossgrabers.pull.core.ui.page.MixerDisplayScene;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
 import de.mossgrabers.pull.core.view.InputGestureRouter;
 import de.mossgrabers.pull.core.view.PageId;
@@ -28,6 +26,7 @@ final class PullControllerCore implements ControllerCore
     private PageNavigation pages;
     private ControllerPages catalog;
     private AutomationOverrides automationOverrides;
+    private MeterPeaks meterPeaks;
     private MasterTrackPageNavigation masterSelection;
     private BrowserPageNavigation browserPage;
     private CompiledWorkspace workspace;
@@ -69,6 +68,8 @@ final class PullControllerCore implements ControllerCore
         final ControllerLevelViews controls = new ControllerLevelViews (this.selection, this.playbackCoordinator, this.pages);
         this.automationOverrides = controls.automationOverrides ();
         this.automationOverrides.observe (snapshot);
+        this.meterPeaks = controls.meterPeaks ();
+        this.meterPeaks.observe (snapshot);
         this.catalog = new ControllerPages (this.selection, controls, this.pages, this.trackMixerPage);
         this.workspace = this.desiredWorkspace (snapshot);
         this.lifecycle = Lifecycle.RUNNING;
@@ -85,6 +86,7 @@ final class PullControllerCore implements ControllerCore
         Objects.requireNonNull (event, "event");
         Objects.requireNonNull (snapshot, "snapshot");
         this.automationOverrides.observe (snapshot);
+        this.meterPeaks.observe (snapshot);
         // The shell moves the Master knob itself and only reports it.
         if (event instanceof final ParameterMutationEvent mutation) this.automationOverrides.changed (mutation.target (), snapshot);
         this.gestures.beginEvent ();
@@ -158,12 +160,6 @@ final class PullControllerCore implements ControllerCore
     {
         this.requireRunning ();
         return new ControllerCheckpoint (this.selection.active (), this.selection.selectedDestination (), this.selection.pendingDestination (), this.playbackCoordinator.engineOwnerIdentity (), this.playbackCoordinator.engineOwnerPlaying (), this.trackMixerPage.inputOutputSelected (), this.trackMixerPage.sendOffset (), Optional.of (this.pages.state ())).encode ();
-    }
-
-    @Override
-    public MixerControlsDisplay renderMixerControls (final MixerControlsSnapshot snapshot)
-    {
-        return MixerDisplayScene.render (Objects.requireNonNull (snapshot, "snapshot"));
     }
 
     private CompiledWorkspace desiredWorkspace (final ControllerSnapshot snapshot)

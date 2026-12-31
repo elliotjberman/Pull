@@ -2,13 +2,12 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.ui.page;
 
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.ui.component.ChoiceCell;
 import java.util.List;
 
 /** Fully resolved display policy. It deliberately carries no input routes or light output. */
 public record DevicePagePresentation (List<ChoiceCell> upper, List<ChoiceCell> lower,
-                                      TrackFooterPresentation footer, List<MixerControlSnapshot> controls,
+                                      TrackFooterPresentation footer, List<MixerControl> controls,
                                       String heading, String message, List<ToggleCell> toggles)
 {
     public DevicePagePresentation

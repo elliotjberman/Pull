@@ -180,7 +180,7 @@ class SendMixerControlsViewTest
         private Fixture (final int sendIndex)
         {
             this.sendIndex = sendIndex;
-            this.view = GlobalMixerControlsView.send (sendIndex, this.pages, new AutomationOverrides ());
+            this.view = GlobalMixerControlsView.send (sendIndex, this.pages, new AutomationOverrides (), new MeterPeaks ());
             this.pages.select (this.pages.resolve ("SEND" + (sendIndex + 1)));
             this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("send", List.of (this.view, new CurrentTrackFooterView (this.pages, new TrackToggles ()))));
             this.workspace.start (this.snapshot ());

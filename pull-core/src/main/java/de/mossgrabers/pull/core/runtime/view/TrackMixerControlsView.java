@@ -63,14 +63,16 @@ public final class TrackMixerControlsView implements ControllerView
     private final TrackMixerPageState page;
     private final boolean normalResponse;
     private final AutomationOverrides overrides;
+    private final MeterPeaks peaks;
     private final List<AuthoritativeBooleanToggle<ParameterTargetRef>> sendEnabled = java.util.stream.IntStream.range (0, ParameterSlot.BANK_SIZE).mapToObj (ignored -> new AuthoritativeBooleanToggle<ParameterTargetRef> ()).toList ();
     private long pageRevision;
 
-    public TrackMixerControlsView (final TrackMixerPageState page, final boolean normalResponse, final AutomationOverrides overrides)
+    public TrackMixerControlsView (final TrackMixerPageState page, final boolean normalResponse, final AutomationOverrides overrides, final MeterPeaks peaks)
     {
         this.page = Objects.requireNonNull (page, "page");
         this.normalResponse = normalResponse;
         this.overrides = Objects.requireNonNull (overrides, "overrides");
+        this.peaks = Objects.requireNonNull (peaks, "peaks");
     }
 
     @Override public String id () { return "track-mixer-controls"; }
@@ -189,7 +191,7 @@ public final class TrackMixerControlsView implements ControllerView
     @Override
     public ViewOutput render (final ControllerSnapshot snapshot)
     {
-        final PageVisuals visuals = TrackMixerPageRenderer.render (MixerPageProjections.track (snapshot, this.page, this.normalResponse, this.overrides));
+        final PageVisuals visuals = TrackMixerPageRenderer.render (MixerPageProjections.track (snapshot, this.page, this.normalResponse, this.overrides, this.peaks));
         return new ViewOutput (visuals.lights (), Map.of (), visuals.display (), ControllerPadGridOverlay.inactive (), ControllerDisplayOverlay.inactive (), DesiredNotePerformance.inactive (), DesiredNoteRepeat.unowned (), DesiredControllerMappings.empty ());
     }
 
