@@ -67,7 +67,7 @@ public final class CoreCapabilities
 
     /** Generation-fenced launcher, scene and stop actions against the active bounded Session bank. */
     public static final String EFFECT_SESSION_BANK = "effect.session-bank";
-    /** Target-fenced loop and play range of the selected track's launcher clip. */
+    /** Target-fenced loop and play range of the selected track's launcher clip; v2 adds a temporary range the shell restores. */
     public static final String EFFECT_LAUNCHER_CLIP = "effect.launcher-clip";
 
     /** Bounded current-bank navigation and main-bank parent navigation. */

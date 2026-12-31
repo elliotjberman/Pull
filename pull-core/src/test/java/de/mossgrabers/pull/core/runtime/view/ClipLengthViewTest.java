@@ -22,6 +22,8 @@ class ClipLengthViewTest
     private static final ControlId BARS = PushControlIds.button ("SCENE1");
     private static final ControlId BEATS = PushControlIds.button ("SCENE2");
     private static final ControlId SIXTEENTHS = PushControlIds.button ("SCENE3");
+    private static final ControlId SHIFT = PushControlIds.button ("SHIFT");
+    private static final List<CoreEffect> RESTORE = List.of (new RestoreLauncherClipRangeEffect ());
 
     @Test
     void drawsTheLoopFromTheTopLeftAndWrapsToTheRowBelow ()
@@ -221,6 +223,81 @@ class ClipLengthViewTest
     }
 
     @Test
+    void aPadWithShiftLoopsItsPartUntilReleased ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 16);
+        f.playing = true;
+        f.edge (SHIFT, true);
+        assertEquals (List.of (f.temporary (4, 4)), f.edge (pad (1), true));
+        f.edge (SHIFT, false);
+        assertEquals (Set.of (1, 2, 3), f.lit (BLUE), "only the host changes the clip");
+        f.loop (4, 4);
+        assertEquals (Set.of (1), f.lit (GREEN));
+        assertEquals (Set.of (), f.lit (BLUE));
+        assertEquals (RESTORE, f.edge (pad (1), false), "Shift may go first");
+
+        f.loop (0, 16);
+        assertEquals (List.of (), f.edge (pad (2), true));
+        assertEquals (List.of (f.range (8, 4)), f.edge (pad (2), false), "without Shift the range stays");
+    }
+
+    @Test
+    void theLastPadPressedWithShiftIsTheOneThatLoops ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 16);
+        f.playing = true;
+        f.edge (SHIFT, true);
+        f.edge (pad (1), true);
+        assertEquals (List.of (f.temporary (8, 4)), f.edge (pad (2), true));
+        assertEquals (List.of (), f.edge (pad (1), false));
+        f.edge (SHIFT, false);
+        assertEquals (List.of (), f.edge (pad (3), true));
+        assertEquals (List.of (), f.edge (pad (3), false), "no range is chosen while a pad loops");
+        assertEquals (RESTORE, f.edge (pad (2), false));
+    }
+
+    @Test
+    void shiftDoesNothingWithoutAPlayingLoopOrDuringARangeGesture ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 16);
+        f.edge (SHIFT, true);
+        assertEquals (List.of (), f.edge (pad (1), true), "the clip is stopped");
+        assertEquals (List.of (), f.edge (pad (1), false));
+        f.playing = true;
+        f.transportPlaying = false;
+        assertEquals (List.of (), f.edge (pad (1), true));
+        f.edge (pad (1), false);
+        f.transportPlaying = true;
+        f.loopEnabled = false;
+        assertEquals (List.of (), f.edge (pad (1), true));
+        f.edge (pad (1), false);
+        f.loopEnabled = true;
+
+        f.edge (SHIFT, false);
+        f.edge (pad (0), true);
+        f.edge (SHIFT, true);
+        assertEquals (List.of (), f.edge (pad (1), true));
+        assertEquals (List.of (f.range (0, 8)), f.edge (pad (1), false));
+    }
+
+    @Test
+    void losingTheClipRestoresItAtOnce ()
+    {
+        final Fixture f = new Fixture ();
+        f.loop (0, 16);
+        f.playing = true;
+        f.edge (SHIFT, true);
+        f.edge (pad (1), true);
+        f.channelId = "other";
+        assertEquals (RESTORE, f.render ().effects ());
+        assertEquals (List.of (), f.edge (pad (1), false));
+        assertEquals (List.of (f.temporary (4, 4)), f.edge (pad (1), true));
+    }
+
+    @Test
     void withoutAClipPadsAreDarkAndDoNothing ()
     {
         final Fixture f = new Fixture ();
@@ -278,7 +355,12 @@ class ClipLengthViewTest
 
         SetLauncherClipRangeEffect range (final double start, final double length)
         {
-            return new SetLauncherClipRangeEffect (this.channelId, this.sceneIndex, start, length);
+            return new SetLauncherClipRangeEffect (this.channelId, this.sceneIndex, start, length, false);
+        }
+
+        SetLauncherClipRangeEffect temporary (final double start, final double length)
+        {
+            return new SetLauncherClipRangeEffect (this.channelId, this.sceneIndex, start, length, true);
         }
 
         List<CoreEffect> edge (final ControlId control, final boolean down)

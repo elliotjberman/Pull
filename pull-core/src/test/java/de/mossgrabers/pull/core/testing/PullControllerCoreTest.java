@@ -98,6 +98,7 @@ import de.mossgrabers.pull.core.api.effect.ReleaseClipTargetsEffect;
 import de.mossgrabers.pull.core.api.effect.ClipEffect;
 import de.mossgrabers.pull.core.api.effect.SceneEffect;
 import de.mossgrabers.pull.core.api.effect.SetSessionBankPositionEffect;
+import de.mossgrabers.pull.core.api.effect.RestoreLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect;
 import de.mossgrabers.pull.core.api.effect.SetTransportStateEffect;
 import de.mossgrabers.pull.core.api.effect.StopSessionBankEffect;
@@ -2718,7 +2719,14 @@ class PullControllerCoreTest
 
         host.controllerPad (thirdBar, true);
         host.controllerPad (thirdBar, false);
-        assertEquals (List.of (new SetLauncherClipRangeEffect ("audio", 2, 8, 4)), host.effects ().executionOrder ());
+        assertEquals (List.of (new SetLauncherClipRangeEffect ("audio", 2, 8, 4, false)), host.effects ().executionOrder ());
+
+        host.controllerButton (SHIFT_BUTTON, true);
+        host.controllerPad (thirdBar, true);
+        host.controllerButton (SHIFT_BUTTON, false);
+        host.controllerPad (thirdBar, false);
+        final List<CoreEffect> effects = host.effects ().executionOrder ();
+        assertEquals (List.of (new SetLauncherClipRangeEffect ("audio", 2, 8, 4, true), new RestoreLauncherClipRangeEffect ()), effects.subList (effects.size () - 2, effects.size ()));
 
         host.bridge (noteBridge ("PLAY", selectedTrack ("juno", 0, true, false), new NoteViewSnapshot ("juno", 0, ControllerNoteView.PLAY, false), DrumContextSnapshot.empty (), NoteRepeatSnapshot.empty ()));
         assertFalse (host.effects ().desiredBridgeSubscriptions ().includes (BridgeSubscription.LAUNCHER_CLIP));

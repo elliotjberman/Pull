@@ -14,8 +14,11 @@ import java.util.Objects;
  * @param sceneIndex Launcher slot of the clip on that track
  * @param start Start of the range in quarter notes
  * @param length Length of the range in quarter notes
+ * @param temporary Whether the clip gets its own range back at the next
+ *            {@link RestoreLauncherClipRangeEffect}, or when this core stops being the active one.
+ *            Another temporary range replaces this one and keeps that own range.
  */
-public record SetLauncherClipRangeEffect (String channelId, int sceneIndex, double start, double length) implements CoreEffect
+public record SetLauncherClipRangeEffect (String channelId, int sceneIndex, double start, double length, boolean temporary) implements CoreEffect
 {
     /**
      * Validate the range.
