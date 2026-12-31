@@ -45,8 +45,6 @@ public abstract class AbstractConfiguration implements Configuration
     public static final Integer      SCALES_IN_KEY                   = Integer.valueOf (2);
     /** ID for scale layout setting. */
     public static final Integer      SCALES_LAYOUT                   = Integer.valueOf (3);
-    /** ID for the type of VU meters setting. */
-    public static final Integer      VU_METER_TYPE                   = Integer.valueOf (4);
     /** ID for selecting the clip on launch setting. */
     public static final Integer      SELECT_CLIP_ON_LAUNCH           = Integer.valueOf (9);
     /** ID for drawing record stripes setting. */
@@ -241,7 +239,6 @@ public abstract class AbstractConfiguration implements Configuration
     private IEnumSetting                              scaleInKeySetting;
     private IEnumSetting                              scaleLayoutSetting;
     private IEnumSetting                              scaleSetting;
-    private IEnumSetting                              enableVUMetersSetting;
     private IEnumSetting                              accentActiveSetting;
     private IIntegerSetting                           accentValueSetting;
     private IIntegerSetting                           quantizeAmountSetting;
@@ -267,7 +264,6 @@ public abstract class AbstractConfiguration implements Configuration
     private String                                    scaleBase                           = "C";
     private boolean                                   scaleInKey                          = true;
     private String                                    scaleLayout                         = "4th ^";
-    private boolean                                   enableVUMeters                      = false;
     protected boolean                                 selectClipOnLaunch                  = true;
     protected boolean                                 drawRecordStripe                    = true;
     protected int                                     convertAftertouch                   = 0;
@@ -404,22 +400,6 @@ public abstract class AbstractConfiguration implements Configuration
     public String getScaleLayout ()
     {
         return this.scaleLayout;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public void setVUMetersEnabled (final boolean enabled)
-    {
-        this.setOnOffSetting (this.enableVUMetersSetting, enabled);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean isEnableVUMeters ()
-    {
-        return this.enableVUMeters;
     }
 
 
@@ -806,33 +786,6 @@ public abstract class AbstractConfiguration implements Configuration
     }
 
 
-    /**
-     * Activate the VU meters setting.
-     *
-     * @param settingsUI The settings
-     */
-    protected void activateEnableVUMetersSetting (final ISettingsUI settingsUI)
-    {
-        this.activateEnableVUMetersSetting (settingsUI, CATEGORY_WORKFLOW);
-    }
-
-
-    /**
-     * Activate the VU meters setting.
-     *
-     * @param settingsUI The settings
-     * @param category The name for the category
-     */
-    protected void activateEnableVUMetersSetting (final ISettingsUI settingsUI, final String category)
-    {
-        this.enableVUMetersSetting = settingsUI.getEnumSetting ("VU Meters", category, ON_OFF_OPTIONS, ON_OFF_OPTIONS[1]);
-        this.enableVUMetersSetting.addValueObserver (value -> {
-            this.enableVUMeters = "On".equals (value);
-            this.notifyObservers (VU_METER_TYPE);
-        });
-
-        this.isSettingActive.add (VU_METER_TYPE);
-    }
     /**
      * Activate the select clip on launch setting.
      *

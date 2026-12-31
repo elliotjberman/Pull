@@ -436,7 +436,7 @@ class SessionViewTest
             final var bank = new SessionBankSnapshot (this.generation, this.shape, this.trackOffset, this.sceneOffset, tracks, new SessionClipWindowSnapshot (this.shape, this.aligned, slots, scenes, extent, new BankNavigationSnapshot (this.sceneCount, true, true, true, true)));
             final var e = ControllerBridgeSnapshot.empty ();
             final var selected = track ("selected-" + this.selectedTrack).name ("Selected").selected (true).color (BLUE).build ();
-            final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127,
+            final var settings = new ControllerSettingsSnapshot (true, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127,
                 new SessionSettingsSnapshot (true, this.selectOnLaunch, this.recordAction, 16, this.stripe));
             final var bridge = new ControllerBridgeSnapshot (e.transport (), selected, bank, e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (),
                 new ProjectSnapshot (true, this.project, "Project", true, false, false, false), e.automation (), e.encoderConfiguration (), e.currentTrackBank (), e.transportSettings (), settings);

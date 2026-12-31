@@ -11,7 +11,7 @@ public enum ControllerStateScope
 {
     /** Parameter bindings selected by the active controller context. */
     ACTIVE_PARAMETERS,
-    /** Controller preferences such as VU-meter visibility. */
+    /** Controller preferences such as the scale or the ribbon function. */
     CONTROLLER_SETTINGS,
     /** Playback state in the active bounded Session window. */
     SESSION_PLAYBACK

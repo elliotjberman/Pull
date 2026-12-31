@@ -395,7 +395,7 @@ class ParameterSnapbackIntegrationTest
                 this.snapshot.drum (), parameters, this.snapshot.controllerMappingFeedback (),
                 this.snapshot.master (), this.snapshot.project (), this.snapshot.automation (),
                 this.snapshot.encoderConfiguration (), this.snapshot.currentTrackBank (), this.snapshot.transportSettings (),
-                subscriptions.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, SessionSettingsSnapshot.empty (), this.returnMillis, this.returnCurve) : ControllerSettingsSnapshot.empty ());
+                subscriptions.includes (BridgeSubscription.CONTROLLER_SETTINGS) ? new ControllerSettingsSnapshot (true, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, SessionSettingsSnapshot.empty (), this.returnMillis, this.returnCurve) : ControllerSettingsSnapshot.empty ());
             if (refreshed.equals (this.snapshot))
                 return false;
             this.snapshot = refreshed;

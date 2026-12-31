@@ -1,6 +1,6 @@
 # Pull architecture
 
-Working source: Core API 72, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
+Working source: Core API 73, checkpoint schema 6, Bitwig API 25. Migration is incomplete:
 core owns ordinary Push display pages and migrated controls; the inventory below names the
 remaining shell handlers. The optional Clip piano roll is deferred unchanged.
 

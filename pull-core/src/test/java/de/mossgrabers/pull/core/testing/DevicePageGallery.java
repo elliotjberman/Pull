@@ -69,7 +69,7 @@ public final class DevicePageGallery
         final List<Channel> channels = IntStream.range (0, 8).mapToObj (index -> new Channel (index != 6, "channel-" + index,
             (layer ? "Layer " : "Track ") + (index + 1), layer ? "LAYER" : index == 0 ? "GROUP" : "INSTRUMENT",
             new RgbColor (40 + index * 20, 160, 220 - index * 15), index == 1, index != 3, index == 3, index == 1, index == 1,
-            false, true, index == 0, index / 8.0, (7 - index) / 8.0)).toList ();
+            false, true, index == 0)).toList ();
         final List<Send> sends = IntStream.range (0, 8).mapToObj (index -> new Send (true, List.of ("Reverb", "Delay", "Chorus", "Echo", "Hall", "Space", "Slap", "Room").get (index), index, index != 2)).toList ();
         return new DevicePageState (kind, channels, channels.get (1), sends, new Selection (layer, 4, !layer, 9));
     }

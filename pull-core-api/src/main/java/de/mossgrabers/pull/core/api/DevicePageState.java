@@ -35,16 +35,14 @@ public record DevicePageState (Kind kind, List<Channel> channels, Channel select
 
     public record Channel (boolean exists, String id, String name, String type, RgbColor color,
                            boolean selected, boolean active, boolean muted, boolean soloed,
-                           boolean armed, boolean monitor, boolean autoMonitor, boolean groupExpanded,
-                           double vuLeft, double vuRight)
+                           boolean armed, boolean monitor, boolean autoMonitor, boolean groupExpanded)
     {
         public Channel
         {
             id = text (id); name = text (name); type = text (type);
             Objects.requireNonNull (color, "color");
-            normalized (vuLeft); normalized (vuRight);
         }
-        public static Channel empty () { return new Channel (false, "", "", "UNKNOWN", new RgbColor (0, 0, 0), false, false, false, false, false, false, false, false, 0, 0); }
+        public static Channel empty () { return new Channel (false, "", "", "UNKNOWN", new RgbColor (0, 0, 0), false, false, false, false, false, false, false, false); }
     }
 
     public record Send (boolean exists, String name, int position, boolean enabled)
@@ -66,9 +64,5 @@ public record DevicePageState (Kind kind, List<Channel> channels, Channel select
         Objects.requireNonNull (value, "text");
         if (value.length () > 1024) throw new IllegalArgumentException ("Observed text exceeds transport capacity");
         return value;
-    }
-    private static void normalized (final double value)
-    {
-        if (!Double.isFinite (value) || value < 0 || value > 1) throw new IllegalArgumentException ("Expected normalized observation");
     }
 }

@@ -8,26 +8,21 @@ import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.view.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Retained Mix-button entry, momentary return, and VU preference policy. */
+/** What the Mix button opens, and the page a held Mix returns to. */
 public final class TrackMixControlView implements ControllerView
 {
     private static final ControlId BUTTON = PushControlIds.button ("TRACK");
-    private static final ControlId SHIFT = PushControlIds.button ("SHIFT");
     private static final Set<String> GLOBAL_MODES = Set.of ("VOLUME", "PAN", "CROSSFADER", "SEND1", "SEND2", "SEND3", "SEND4", "SEND5", "SEND6", "SEND7", "SEND8");
     private static final Set<String> OTHER_LIT_MODES = Set.of ("TRACK", "TRACK_DETAILS", "REC_ARM");
     private static final ViewProfile PROFILE = ViewProfile.fixed ("default", Set.of (
         new SurfaceClaim (SurfaceArea.MIX_BUTTON, SurfaceClaim.Kind.EXCLUSIVE_INPUT),
-        new SurfaceClaim (SurfaceArea.MIX_BUTTON, SurfaceClaim.Kind.OUTPUT),
-        new SurfaceClaim (SurfaceArea.SHIFT_MODIFIER, SurfaceClaim.Kind.OBSERVE_INPUT)), Set.of ());
-    private static final Set<ControllerActionBinding> ACTIONS = Set.of (new ControllerActionBinding (BUTTON, InputKind.BUTTON, Set.of (
-        new ControllerActionIntent (ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)),
-        new ControllerActionIntent (ControllerActionId.SET_CONTROLLER_PREFERENCE, Set.of (ControllerStateScope.CONTROLLER_SETTINGS)))));
-    private final AuthoritativeBooleanToggle<String> vuToggle = new AuthoritativeBooleanToggle<> ();
+        new SurfaceClaim (SurfaceArea.MIX_BUTTON, SurfaceClaim.Kind.OUTPUT)), Set.of ());
+    private static final Set<ControllerActionBinding> ACTIONS = Set.of (new ControllerActionBinding (BUTTON, InputKind.BUTTON,
+        ControllerActionId.SWITCH_PARAMETER_CONTEXT, Set.of (ControllerStateScope.ACTIVE_PARAMETERS)));
     private final ButtonPresses presses = new ButtonPresses ();
     private final PageNavigation navigation;
 
@@ -37,8 +32,8 @@ public final class TrackMixControlView implements ControllerView
     @Override public ViewProfile profile () { return PROFILE; }
     @Override public Set<ControllerActionBinding> actionBindings () { return ACTIONS; }
     @Override public Set<BridgeSubscription> bridgeSubscriptions () { return Set.of (BridgeSubscription.CONTROLLER_SETTINGS, BridgeSubscription.CURRENT_TRACK_BANK); }
-    @Override public CoreExecutionRequirements executionRequirements () { return new CoreExecutionRequirements (this.vuToggle.pending ()); }
-    @Override public void deactivate () { this.presses.clear (); this.vuToggle.clear (); }
+    @Override public void deactivate () { this.presses.clear (); }
+    @Override public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot) { return this.presses.handle (event, snapshot); }
 
     @Override
     public InputTarget inputTarget (final ControlId control, final InputKind kind, final ControllerSnapshot snapshot)
@@ -62,26 +57,8 @@ public final class TrackMixControlView implements ControllerView
     @Override
     public ResolvedControllerAction resolveAction (final ControllerActionBinding binding, final ControllerInputEvent input, final ControllerSnapshot snapshot)
     {
-        // The variant and every target are fixed here; a later modifier or selection cannot retarget them.
-        if (snapshot.pressedControls ().contains (SHIFT))
-            return this.presses.begin (BUTTON, binding.intent (ControllerActionId.SET_CONTROLLER_PREFERENCE), new ButtonPresses.Press ().then (latest -> this.updateVu (latest, true)));
-        return this.presses.begin (BUTTON, binding.intent (ControllerActionId.SWITCH_PARAMETER_CONTEXT), this.pagePress (snapshot));
-    }
-
-    @Override
-    public List<CoreEffect> handle (final CoreEvent event, final ControllerSnapshot snapshot)
-    {
-        final List<CoreEffect> effects = new ArrayList<> (this.updateVu (snapshot, false));
-        effects.addAll (this.presses.handle (event, snapshot));
-        return List.copyOf (effects);
-    }
-
-    private List<CoreEffect> updateVu (final ControllerSnapshot snapshot, final boolean pressed)
-    {
-        final var settings = snapshot.bridge ().controllerSettings ();
-        if (!settings.available ()) { this.vuToggle.clear (); return List.of (); }
-        return this.vuToggle.update ("controller", settings.vuMetersEnabled (), snapshot.monotonicTimeNanos (), pressed,
-            (target, enabled) -> new SetControllerBooleanSettingEffect (SetControllerBooleanSettingEffect.Setting.VU_METERS, enabled.booleanValue ()));
+        // Every target is fixed here; a later selection cannot retarget the press.
+        return this.presses.begin (BUTTON, binding.intent (), this.pagePress (snapshot));
     }
 
     @Override

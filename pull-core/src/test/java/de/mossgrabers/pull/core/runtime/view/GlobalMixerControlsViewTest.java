@@ -175,14 +175,14 @@ class GlobalMixerControlsViewTest
     {
         final Fixture fixture = new Fixture (GlobalMixerControlsView.Role.VOLUME);
         fixture.modulated = 900;
-        final CoreResult enabled = fixture.workspace.activate (fixture.snapshot ());
+        final CoreResult silent = fixture.workspace.activate (fixture.snapshot ());
         final double meterTop = 160.0 / 12 + 4 + 28;
-        assertEquals (16, enabled.desiredOutput ().display ().commands ().stream ().filter (command -> command instanceof DisplayCommand.Rectangle rectangle && rectangle.width () == 18 && rectangle.y () == meterTop).count ());
-        fixture.vu = true;
+        assertEquals (16, silent.desiredOutput ().display ().commands ().stream ().filter (command -> command instanceof DisplayCommand.Rectangle rectangle && rectangle.width () == 18 && rectangle.y () == meterTop).count ());
+        fixture.playing = true;
         final var meters = fixture.workspace.activate (fixture.snapshot ()).desiredOutput ().display ();
-        assertNotEquals (enabled.desiredOutput ().display (), meters);
+        assertNotEquals (silent.desiredOutput ().display (), meters);
         assertEquals (8, meters.commands ().stream ().filter (command -> command instanceof DisplayCommand.Rectangle rectangle && rectangle.width () == 13 && rectangle.height () == 1).count ());
-        assertEquals (1, texts (enabled).stream ().filter ("Volume"::equals).count (), "Volume appears only in the page menu, not repeated over every track");
+        assertEquals (1, texts (silent).stream ().filter ("Volume"::equals).count (), "Volume appears only in the page menu, not repeated over every track");
     }
 
     @Test
@@ -230,7 +230,7 @@ class GlobalMixerControlsViewTest
         private ControllerLayoutSnapshot layout;
         private double value = 512;
         private double modulated = -1;
-        private boolean vu;
+        private boolean playing;
         private boolean writing;
         private boolean settingsAvailable = true;
         private boolean parametersAvailable = true;
@@ -279,11 +279,11 @@ class GlobalMixerControlsViewTest
             {
                 if (this.parametersAvailable) parameters.put (this.slot (index), new ParameterTargetSnapshot (this.target (index), "Parameter", this.value, this.modulated, "-6.0 dB", 128, 0, Optional.empty (), this.classified ? new ParameterTargetIdentitySnapshot ("channel-" + this.role.name ().toLowerCase (java.util.Locale.ROOT), this.aligned ? "track-" + index : "different-" + index, 0, 0) : ParameterTargetIdentitySnapshot.empty ()));
                 tracks.add (track ("track-" + index).name ("Track " + index).position (index).type (TrackType.AUDIO).selected (index == 0).color (COLOR).build ());
-                meters.add (new TrackMeterSnapshot ((index + 1) / 8.0, (8 - index) / 8.0));
+                meters.add (!this.playing ? TrackMeterSnapshot.silent () : new TrackMeterSnapshot ((index + 1) / 8.0, (8 - index) / 8.0));
             }
             final List<CursorSendBankSnapshot.Send> sends = new ArrayList<> ();
             for (int index = 0; index < 8; index++) sends.add (new CursorSendBankSnapshot.Send (index < this.sendCount, index < this.sendCount ? "Send " + (index + 1) : ""));
-            final ControllerSettingsSnapshot settings = this.settingsAvailable ? new ControllerSettingsSnapshot (true, this.vu, "VOLUME", this.sendOffset, new CursorSendBankSnapshot ("pinned-cursor", 0, sends)) : ControllerSettingsSnapshot.empty ();
+            final ControllerSettingsSnapshot settings = this.settingsAvailable ? new ControllerSettingsSnapshot (true, "VOLUME", this.sendOffset, new CursorSendBankSnapshot ("pinned-cursor", 0, sends)) : ControllerSettingsSnapshot.empty ();
             final var empty = ControllerBridgeSnapshot.empty ();
             final TrackSnapshot selected = track (this.selectedId).name ("Other").type (TrackType.AUDIO).selected (true).active (false).armed (true).monitor (TrackMonitorMode.AUTO, false).color (COLOR).build ();
             final var bridge = new ControllerBridgeSnapshot (empty.transport (), selected, empty.sessionBank (), this.layout, empty.noteView (), empty.noteRepeat (), empty.drum (), new ParameterBridgeSnapshot (parameters, Map.of (), java.util.Set.of ()), empty.controllerMappingFeedback (), empty.master (), empty.project (), new AutomationSnapshot ("project", this.writing, true), this.configuration, bank ("effect-bank", 8, tracks, meters, "pinned-cursor", true, true), empty.transportSettings (), settings);
