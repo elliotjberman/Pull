@@ -272,7 +272,7 @@ class ControllerRuntimeEnvironmentTest
             new de.mossgrabers.pull.core.api.effect.NavigateTrackParentEffect ("track-a"),
             new de.mossgrabers.pull.core.api.effect.SetLauncherClipRangeEffect ("track-a", 0, 0, 4, false),
             new de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect ("main", de.mossgrabers.pull.core.api.effect.CurrentTrackNavigationEffect.Operation.TRACK_PAGE_NEXT),
-            new de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect.Setting.VU_METERS, true),
+            new de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerBooleanSettingEffect.Setting.ACCENT_ENABLED, true),
             new de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerIntegerSettingEffect.Setting.MIX_SEND_OFFSET, 4),
             new de.mossgrabers.pull.core.api.effect.SetControllerModeSettingEffect (de.mossgrabers.pull.core.api.effect.SetControllerModeSettingEffect.Setting.GLOBAL_MIX_MODE, "VOLUME"),
             new de.mossgrabers.pull.core.api.effect.SetApplicationLayoutEffect (new de.mossgrabers.pull.core.api.ApplicationUiContext ("project", "ARRANGE"), de.mossgrabers.pull.core.api.effect.SetApplicationLayoutEffect.Layout.MIX),

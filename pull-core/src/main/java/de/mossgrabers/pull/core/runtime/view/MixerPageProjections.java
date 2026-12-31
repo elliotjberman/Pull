@@ -132,7 +132,7 @@ final class MixerPageProjections
             final ParameterTargetSnapshot parameter = snapshot.bridge ().encoderConfiguration ().available () ? ParameterAlignment.target (snapshot, new ParameterSlot (ParameterBankId.TRACK_CROSSFADE, index)) : null;
             if (parameter == null) continue;
             final DevicePageState.Channel track = tracks.get (index);
-            controls.add (knob (snapshot, overrides, index, MixerControlKind.KNOB, "Crossfader", parameter, track.active (), track.color (), new TrackMeterSnapshot (track.vuLeft (), track.vuRight ())));
+            controls.add (knob (snapshot, overrides, index, MixerControlKind.KNOB, "Crossfader", parameter, track.active (), track.color (), TrackMeterSnapshot.silent ()));
         }
         return controls;
     }
@@ -214,8 +214,8 @@ final class MixerPageProjections
                 }
                 controls.add (new GlobalMixerPagePresentation.Control (index, widget, displayed,
                     ratio ((parameter.modulatedValue () == -1 ? parameter.value () : parameter.modulatedValue ()) / upper), active, overrides.of (parameter, snapshot), track.color (),
-                    snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? meter.left () * (upper - 1) / upper : 0,
-                    snapshot.bridge ().controllerSettings ().vuMetersEnabled () ? meter.right () * (upper - 1) / upper : 0));
+                    meter.left () * (upper - 1) / upper,
+                    meter.right () * (upper - 1) / upper));
             }
         }
         return new GlobalMixerPagePresentation (menu.stream ().map (entry -> new GlobalMixerPagePresentation.MenuItem (entry.text (), entry.selected (), entry.arrow ())).toList (), controls);

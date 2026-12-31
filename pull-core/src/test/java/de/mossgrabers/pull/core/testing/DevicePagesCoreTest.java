@@ -541,7 +541,7 @@ class DevicePagesCoreTest
             while (tracks.size () < 8) tracks.add (TrackSnapshot.empty ());
             final var bank = new CurrentTrackBankSnapshot ("main", 0, tracks, java.util.Collections.nCopies (8, TrackMeterSnapshot.silent ()), "track-1", false, false,
                 BankNavigationSnapshot.empty (), BankNavigationSnapshot.empty (), 0);
-            final var settings = new ControllerSettingsSnapshot (true, false, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, SessionSettingsSnapshot.empty (),
+            final var settings = new ControllerSettingsSnapshot (true, "VOLUME", 0, CursorSendBankSnapshot.empty (), false, 127, SessionSettingsSnapshot.empty (),
                 ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), 0, "Linear", List.of (), ScaleSettingsSnapshot.empty ());
             final var device = new SelectedDeviceSnapshot (new DeviceLocation ("track-1", this.chain, this.selected), this.on, this.nested, this.layers, this.pages, this.parameterPage, this.chains, "");
             return new ControllerBridgeSnapshot (e.transport (), tracks.get (0), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (),

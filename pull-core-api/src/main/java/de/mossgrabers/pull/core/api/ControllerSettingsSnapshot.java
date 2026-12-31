@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** Observed controller preferences and existing model-cursor send metadata, sampled only on request. */
-public record ControllerSettingsSnapshot (boolean available, boolean vuMetersEnabled, String globalMixMode, int mixSendOffset, CursorSendBankSnapshot cursorSends, boolean accentEnabled, int accentVelocity, SessionSettingsSnapshot session, ControllerHardwareSettingsSnapshot hardware, RibbonSettingsSnapshot ribbon, int parameterReturnMillis, String parameterReturnCurve, List<RgbColor> trackPalette, ScaleSettingsSnapshot scales)
+public record ControllerSettingsSnapshot (boolean available, String globalMixMode, int mixSendOffset, CursorSendBankSnapshot cursorSends, boolean accentEnabled, int accentVelocity, SessionSettingsSnapshot session, ControllerHardwareSettingsSnapshot hardware, RibbonSettingsSnapshot ribbon, int parameterReturnMillis, String parameterReturnCurve, List<RgbColor> trackPalette, ScaleSettingsSnapshot scales)
 {
     public ControllerSettingsSnapshot
     {
@@ -24,41 +24,41 @@ public record ControllerSettingsSnapshot (boolean available, boolean vuMetersEna
             throw new IllegalArgumentException ("invalid controller settings");
     }
 
-    public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final ControllerHardwareSettingsSnapshot hardware, final RibbonSettingsSnapshot ribbon, final int parameterReturnMillis, final String parameterReturnCurve)
+    public ControllerSettingsSnapshot (final boolean available, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final ControllerHardwareSettingsSnapshot hardware, final RibbonSettingsSnapshot ribbon, final int parameterReturnMillis, final String parameterReturnCurve)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, hardware, ribbon, parameterReturnMillis, parameterReturnCurve, List.of (), ScaleSettingsSnapshot.empty ());
+        this (available, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, hardware, ribbon, parameterReturnMillis, parameterReturnCurve, List.of (), ScaleSettingsSnapshot.empty ());
     }
 
-    public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final int parameterReturnMillis, final String parameterReturnCurve)
+    public ControllerSettingsSnapshot (final boolean available, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final int parameterReturnMillis, final String parameterReturnCurve)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), parameterReturnMillis, parameterReturnCurve);
+        this (available, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), parameterReturnMillis, parameterReturnCurve);
     }
 
-    public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final ControllerHardwareSettingsSnapshot hardware, final RibbonSettingsSnapshot ribbon)
+    public ControllerSettingsSnapshot (final boolean available, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session, final ControllerHardwareSettingsSnapshot hardware, final RibbonSettingsSnapshot ribbon)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, hardware, ribbon, 0, "Linear");
+        this (available, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, hardware, ribbon, 0, "Linear");
     }
 
-    public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity)
+    public ControllerSettingsSnapshot (final boolean available, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, SessionSettingsSnapshot.empty (), ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty ());
+        this (available, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, SessionSettingsSnapshot.empty (), ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty ());
     }
 
-    public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session)
+    public ControllerSettingsSnapshot (final boolean available, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final SessionSettingsSnapshot session)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty ());
+        this (available, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, session, ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty ());
     }
 
-    public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final ControllerHardwareSettingsSnapshot hardware, final RibbonSettingsSnapshot ribbon)
+    public ControllerSettingsSnapshot (final boolean available, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends, final boolean accentEnabled, final int accentVelocity, final ControllerHardwareSettingsSnapshot hardware, final RibbonSettingsSnapshot ribbon)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, SessionSettingsSnapshot.empty (), hardware, ribbon);
+        this (available, globalMixMode, mixSendOffset, cursorSends, accentEnabled, accentVelocity, SessionSettingsSnapshot.empty (), hardware, ribbon);
     }
 
     /** Compatibility constructor for observations without Accent settings. */
-    public ControllerSettingsSnapshot (final boolean available, final boolean vuMetersEnabled, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends)
+    public ControllerSettingsSnapshot (final boolean available, final String globalMixMode, final int mixSendOffset, final CursorSendBankSnapshot cursorSends)
     {
-        this (available, vuMetersEnabled, globalMixMode, mixSendOffset, cursorSends, false, available ? 127 : 0);
+        this (available, globalMixMode, mixSendOffset, cursorSends, false, available ? 127 : 0);
     }
 
-    public static ControllerSettingsSnapshot empty () { return new ControllerSettingsSnapshot (false, false, "", 0, CursorSendBankSnapshot.empty ()); }
+    public static ControllerSettingsSnapshot empty () { return new ControllerSettingsSnapshot (false, "", 0, CursorSendBankSnapshot.empty ()); }
 }

@@ -121,8 +121,6 @@ public enum ButtonID
     BROWSE,
     /** The button to toggle markers. */
     MARKER,
-    /** The button to toggle VU meters. */
-    TOGGLE_VU,
     /** The zoom state button. */
     ZOOM,
     /** Toggle the display of clips in the display. */

@@ -201,7 +201,7 @@ class SelectedDeviceHostTest
                 case "getDrumPadBank" -> pads;
                 default -> null;
             });
-            this.host = new SelectedDeviceHost (cursor, pages, new DeviceLayersHost (device, new TwosComplementValueChanger (1024, 1), () -> true));
+            this.host = new SelectedDeviceHost (cursor, pages, new DeviceLayersHost (device, new TwosComplementValueChanger (1024, 1)));
         }
 
         private void apply (final Change change) { this.host.apply (new DeviceEffect (this.location (1), change)); }

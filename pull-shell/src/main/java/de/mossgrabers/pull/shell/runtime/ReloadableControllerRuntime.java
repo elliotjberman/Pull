@@ -199,7 +199,7 @@ public final class ReloadableControllerRuntime implements AutoCloseable
             cursorDevice.getParameterBank () instanceof final de.mossgrabers.bitwig.framework.daw.data.bank.ParameterBankImpl parameters)
         {
             selectedDevice = new SelectedDeviceHost (cursorDevice.getCursorDevice (), parameters.getRemoteControlsPage (),
-                new DeviceLayersHost (cursorDevice, valueChanger, surface.getConfiguration ()::isEnableVUMeters));
+                new DeviceLayersHost (cursorDevice, valueChanger));
             this.retainedDevicePages = new RetainedDevicePageHost (this.retainedCursors.pool (), new BitwigRetainedDevicePages (
                 cursorDevice.getCursorDevice (), parameters.getRemoteControlsPage (),
                 ((de.mossgrabers.bitwig.framework.daw.data.bank.LayerBankImpl) cursorDevice.getLayerBank ()).getNativeBank (),

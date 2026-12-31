@@ -49,18 +49,18 @@ class ControllerSettingsHostTest
     {
         final Fixture fixture = new Fixture ();
         final var before = fixture.host.snapshot ();
-        fixture.host.apply (fixture.host.prepare (new SetControllerBooleanSettingEffect (SetControllerBooleanSettingEffect.Setting.VU_METERS, true)));
+        fixture.host.apply (fixture.host.prepare (new SetControllerBooleanSettingEffect (SetControllerBooleanSettingEffect.Setting.ACCENT_ENABLED, true)));
         fixture.host.apply (fixture.host.prepare (new SetControllerIntegerSettingEffect (SetControllerIntegerSettingEffect.Setting.MIX_SEND_OFFSET, 4)));
         fixture.host.apply (fixture.host.prepare (new SetControllerModeSettingEffect (SetControllerModeSettingEffect.Setting.GLOBAL_MIX_MODE, "PAN")));
-        assertEquals (List.of ("vu:true", "offset:4", "mode:PAN"), fixture.configuration.commands);
+        assertEquals (List.of ("accent:true", "offset:4", "mode:PAN"), fixture.configuration.commands);
         assertEquals (before, fixture.host.snapshot (), "fake request submission does not advance observed preference values");
-        fixture.configuration.vu = true;
+        fixture.configuration.accent = true;
         fixture.configuration.offset = 4;
         fixture.configuration.mode = Modes.PAN;
         fixture.configuration.returnMillis = 10000;
         fixture.configuration.returnCurve = "Ease-out";
         final var after = fixture.host.snapshot ();
-        assertTrue (after.vuMetersEnabled ());
+        assertTrue (after.accentEnabled ());
         assertEquals (4, after.mixSendOffset ());
         assertEquals ("PAN", after.globalMixMode ());
         assertEquals (10000, after.parameterReturnMillis ());
@@ -237,7 +237,6 @@ class ControllerSettingsHostTest
     private static final class Configuration extends PushConfiguration
     {
         private final List<String> commands = new ArrayList<> ();
-        private boolean vu;
         private boolean accent;
         private int velocity = 127;
         private int offset;
@@ -259,10 +258,8 @@ class ControllerSettingsHostTest
         @Override public int getFixedAccentValue () { return this.velocity; }
         @Override public void setAccentEnabled (final boolean enabled) { this.commands.add ("accent:" + enabled); }
         @Override public void setFixedAccentValue (final int velocity) { this.commands.add ("velocity:" + velocity); }
-        @Override public boolean isEnableVUMeters () { return this.vu; }
         @Override public int getMixSendOffset () { return this.offset; }
         @Override public Modes getGlobalMixMode () { return this.mode; }
-        @Override public void setVUMetersEnabled (final boolean value) { this.commands.add ("vu:" + value); }
         @Override public void setMixSendOffset (final int value) { this.commands.add ("offset:" + value); }
         @Override public void setGlobalMixMode (final Modes value) { this.commands.add ("mode:" + value); }
         @Override public int getDisplayBrightness () { return this.display; }

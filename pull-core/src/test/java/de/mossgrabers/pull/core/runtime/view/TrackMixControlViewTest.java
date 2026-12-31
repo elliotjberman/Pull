@@ -53,22 +53,14 @@ class TrackMixControlViewTest
     }
 
     @Test
-    void shiftIsFrozenAtBeginAndVuWritesSerializeAgainstObservedSettings ()
+    void shiftDoesNotChangeWhatMixDoes ()
     {
         final Fixture f = new Fixture ();
         f.shift = true;
-        final var action = f.resolve ();
-        assertEquals (ControllerActionId.SET_CONTROLLER_PREFERENCE, action.intent ().action ());
-        assertEquals (Set.of (ControllerStateScope.CONTROLLER_SETTINGS), action.intent ().invalidates ());
-        f.shift = false;
-        assertEquals (List.of (new SetControllerBooleanSettingEffect (SetControllerBooleanSettingEffect.Setting.VU_METERS, true)), f.dispatch (action).effects ());
-        assertTrue (f.edge (InputPhase.LONG).effects ().isEmpty ());
-        assertTrue (f.edge (InputPhase.END).effects ().isEmpty ());
-        f.shift = true;
         assertTrue (f.edge (InputPhase.BEGIN).effects ().isEmpty ());
-        f.edge (InputPhase.END);
-        f.vu = true;
-        assertEquals (List.of (new SetControllerBooleanSettingEffect (SetControllerBooleanSettingEffect.Setting.VU_METERS, false)), f.tick ().effects ());
+        assertEquals ("PAN", f.navigation.legacyAlias ());
+        assertTrue (f.edge (InputPhase.END).effects ().isEmpty ());
+        assertEquals ("PAN", f.navigation.legacyAlias ());
     }
 
     @Test
@@ -150,7 +142,6 @@ class TrackMixControlViewTest
         private boolean selected = true;
         private boolean bankAvailable = true;
         private boolean shift;
-        private boolean vu;
         private long sequence;
         private long time;
 
@@ -169,7 +160,7 @@ class TrackMixControlViewTest
             tracks.set (0, track (this.channel).name ("First").type (TrackType.AUDIO).selected (this.selected).color (new RgbColor (10, 20, 30)).build ());
             final var bank = this.bankAvailable ? bank ("main", 0, tracks, "", false, false) : CurrentTrackBankSnapshot.empty ();
             final var layout = new ControllerLayoutSnapshot (this.generation, "PLAY", this.mode, false, false, 0, GridPressureConfiguration.OFF, DesiredNoteInputTranslation.unowned (), this.activeMode, "OLDER", this.temporary);
-            final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), empty.sessionBank (), layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank, empty.transportSettings (), new ControllerSettingsSnapshot (true, this.vu, "PAN", 0, CursorSendBankSnapshot.empty ()));
+            final var bridge = new ControllerBridgeSnapshot (empty.transport (), empty.selectedTrack (), empty.sessionBank (), layout, empty.noteView (), empty.noteRepeat (), empty.drum (), empty.parameters (), empty.controllerMappingFeedback (), empty.master (), empty.project (), empty.automation (), empty.encoderConfiguration (), bank, empty.transportSettings (), new ControllerSettingsSnapshot (true, "PAN", 0, CursorSendBankSnapshot.empty ()));
             return new ControllerSnapshot (this.sequence, this.time, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge, ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.shift ? Set.of (PushControlIds.button ("SHIFT")) : Set.of (), Set.of ());
         }
     }
