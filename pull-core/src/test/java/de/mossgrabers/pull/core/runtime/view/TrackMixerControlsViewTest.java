@@ -169,7 +169,7 @@ class TrackMixerControlsViewTest
     {
         private final TrackMixerPageState state = new TrackMixerPageState ();
         private final RoutedWorkspace workspace;
-        private Fixture (final boolean normal) { this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Track", List.of (new TrackMixerControlsView (this.state, normal, new AutomationOverrides ()), new CurrentTrackFooterView (PageNavigation.defaults (), new TrackToggles ())))); }
+        private Fixture (final boolean normal) { this.workspace = new RoutedWorkspace (CompiledWorkspace.compile ("Track", List.of (new TrackMixerControlsView (this.state, normal, new AutomationOverrides (), new MeterPeaks ()), new CurrentTrackFooterView (PageNavigation.defaults (), new TrackToggles ())))); }
         private CoreResult page (final int index, final ControllerSnapshot snapshot)
         {
             final var event = new ControllerInputEvent (1, 1, upper (index), InputKind.BUTTON, InputPhase.BEGIN, 127);

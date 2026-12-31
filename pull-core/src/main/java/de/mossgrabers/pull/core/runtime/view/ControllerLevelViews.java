@@ -23,6 +23,7 @@ public final class ControllerLevelViews
     private final List<ControllerView> automationPage;
     private final TrackToggles trackToggles = new TrackToggles ();
     private final AutomationOverrides automationOverrides = new AutomationOverrides ();
+    private final MeterPeaks meterPeaks = new MeterPeaks ();
     private final ControllerView rawPitchBend = new RawPitchBendView ();
 
 
@@ -100,6 +101,10 @@ public final class ControllerLevelViews
 
     /** Shared by every page which shows parameters. */
     public AutomationOverrides automationOverrides () { return this.automationOverrides; }
+
+
+    /** Shared by every page which shows meters. */
+    public MeterPeaks meterPeaks () { return this.meterPeaks; }
 
 
     /** Fixed full-display page with the current project's metronome and pre-roll settings. */

@@ -2,7 +2,7 @@
 // Licensed under LGPLv3 - http://www.gnu.org/licenses/lgpl-3.0.txt
 package de.mossgrabers.pull.core.ui.page;
 
-import de.mossgrabers.pull.core.api.output.MixerControlDisplay;
+import de.mossgrabers.pull.core.ui.PageStyle;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.api.output.DisplayTextFit;
 import de.mossgrabers.pull.core.ui.component.ParameterValue;
@@ -14,7 +14,7 @@ import de.mossgrabers.pull.core.ui.component.BipolarSlider;
 /** Shared mixer typography, widget geometry and meter thresholds. */
 public final class MixerControlStyle
 {
-    public static final double  COLUMN_WIDTH           = MixerControlDisplay.WIDTH;
+    public static final double  COLUMN_WIDTH           = PageStyle.COLUMN_WIDTH;
     public static final double  CONTENT_LEFT           = 8.0;
     public static final double  LABEL_TOP              = 18.0;
     public static final double  LABEL_HEIGHT           = 20.0;
@@ -46,7 +46,6 @@ public final class MixerControlStyle
     public static final RgbColor GREEN       = new RgbColor (0, 255, 0);
     public static final RgbColor ORANGE      = new RgbColor (255, 80, 0);
     public static final RgbColor RED         = new RgbColor (255, 0, 0);
-    public static final RgbColor PROJECT_MACRO = new RgbColor (132, 214, 255);
 
     public static final VerticalMeter.Style LEVEL_METER = new VerticalMeter.Style (METER_WIDTH, FADER_HEIGHT);
     public static final FaderMarker.Style VOLUME_FADER = new FaderMarker.Style (FADER_HEIGHT, FADER_MARKER_WIDTH, FADER_LINE_WIDTH, 0);

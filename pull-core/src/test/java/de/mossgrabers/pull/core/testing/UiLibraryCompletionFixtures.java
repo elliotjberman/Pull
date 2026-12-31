@@ -78,7 +78,7 @@ public final class UiLibraryCompletionFixtures
     private static GlobalMixerPagePresentation.Control control (final int column, final GlobalMixerPagePresentation.Widget widget,
         final String text, final double value, final boolean active, final double left, final double right)
     {
-        return new GlobalMixerPagePresentation.Control (column, widget, text, value, active, ParameterAutomation.NONE, BLUE, left, right);
+        return new GlobalMixerPagePresentation.Control (column, widget, text, value, active, ParameterAutomation.NONE, BLUE, new VerticalMeter.Stereo (new VerticalMeter.Reading (left, left, false), new VerticalMeter.Reading (right, right, false)));
     }
 
     public static List<Component> components ()
@@ -91,7 +91,7 @@ public final class UiLibraryCompletionFixtures
             final String id = value == 0 ? "minimum" : value == 1 ? "maximum" : "midpoint";
             final String title = (value == 0 ? "Minimum" : value == 1 ? "Maximum" : "Midpoint") + " · " + (int) (100 * value) + "%";
             final List<DisplayCommand> meter = background (32, 88);
-            VerticalMeter.append (meter, 4, 4, value, DARK, List.of (
+            VerticalMeter.append (meter, 4, 4, new VerticalMeter.Reading (value, Math.min (1, value + 0.1), value == 1), DARK, List.of (
                 new VerticalMeter.Band (0, 0.75, BLUE),
                 new VerticalMeter.Band (0.75, 0.9, new RgbColor (255, 144, 0)),
                 new VerticalMeter.Band (0.9, 1, new RgbColor (255, 0, 0))), MixerControlStyle.LEVEL_METER);

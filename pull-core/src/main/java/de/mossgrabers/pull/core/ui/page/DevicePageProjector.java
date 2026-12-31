@@ -4,7 +4,6 @@ package de.mossgrabers.pull.core.ui.page;
 
 import de.mossgrabers.pull.core.api.DevicePageState;
 import de.mossgrabers.pull.core.api.DevicePageState.*;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.api.output.DisplayIcon;
 import de.mossgrabers.pull.core.ui.component.ChoiceCell;
 import de.mossgrabers.pull.core.ui.component.TextContent;
@@ -17,7 +16,7 @@ public final class DevicePageProjector
 {
     private DevicePageProjector () { }
 
-    static DevicePagePresentation project (final DevicePageState state, final List<MixerControlSnapshot> controls, final boolean trackSettingsObserved)
+    static DevicePagePresentation project (final DevicePageState state, final List<MixerControl> controls, final boolean trackSettingsObserved)
     {
         final List<ChoiceCell> upper = new ArrayList<> (Collections.nCopies (8, choice ("", false)));
         final List<ChoiceCell> lower = new ArrayList<> (Collections.nCopies (8, choice ("", false)));

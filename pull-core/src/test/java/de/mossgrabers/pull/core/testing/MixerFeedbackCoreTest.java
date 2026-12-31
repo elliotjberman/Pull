@@ -7,6 +7,8 @@ import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.runtime.PullCoreProvider;
+import de.mossgrabers.pull.core.ui.PageStyle;
+import de.mossgrabers.pull.core.ui.component.VerticalMeter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,9 +21,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
-/** Automation dots on every page with parameters, from host state and knob input to drawn output. */
-class AutomationDotCoreTest
+/** Automation dots and meters on every page which has them, from host state and knob input to drawn output. */
+class MixerFeedbackCoreTest
 {
     private static final RgbColor ACTIVE = new RgbColor (143, 164, 255);
     private static final RgbColor OVERRIDDEN = new RgbColor (39, 217, 39);
@@ -40,6 +44,7 @@ class AutomationDotCoreTest
     private boolean writing;
     private boolean playing = true;
     private boolean touched;
+    private double level;
 
     @BeforeEach
     void openMacros ()
@@ -186,6 +191,78 @@ class AutomationDotCoreTest
         assertEquals (BOTH_ACTIVE, this.dots (), "nothing is recorded while stopped");
     }
 
+    @ParameterizedTest
+    @ValueSource (strings = { "TRACK", "VOLUME", "MASTER", "DEVICE_LAYER", "DEVICE_LAYER_VOLUME" })
+    void aLineStaysAtThePeakForAMomentAndThenFallsToTheLevel (final String page)
+    {
+        this.open (page);
+        this.level (0.9);
+        this.level (0.2);
+        this.after (900);
+        assertEquals (0.9, this.line (), 0.01);
+        this.after (600);
+        assertEquals (0.65, this.line (), 0.01, "half a second into the fall");
+        this.level (0.8);
+        assertEquals (0.8, this.line (), 0.01, "a louder moment lifts it again");
+        this.level (0);
+        this.after (2000);
+        assertEquals (0.3, this.line (), 0.01, "it falls in silence too");
+        this.after (1000);
+        assertEquals (0, this.line ());
+        assertFalse (this.capped ());
+        this.level (0.03);
+        assertEquals (0, this.line (), "idle noise draws no line");
+    }
+
+    @ParameterizedTest
+    @ValueSource (strings = { "TRACK", "VOLUME", "MASTER", "DEVICE_LAYER", "DEVICE_LAYER_VOLUME" })
+    void aCapMarksWhatClippedUntilPlaybackStartsAgain (final String page)
+    {
+        this.open (page);
+        this.level (0.99);
+        assertFalse (this.capped ());
+        this.level (1);
+        this.level (0);
+        this.after (60_000);
+        this.open ("SCALES");
+        this.open (page);
+        assertTrue (this.capped ());
+        this.playing = false;
+        this.observe ();
+        assertTrue (this.capped (), "stopping leaves time to look");
+        this.playing = true;
+        this.observe ();
+        assertFalse (this.capped ());
+        this.level (1);
+        this.level (0);
+        this.project = "project-b";
+        this.observe ();
+        assertFalse (this.capped ());
+    }
+
+    @ParameterizedTest
+    @ValueSource (strings = { "TRACK", "VOLUME", "MASTER" })
+    void clippingIsNoticedWhileAnotherPageIsOpen (final String page)
+    {
+        this.open ("SCALES");
+        this.level (1);
+        this.level (0);
+        this.open (page);
+        assertTrue (this.capped ());
+    }
+
+    private void level (final double level)
+    {
+        this.level = level;
+        this.observe ();
+    }
+
+    private void after (final int milliseconds)
+    {
+        this.host.advance (Duration.ofMillis (milliseconds));
+        this.observe ();
+    }
+
     private void open (final String page)
     {
         this.page = page;
@@ -219,12 +296,12 @@ class AutomationDotCoreTest
         final var parameters = new ParameterBridgeSnapshot (slots, Map.of (), this.touched ? Set.of (slots.get (ParameterSlot.projectRemote (0)).target ()) : Set.of ());
         final List<TrackSnapshot> tracks = List.of (TestTrack.track ("track-0").selected (true).build (), TestTrack.track ("track-1").position (1).build ());
         final var crossfade = new DevicePageState (DevicePageState.Kind.CROSSFADE, List.of (channel (0), channel (1)), channel (0), List.of (), DevicePageState.Selection.empty ());
-        final var layers = new DeviceLayersSnapshot (false, 0, 2, List.of (layer (0), layer (1)), List.of ());
+        final var layers = new DeviceLayersSnapshot (false, 0, 2, List.of (this.layer (0), this.layer (1)), List.of ());
         final var device = new SelectedDeviceSnapshot (new DeviceLocation ("track-0", List.of ("Device"), 0), Set.of (), false, true, List.of ("Page"), 0, List.of ("Chain"), this.deviceOwner);
         final var e = ControllerBridgeSnapshot.empty ();
         this.host.bridge (new ControllerBridgeSnapshot (new TransportSnapshot (true, true, this.playing, false, false, false, false, false, false, 120, 0, 4, 4), tracks.get (0), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), parameters, e.controllerMappingFeedback (),
-            new MasterSnapshot (true, this.project, "Project", true, false, false, false, false, "Master", new RgbColor (0, 100, 200), true, true, false, 0, 0), e.project (),
-            new AutomationSnapshot (this.project, this.writing, false, AutomationWriteMode.TOUCH, this.overridden), new EncoderConfigurationSnapshot (true, 1024, 10, 0, -90), TestTrack.bank ("main", 0, tracks, "track-0", false, false),
+            new MasterSnapshot (true, this.project, "Project", true, false, false, false, false, "Master", new RgbColor (0, 100, 200), true, true, false, (int) Math.round (this.level * 1023), 0), e.project (),
+            new AutomationSnapshot (this.project, this.writing, false, AutomationWriteMode.TOUCH, this.overridden), new EncoderConfigurationSnapshot (true, 1024, 10, 0, -90), TestTrack.bank ("main", 0, tracks, java.util.Collections.nCopies (8, this.levels ()), "track-0", false, false),
             e.transportSettings (), e.controllerSettings (), e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), "CROSSFADER".equals (this.page) ? new ControllerPageDisplaySnapshot (this.page, crossfade) : "GROOVE".equals (this.page) ? new ControllerPageDisplaySnapshot (this.page, new EditingPageState.Groove (true, List.of ())) : e.pageDisplay (), device, layers, e.launcherClip ()));
     }
 
@@ -241,9 +318,11 @@ class AutomationDotCoreTest
         return new DevicePageState.Channel (true, "track-" + index, "Track", "AUDIO", new RgbColor (50, 50, 50), index == 0, true, false, false, false, false, false, false);
     }
 
-    private static DeviceLayersSnapshot.Layer layer (final int index)
+    private TrackMeterSnapshot levels () { return new TrackMeterSnapshot (this.level, 0); }
+
+    private DeviceLayersSnapshot.Layer layer (final int index)
     {
-        return new DeviceLayersSnapshot.Layer ("layer-" + index, "Layer", new RgbColor (50, 50, 50), index == 0, true, true, TrackMeterSnapshot.silent ());
+        return new DeviceLayersSnapshot.Layer ("layer-" + index, "Layer", new RgbColor (50, 50, 50), index == 0, true, true, this.levels ());
     }
 
     private Map<Integer, RgbColor> dots ()
@@ -253,5 +332,25 @@ class AutomationDotCoreTest
             if (command instanceof final DisplayCommand.Circle circle && Set.of (ACTIVE, OVERRIDDEN, WRITING).contains (circle.color ()))
                 dots.put (Integer.valueOf ((int) circle.centerX () / 120), circle.color ());
         return dots;
+    }
+
+    /** The meter of the left side of the first control. */
+    private List<DisplayCommand.Rectangle> meter ()
+    {
+        final List<DisplayCommand.Rectangle> all = this.host.effects ().desiredOutput ().display ().commands ().stream ().filter (DisplayCommand.Rectangle.class::isInstance).map (DisplayCommand.Rectangle.class::cast).toList ();
+        final DisplayCommand.Rectangle first = all.stream ().filter (rectangle -> rectangle.width () > 13 && rectangle.width () < 30 && rectangle.height () > 70).findFirst ().orElseThrow ();
+        return all.stream ().filter (rectangle -> rectangle.x () == first.x () && rectangle.width () == first.width ()).toList ();
+    }
+
+    private double line ()
+    {
+        final List<DisplayCommand.Rectangle> meter = this.meter ();
+        return meter.stream ().filter (rectangle -> rectangle.height () == VerticalMeter.LINE_HEIGHT && rectangle.color ().equals (PageStyle.WHITE)).findFirst ().map (line -> 1 - (line.y () - meter.getFirst ().y ()) / meter.getFirst ().height ()).orElse (0.0);
+    }
+
+    private boolean capped ()
+    {
+        final List<DisplayCommand.Rectangle> meter = this.meter ();
+        return meter.getLast ().equals (new DisplayCommand.Rectangle (meter.getFirst ().x (), meter.getFirst ().y (), meter.getFirst ().width (), VerticalMeter.CAP_HEIGHT, VerticalMeter.CLIPPED));
     }
 }

@@ -4,6 +4,7 @@ package de.mossgrabers.pull.core.ui.page;
 
 import de.mossgrabers.pull.core.api.ParameterAutomation;
 import de.mossgrabers.pull.core.ui.PageStyle;
+import de.mossgrabers.pull.core.ui.component.VerticalMeter;
 
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import java.util.List;
@@ -27,7 +28,7 @@ public record GlobalMixerPagePresentation (List<MenuItem> menu, List<Control> co
         public MenuItem { Objects.requireNonNull (text, "text"); }
     }
     public record Control (int column, Widget widget, String displayedValue, double value, boolean active,
-        ParameterAutomation automation, RgbColor color, double vuLeft, double vuRight)
+        ParameterAutomation automation, RgbColor color, VerticalMeter.Stereo meter)
     {
         public Control
         {
@@ -36,7 +37,8 @@ public record GlobalMixerPagePresentation (List<MenuItem> menu, List<Control> co
             Objects.requireNonNull (displayedValue, "displayedValue");
             Objects.requireNonNull (automation, "automation");
             Objects.requireNonNull (color, "color");
-            if (!Double.isFinite (value) || value < 0 || value > 1 || !Double.isFinite (vuLeft) || vuLeft < 0 || vuLeft > 1 || !Double.isFinite (vuRight) || vuRight < 0 || vuRight > 1)
+            Objects.requireNonNull (meter, "meter");
+            if (!(value >= 0 && value <= 1))
                 throw new IllegalArgumentException ("Mixer values must be normalized");
         }
     }

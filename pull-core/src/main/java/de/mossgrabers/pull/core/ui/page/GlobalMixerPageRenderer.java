@@ -51,8 +51,8 @@ public final class GlobalMixerPageRenderer
             if (control.widget () == GlobalMixerPagePresentation.Widget.VOLUME)
             {
                 value (commands, left, MENU_HEIGHT + 3, control.displayedValue (), text, GlobalMixerPageStyle.VOLUME_VALUE);
-                VerticalMeter.append (commands, left + 10, GlobalMixerPageStyle.VOLUME_TOP, control.vuLeft (), accent, background, GlobalMixerPageStyle.VOLUME_METER);
-                VerticalMeter.append (commands, left + 31, GlobalMixerPageStyle.VOLUME_TOP, control.vuRight (), accent, background, GlobalMixerPageStyle.VOLUME_METER);
+                VerticalMeter.append (commands, left + 10, GlobalMixerPageStyle.VOLUME_TOP, control.meter ().left (), accent, background, GlobalMixerPageStyle.VOLUME_METER);
+                VerticalMeter.append (commands, left + 31, GlobalMixerPageStyle.VOLUME_TOP, control.meter ().right (), accent, background, GlobalMixerPageStyle.VOLUME_METER);
                 FaderMarker.append (commands, left + 75, GlobalMixerPageStyle.VOLUME_TOP, control.value (), accent, GlobalMixerPageStyle.VOLUME_FADER);
                 AutomationDot.onFader (commands, left + 75, GlobalMixerPageStyle.VOLUME_TOP, GlobalMixerPageStyle.VOLUME_FADER, control.automation ());
             }
@@ -62,8 +62,8 @@ public final class GlobalMixerPageRenderer
                 switch (control.widget ())
                 {
                     case SEND_VOLUME -> {
-                        VerticalMeter.append (commands, left + 8, 60, 0, accent, background, GlobalMixerPageStyle.SEND_METER);
-                        VerticalMeter.append (commands, left + 36, 60, 0, accent, background, GlobalMixerPageStyle.SEND_METER);
+                        VerticalMeter.append (commands, left + 8, 60, VerticalMeter.Reading.SILENT, accent, background, GlobalMixerPageStyle.SEND_METER);
+                        VerticalMeter.append (commands, left + 36, 60, VerticalMeter.Reading.SILENT, accent, background, GlobalMixerPageStyle.SEND_METER);
                         FaderMarker.append (commands, left + 80, 60, control.value (), accent, GlobalMixerPageStyle.SEND_FADER);
                         AutomationDot.onFader (commands, left + 80, 60, GlobalMixerPageStyle.SEND_FADER, control.automation ());
                     }

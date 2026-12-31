@@ -9,6 +9,7 @@ import de.mossgrabers.pull.core.api.output.DisplayTextAlignment;
 import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.testing.UiLibraryCompletionFixtures;
 import java.util.List;
+import de.mossgrabers.pull.core.ui.component.VerticalMeter;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,7 +23,7 @@ class GlobalMixerPageRendererTest
         final var menu = java.util.stream.IntStream.range (0, 8).mapToObj (index -> new GlobalMixerPagePresentation.MenuItem (hostName, index == 0, false)).toList ();
         for (final var widget: GlobalMixerPagePresentation.Widget.values ())
         {
-            final var controls = java.util.stream.IntStream.range (0, 8).mapToObj (index -> new GlobalMixerPagePresentation.Control (index, widget, hostValue, 1, true, ParameterAutomation.NONE, UiLibraryCompletionFixtures.BLUE, 1, 1)).toList ();
+            final var controls = java.util.stream.IntStream.range (0, 8).mapToObj (index -> new GlobalMixerPagePresentation.Control (index, widget, hostValue, 1, true, ParameterAutomation.NONE, UiLibraryCompletionFixtures.BLUE, new VerticalMeter.Stereo (new VerticalMeter.Reading (1, 1, true), new VerticalMeter.Reading (1, 1, true)))).toList ();
             final var page = new GlobalMixerPagePresentation (menu, controls);
             final var scene = assertDoesNotThrow (() -> GlobalMixerPageRenderer.render (page).display (), widget.name ());
             assertTrue (scene.commands ().stream ().anyMatch (command -> command instanceof final DisplayCommand.TextBox text && text.text ().equals ("dB")));

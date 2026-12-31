@@ -9,12 +9,8 @@ import de.mossgrabers.pull.core.api.CoreApi;
 import de.mossgrabers.pull.core.api.CoreDescriptor;
 import de.mossgrabers.pull.core.api.CoreProvider;
 import de.mossgrabers.pull.core.api.CoreResult;
-import de.mossgrabers.pull.core.api.MixerControlSnapshot;
 import de.mossgrabers.pull.core.api.StateEnvelope;
-import de.mossgrabers.pull.core.api.MixerControlsSnapshot;
 import de.mossgrabers.pull.core.api.event.CoreEvent;
-import de.mossgrabers.pull.core.api.output.MixerControlDisplay;
-import de.mossgrabers.pull.core.api.output.MixerControlsDisplay;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -217,45 +213,6 @@ final class RuntimeManager implements AutoCloseable
         this.applyCommittedResult (runtime.generation);
         this.reportSlowEvent (event, startedAt);
         return true;
-    }
-
-
-    /** Purely render a stable-data mixer overlay through the active child generation. */
-    MixerControlsDisplay renderMixerControls (final MixerControlsSnapshot snapshot)
-    {
-        this.requireRunningOnControllerThread ();
-        final MixerControlsSnapshot checkedSnapshot = Objects.requireNonNull (snapshot, "snapshot");
-        final ActiveCore runtime = this.active;
-        if (runtime == null || runtime.quarantined)
-            return MixerControlsDisplay.empty ();
-        final MixerControlsDisplay result;
-        try
-        {
-            result = Objects.requireNonNull (runtime.source.invokeWithContext ( () -> runtime.core.renderMixerControls (checkedSnapshot)), "ControllerCore.renderMixerControls result");
-        }
-        catch (final Throwable failure)
-        {
-            rethrowFatal (failure);
-            this.quarantineActive (runtime, sanitize (failure));
-            return MixerControlsDisplay.empty ();
-        }
-
-        try
-        {
-            for (final MixerControlDisplay control: result.controls ())
-            {
-                final MixerControlSnapshot requested = checkedSnapshot.controls ().stream ().filter (candidate -> candidate.column () == control.column ()).findFirst ().orElseThrow ( () -> new IllegalArgumentException ("Mixer renderer returned an unrequested column"));
-                if (requested.kind () != control.kind ())
-                    throw new IllegalArgumentException ("Mixer renderer changed the requested control kind");
-            }
-            return result;
-        }
-        catch (final Throwable failure)
-        {
-            rethrowFatal (failure);
-            this.warn ("Rejected mixer rendering from active core " + runtime.descriptor.buildId () + "; retained the active core: " + sanitize (failure));
-            return MixerControlsDisplay.empty ();
-        }
     }
 
 
