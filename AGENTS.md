@@ -13,7 +13,7 @@
 - `tools/studio` shows whether Elliot is in, who has the lease and who is waiting. When a change needs
   live verification, get in line with `studio use --push` instead of stopping with it pending, and run
   `studio done` when finished. Run `studio in` or `studio out` only when Elliot says so, and pass
-  `--elliot-asked` only when Elliot told you, in this session, to use Bitwig now.
+  `--realtime-assistant` only when Elliot asked you, in this session, to work in Bitwig with them now.
 - Read-only log and status inspection may proceed without the lease, but do not treat observations
   made during another owner's test as evidence for a different build.
 

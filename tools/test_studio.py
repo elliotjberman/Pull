@@ -166,14 +166,14 @@ class StudioTest(unittest.TestCase):
         eventually(lambda: self.studio()["protected"])
         self.assertFalse(self.has_lease("next"))
 
-    def test_an_agent_elliot_asked_for_borrows_the_lease(self):
+    def test_a_realtime_assistant_borrows_the_lease(self):
         self.studio("in")
         self.agent("patient", "--wait")
         eventually(self.waiting)
-        self.agent("asked", "--elliot-asked")
-        eventually(lambda: self.has_lease("asked"))
-        self.assertTrue(self.studio()["agent"]["asked"])
-        self.release("asked")
+        self.agent("assistant", "--realtime-assistant")
+        eventually(lambda: self.has_lease("assistant"))
+        self.assertTrue(self.studio()["agent"]["realtime_assistant"])
+        self.release("assistant")
         eventually(lambda: self.studio()["protected"])
         self.assertFalse(self.has_lease("patient"))
 
@@ -238,10 +238,10 @@ class StudioTest(unittest.TestCase):
         self.release("first")
         eventually(lambda: self.has_lease("second"))
 
-    def test_an_agent_elliot_asked_for_does_not_wait_for_the_screen(self):
+    def test_a_realtime_assistant_does_not_wait_for_the_screen(self):
         self.lock_screen()
-        self.agent("asked", "--elliot-asked")
-        eventually(lambda: self.has_lease("asked"))
+        self.agent("assistant", "--realtime-assistant")
+        eventually(lambda: self.has_lease("assistant"))
 
     def test_a_turn_that_needs_the_push_waits_for_it_without_holding_up_others(self):
         self.open_live()

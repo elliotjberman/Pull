@@ -121,7 +121,7 @@ function show(state) {
   light(state.mode);
   document.title = state.mode === 'in' ? 'In the studio' : 'Out of the studio';
   draw(state.agent, state.waiting);
-  if (state.mode === 'in') say(state.agent && !state.agent.asked ? 'Still finishing' : '');
+  if (state.mode === 'in') say(!state.agent ? '' : state.agent.realtime_assistant ? 'Realtime assistant' : 'Still finishing');
   else say(state.push_blocked_by && !state.agent ? `${state.push_blocked_by} has the Push` : '');
 }
 

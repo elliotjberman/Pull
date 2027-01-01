@@ -18,8 +18,9 @@ For Claude and Codex sessions:
 Add --push to "use" when the turn needs the Push. While another app has the Push, that
 turn keeps its place and others can go first.
 
-"studio use --elliot-asked" works while Elliot is in, only when Elliot asked for it
-in that session. Flip in or out only when Elliot says so.
+Add --realtime-assistant to "use" when Elliot asked you, in this session, to work in Bitwig
+with them now. It works while Elliot is in and goes ahead of the line. Flip in or out only
+when Elliot says so.
 
 The line pauses while the Mac's screen is locked, because Bitwig stalls there. If that
 happens during your turn, "studio use" returns once it is unlocked; you keep your turn.
@@ -121,14 +122,19 @@ def waiters():
     return [record for path in sorted(REQUESTS.glob("*.waiting")) for record in [read(path)] if alive(record)]
 
 
-def invited_agent_waiting():
-    return any(record.get("elliot_asked") == "true" for record in waiters())
+def is_realtime_assistant(record):
+    # Older checkouts read and write the lease record too, so the field keeps its first name.
+    return record.get("elliot_asked") == "true"
+
+
+def realtime_assistant_waiting():
+    return any(is_realtime_assistant(record) for record in waiters())
 
 
 # The studio switch's hold on the live lease
 
 def hold():
-    """Hold the live lease while Elliot is in, stepping aside for agents Elliot asked for."""
+    """Hold the live lease while Elliot is in, stepping aside for a realtime assistant."""
     LOCKS.mkdir(parents=True, exist_ok=True)
     with (LOCKS / "studio.lock").open("w") as only_one:
         # A holder that is just leaving gives way within a poll; one that is staying keeps this.
@@ -139,7 +145,7 @@ def hold():
         else:
             return
         while elliot_is_in():
-            if not invited_agent_waiting():
+            if not realtime_assistant_waiting():
                 with (LOCKS / "live.lock").open("w") as lease:
                     if try_lock(lease):
                         keep_lease()
@@ -157,7 +163,7 @@ def try_lock(file):
 def keep_lease():
     write(OWNER, {"owner": ELLIOT, "pid": os.getpid(), "token": secrets.token_hex(16), "started": now()})
     try:
-        while elliot_is_in() and not invited_agent_waiting():
+        while elliot_is_in() and not realtime_assistant_waiting():
             time.sleep(POLL_SECONDS)
     finally:
         OWNER.unlink(missing_ok=True)
@@ -188,9 +194,9 @@ def mine(record):
     return record.get("session") == session
 
 
-def use(what, command, push, elliot_asked):
+def use(what, command, push, realtime_assistant):
     take = [str(WITH_LEASE), "--wait", "--owner", what]
-    take += ["--push"] * push + ["--elliot-asked"] * elliot_asked
+    take += ["--push"] * push + ["--realtime-assistant"] * realtime_assistant
     owner = read(OWNER)
     if mine(owner) and alive(owner):
         if not command:
@@ -282,7 +288,7 @@ def describe(record, sessions):
         "link": link,
         "folder": "~" + folder[len(home):] if folder.startswith(home) else folder,
         "since": record.get("started", ""),
-        "asked": record.get("elliot_asked") == "true",
+        "realtime_assistant": is_realtime_assistant(record),
     }
 
 
@@ -322,8 +328,8 @@ def show(current):
     agent = current["agent"]
     if current["mode"] == "in":
         print("You're IN the studio. Agents stay out of Bitwig.")
-        if agent and agent["asked"]:
-            print(f"  Using it because you asked: {line(agent)}")
+        if agent and agent["realtime_assistant"]:
+            print(f"  Realtime assistant: {line(agent)}")
         elif agent:
             print(f"  Still finishing: {line(agent)}")
             print("  Nobody else can start. Bitwig is yours when it lets go.")
@@ -454,13 +460,13 @@ def main():
     use_parser = actions.add_parser("use")
     use_parser.add_argument("what")
     use_parser.add_argument("--push", action="store_true")
-    use_parser.add_argument("--elliot-asked", action="store_true")
+    use_parser.add_argument("--realtime-assistant", action="store_true")
     arguments = parser.parse_args(words)
     if command and arguments.action != "use":
         parser.error("only 'studio use' takes a command after --")
 
     if arguments.action == "use":
-        return use(arguments.what, command, arguments.push, arguments.elliot_asked)
+        return use(arguments.what, command, arguments.push, arguments.realtime_assistant)
     simple = {"done": done, "page": open_page, "serve": serve, "hold": hold, "keep": keep}
     if arguments.action in simple:
         return simple[arguments.action]()
