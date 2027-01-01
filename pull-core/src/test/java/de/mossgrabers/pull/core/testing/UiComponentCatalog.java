@@ -275,7 +275,7 @@ public final class UiComponentCatalog
 
         final List<MixerControl> mixer = List.of (
             control (0, MixerControl.Kind.VOLUME, "Volume", "−6.00 dB", 0.75, true, BLUE),
-            control (1, MixerControl.Kind.PAN, "Pan", "50.0 L", 0.25, true, BLUE),
+            control (1, MixerControl.Kind.PAN, "Pan", "", 0.25, true, BLUE),
             control (2, MixerControl.Kind.KNOB, "A very long send destination", "123456.789 ms", 1, true, ORANGE),
             control (3, MixerControl.Kind.KNOB, "Unavailable", "", 0, false, GREEN),
             control (4, MixerControl.Kind.KNOB, "Send minimum", "−∞ dB", 0, true, GREEN),
