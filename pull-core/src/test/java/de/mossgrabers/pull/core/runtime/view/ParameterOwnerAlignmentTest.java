@@ -8,6 +8,7 @@ import de.mossgrabers.pull.core.api.effect.SetAutomationWriteEffect;
 import de.mossgrabers.pull.core.api.event.*;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.RgbColor;
+import de.mossgrabers.pull.core.runtime.project.SavedMacroColors;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
 import de.mossgrabers.pull.core.view.RoutedWorkspace;
 import de.mossgrabers.pull.core.view.ControllerView;
@@ -160,7 +161,7 @@ class ParameterOwnerAlignmentTest
             final ControllerView view = switch (page)
             {
                 case TRACK -> new TrackMixerControlsView (new TrackMixerPageState (), false, new AutomationOverrides (), new MeterPeaks ());
-                case PROJECT -> new ProjectMacroControlsView (new AutomationOverrides ());
+                case PROJECT -> new ProjectMacroControlsView (new AutomationOverrides (), SavedMacroColors.ofOpenProjects ());
                 case MASTER -> new MasterControlView (new AutomationOverrides (), new MeterPeaks ());
             };
             this.workspace = new RoutedWorkspace (CompiledWorkspace.compile (page.name (), page == Page.MASTER ? List.of (view) : List.of (view, new CurrentTrackFooterView (PageNavigation.defaults (), new TrackToggles ()))));

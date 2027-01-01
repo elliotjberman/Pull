@@ -3,6 +3,7 @@
 
 package de.mossgrabers.pull.core.runtime.view;
 
+import de.mossgrabers.pull.core.runtime.project.SavedMacroColors;
 import de.mossgrabers.pull.core.ui.page.MacroPageRenderer;
 
 import de.mossgrabers.pull.core.api.BridgeSubscription;
@@ -51,11 +52,13 @@ public final class ProjectMacroControlsView implements ControllerView
         Set.of ());
 
     private final AutomationOverrides overrides;
+    private final SavedMacroColors colors;
 
 
-    public ProjectMacroControlsView (final AutomationOverrides overrides)
+    public ProjectMacroControlsView (final AutomationOverrides overrides, final SavedMacroColors colors)
     {
         this.overrides = Objects.requireNonNull (overrides, "overrides");
+        this.colors = Objects.requireNonNull (colors, "colors");
     }
 
 
@@ -94,7 +97,14 @@ public final class ProjectMacroControlsView implements ControllerView
     @Override
     public Set<BridgeSubscription> bridgeSubscriptions ()
     {
-        return Set.of (BridgeSubscription.PARAMETERS, BridgeSubscription.AUTOMATION, BridgeSubscription.SELECTED_TRACK);
+        return Set.of (BridgeSubscription.PARAMETERS, BridgeSubscription.AUTOMATION, BridgeSubscription.SELECTED_TRACK, BridgeSubscription.MASTER);
+    }
+
+
+    @Override
+    public void reconcile (final ControllerSnapshot snapshot)
+    {
+        this.colors.observe (snapshot.bridge ().master ().projectName (), snapshot.monotonicTimeNanos ());
     }
 
 
@@ -133,7 +143,7 @@ public final class ProjectMacroControlsView implements ControllerView
         return new ViewOutput (
             Map.of (),
             Map.of (),
-            MacroPageRenderer.render (MixerPageProjections.macros (snapshot, this.overrides)),
+            MacroPageRenderer.render (MixerPageProjections.macros (snapshot, this.overrides, this.colors)),
             ControllerPadGridOverlay.inactive (),
             ControllerDisplayOverlay.inactive (),
             DesiredNotePerformance.inactive (),
