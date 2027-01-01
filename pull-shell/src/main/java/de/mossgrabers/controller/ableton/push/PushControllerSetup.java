@@ -39,6 +39,7 @@ import de.mossgrabers.controller.ableton.push.mode.track.ClipMode;
 import de.mossgrabers.controller.ableton.push.mode.track.CrossfadeMode;
 import de.mossgrabers.controller.ableton.push.mode.track.TrackDetailsMode;
 import de.mossgrabers.controller.ableton.push.view.ChordsView;
+import de.mossgrabers.controller.ableton.push.view.CoreGridView;
 import de.mossgrabers.controller.ableton.push.view.Drum4View;
 import de.mossgrabers.controller.ableton.push.view.Drum64View;
 import de.mossgrabers.controller.ableton.push.view.Drum8View;
@@ -99,7 +100,6 @@ import de.mossgrabers.framework.view.ColorView;
 import de.mossgrabers.framework.view.TransposeView;
 import de.mossgrabers.framework.view.Views;
 import de.mossgrabers.framework.view.sequencer.AbstractSequencerView;
-import de.mossgrabers.framework.view.sequencer.ClipLengthView;
 import de.mossgrabers.pull.core.api.ControlId;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 import de.mossgrabers.pull.core.api.PushControlIds;
@@ -343,7 +343,7 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
         viewManager.register (Views.CHORDS, new ChordsView (surface, this.model));
         viewManager.register (Views.PIANO, new PianoView (surface, this.model));
         viewManager.register (Views.PRG_CHANGE, new PrgChangeView (surface, this.model));
-        viewManager.register (Views.CLIP_LENGTH, new ClipLengthView<> (surface, this.model, true));
+        viewManager.register (Views.CLIP_LENGTH, new CoreGridView (Views.NAME_CLIP_LENGTH, surface, this.model));
         viewManager.register (Views.COLOR, new ColorView<> (surface, this.model));
 
         viewManager.register (Views.SESSION, new SessionView (surface, this.model));
@@ -412,14 +412,14 @@ public class PushControllerSetup extends AbstractControllerSetup<PushControlSurf
         this.addButton (ButtonID.PAGE_LEFT, "Page Left", new PageLeftCommand (this.model, surface), PushControlSurface.PUSH_BUTTON_DEVICE_LEFT, () -> {
 
             final IView activeView = viewManager.getActive ();
-            final INoteClip clip = activeView instanceof final AbstractSequencerView<?, ?> sequencerView && !(activeView instanceof ClipLengthView) ? sequencerView.getClip () : null;
+            final INoteClip clip = activeView instanceof final AbstractSequencerView<?, ?> sequencerView ? sequencerView.getClip () : null;
             return clip != null && clip.doesExist () && clip.canScrollStepsBackwards ();
 
         }, ColorManager.BUTTON_STATE_OFF, ColorManager.BUTTON_STATE_ON);
         this.addButton (ButtonID.PAGE_RIGHT, "Page Right", new PageRightCommand (this.model, surface), PushControlSurface.PUSH_BUTTON_DEVICE_RIGHT, () -> {
 
             final IView activeView = viewManager.getActive ();
-            final INoteClip clip = activeView instanceof final AbstractSequencerView<?, ?> sequencerView && !(activeView instanceof ClipLengthView) ? sequencerView.getClip () : null;
+            final INoteClip clip = activeView instanceof final AbstractSequencerView<?, ?> sequencerView ? sequencerView.getClip () : null;
             return clip != null && clip.doesExist () && clip.canScrollStepsForwards ();
 
         }, ColorManager.BUTTON_STATE_OFF, ColorManager.BUTTON_STATE_ON);

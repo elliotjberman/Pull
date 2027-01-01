@@ -50,7 +50,7 @@ public final class CoreCapabilities
     /** Replayable input ownership; v8 freezes declared edge/motion companions through physical release. */
     public static final String ROUTING_CONTROLLER_INPUT = "routing.controller-input";
 
-    /** Common bounded controller state; v16 combines Session preferences and raw attached-controller hardware identity. */
+    /** Common bounded controller state; v18 adds the selected track's launcher clip and its playback position. */
     public static final String SNAPSHOT_CONTROLLER_BRIDGE = "snapshot.controller-bridge";
 
     /** Replayable selection of bounded bridge-state domains to publish and sample. */
@@ -67,6 +67,9 @@ public final class CoreCapabilities
 
     /** Generation-fenced launcher, scene and stop actions against the active bounded Session bank. */
     public static final String EFFECT_SESSION_BANK = "effect.session-bank";
+    /** Target-fenced loop and play range of the selected track's launcher clip. */
+    public static final String EFFECT_LAUNCHER_CLIP = "effect.launcher-clip";
+
     /** Bounded current-bank navigation and main-bank parent navigation. */
     public static final String EFFECT_CURRENT_TRACK_BANK = "effect.current-track-bank";
 

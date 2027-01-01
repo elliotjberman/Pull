@@ -12,14 +12,17 @@ import org.junit.jupiter.api.io.TempDir;
 
 import javax.imageio.ImageIO;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -285,6 +288,19 @@ class PushDebugCaptureHostTest
         assertEquals (0xFF010203, ImageIO.read (new ByteArrayInputStream (snapshot.png ())).getRGB (0, 0));
         final PushDebugFrame changed = PushDebugFrame.capture (source, 1, 1, snapshot);
         assertEquals (0xFF010263, ImageIO.read (new ByteArrayInputStream (changed.png ())).getRGB (0, 0));
+    }
+
+
+    @Test
+    void pngKeepsEveryPixelInPlaceWithItsColorAndAlpha () throws IOException
+    {
+        final int [] argb = {0xFF010203, 0x80FF0000, 0xFF00FF00, 0x000000FF, 0xFFFFFFFF, 0x7F102030};
+        final ByteBuffer source = ByteBuffer.allocate (argb.length * Integer.BYTES).order (ByteOrder.LITTLE_ENDIAN);
+        source.asIntBuffer ().put (argb);
+        final BufferedImage image = ImageIO.read (new ByteArrayInputStream (PushDebugFrame.capture (source, 3, 2, null).png ()));
+        assertEquals (3, image.getWidth ());
+        assertEquals (2, image.getHeight ());
+        assertArrayEquals (argb, image.getRGB (0, 0, 3, 2, null, 0, 3));
     }
 
 

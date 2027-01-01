@@ -17,7 +17,8 @@ for each complete behavior slice.
 - [ ] Layer and Clip Color pad drawing and selection together; deferred until Note/Drum→Color note suppression and exact return can be owned.
 - [x] Scales button and page, including the pad layouts shown while Shift is held.
 - [ ] Repeat, Fixed Length, remaining physical Ribbon behavior and remaining musical layouts.
-- [ ] Clip/note/sequencer editing and scene/clip-length workflows, including Chords/Piano/Program
+- [x] Clip Length grid, scene keys and playing position.
+- [ ] Clip/note/sequencer editing and scene workflows, including Chords/Piano/Program
       Change, Raindrops and alternate drum layouts.
 - [ ] Specialized piano-roll rendering, explicitly deferred because Elliot does not use it.
 - [ ] Add Track, Groove and Quantize actions/providers/lights.

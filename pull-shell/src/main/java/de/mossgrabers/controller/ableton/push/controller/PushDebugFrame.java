@@ -3,15 +3,13 @@
 
 package de.mossgrabers.controller.ableton.push.controller;
 
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-
-import javax.imageio.ImageIO;
-import javax.imageio.stream.MemoryCacheImageOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.CRC32;
+import java.util.zip.DeflaterOutputStream;
 
 
 /**
@@ -71,18 +69,51 @@ final class PushDebugFrame
         if (this.png != null)
             return this.png;
 
-        final BufferedImage image = new BufferedImage (this.width, this.height, BufferedImage.TYPE_INT_ARGB);
-        // Little-endian BGRA is an ARGB int: copy directly into the raster, preserving alpha.
-        final int [] argb = ((DataBufferInt) image.getRaster ().getDataBuffer ()).getData ();
-        ByteBuffer.wrap (this.pixels).order (ByteOrder.LITTLE_ENDIAN).asIntBuffer ().get (argb);
+        // Bitwig's Java has no java.desktop module, and so no ImageIO.
         final ByteArrayOutputStream output = new ByteArrayOutputStream ();
-        // ImageIO's global default may use temporary files even with a byte-array sink.
-        try (final var stream = new MemoryCacheImageOutputStream (output))
-        {
-            if (!ImageIO.write (image, "png", stream))
-                throw new IOException ("PNG encoder is unavailable");
-        }
+        final DataOutputStream data = new DataOutputStream (output);
+        data.writeLong (0x89504E470D0A1A0AL);
+        // 8 bits per channel, RGBA, not interlaced
+        writeChunk (data, "IHDR", ByteBuffer.allocate (13).putInt (this.width).putInt (this.height).put (new byte [] {8, 6, 0, 0, 0}).array ());
+        writeChunk (data, "IDAT", this.compressedRows ());
+        writeChunk (data, "IEND", new byte [0]);
         this.png = output.toByteArray ();
         return this.png;
+    }
+
+
+    /** Each row is a zero filter byte and its pixels, reordered from BGRA to RGBA. */
+    private byte [] compressedRows () throws IOException
+    {
+        final byte [] row = new byte [1 + this.width * Integer.BYTES];
+        final ByteArrayOutputStream output = new ByteArrayOutputStream ();
+        try (final DeflaterOutputStream deflater = new DeflaterOutputStream (output))
+        {
+            for (int source = 0; source < this.pixels.length;)
+            {
+                for (int target = 1; target < row.length; target += Integer.BYTES, source += Integer.BYTES)
+                {
+                    row[target] = this.pixels[source + 2];
+                    row[target + 1] = this.pixels[source + 1];
+                    row[target + 2] = this.pixels[source];
+                    row[target + 3] = this.pixels[source + 3];
+                }
+                deflater.write (row);
+            }
+        }
+        return output.toByteArray ();
+    }
+
+
+    private static void writeChunk (final DataOutputStream output, final String type, final byte [] content) throws IOException
+    {
+        final byte [] typeBytes = type.getBytes (StandardCharsets.US_ASCII);
+        final CRC32 checksum = new CRC32 ();
+        checksum.update (typeBytes);
+        checksum.update (content);
+        output.writeInt (content.length);
+        output.write (typeBytes);
+        output.write (content);
+        output.writeInt ((int) checksum.getValue ());
     }
 }

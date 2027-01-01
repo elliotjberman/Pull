@@ -545,7 +545,7 @@ class DevicePagesCoreTest
                 ControllerHardwareSettingsSnapshot.empty (), RibbonSettingsSnapshot.empty (), 0, "Linear", List.of (), ScaleSettingsSnapshot.empty ());
             final var device = new SelectedDeviceSnapshot (new DeviceLocation ("track-1", this.chain, this.selected), this.on, this.nested, this.layers, this.pages, this.parameterPage, this.chains, "");
             return new ControllerBridgeSnapshot (e.transport (), tracks.get (0), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (), e.parameters (), e.controllerMappingFeedback (), e.master (), e.project (),
-                e.automation (), e.encoderConfiguration (), bank, e.transportSettings (), settings, e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), e.pageDisplay (), device, this.layers ? this.layers () : DeviceLayersSnapshot.empty ());
+                e.automation (), e.encoderConfiguration (), bank, e.transportSettings (), settings, e.applicationUi (), e.controllerPages (), e.browser (), e.controllerHardware (), e.pageDisplay (), device, this.layers ? this.layers () : DeviceLayersSnapshot.empty (), e.launcherClip ());
         }
     }
 }

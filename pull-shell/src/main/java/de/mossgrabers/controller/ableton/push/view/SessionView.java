@@ -3,17 +3,14 @@
 
 package de.mossgrabers.controller.ableton.push.view;
 
-import de.mossgrabers.controller.ableton.push.PushConfiguration;
 import de.mossgrabers.controller.ableton.push.controller.PushControlSurface;
-import de.mossgrabers.framework.controller.grid.IPadGrid;
 import de.mossgrabers.framework.daw.IModel;
-import de.mossgrabers.framework.featuregroup.AbstractView;
 import de.mossgrabers.framework.utils.ButtonEvent;
 import de.mossgrabers.framework.view.TransposeView;
 import de.mossgrabers.pull.core.api.SessionBankShape;
 
 /** Permanent neutral adapter for the core-owned Session surface. */
-public class SessionView extends AbstractView<PushControlSurface, PushConfiguration> implements TransposeView
+public class SessionView extends CoreGridView implements TransposeView
 {
     public static final SessionBankShape SESSION_BANK_SHAPE = new SessionBankShape (8, 8);
 
@@ -37,21 +34,6 @@ public class SessionView extends AbstractView<PushControlSurface, PushConfigurat
     }
 
     protected SessionBankShape getSessionBankShape () { return SESSION_BANK_SHAPE; }
-
-    @Override
-    public void onGridNote (final int note, final int velocity) { }
-
-    @Override
-    public void onGridPressure (final int note, final int value) { }
-
-    @Override
-    public void drawGrid ()
-    {
-        final IPadGrid padGrid = this.surface.getPadGrid ();
-        for (int y = 0; y < padGrid.getRows (); y++)
-            for (int x = 0; x < padGrid.getCols (); x++)
-                padGrid.lightEx (x, y, IPadGrid.GRID_OFF);
-    }
 
     @Override
     public void onOctaveDown (final ButtonEvent event) { }

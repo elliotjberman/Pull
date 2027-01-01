@@ -5,6 +5,7 @@ package de.mossgrabers.framework.daw.midi;
 
 import de.mossgrabers.framework.daw.data.ITrackControls;
 import de.mossgrabers.pull.core.api.GroupChildrenSnapshot.Child;
+import de.mossgrabers.pull.core.api.LauncherClipSnapshot;
 
 import java.util.List;
 
@@ -53,5 +54,30 @@ public interface ISelectedTrackNoteTarget extends IPadsNoteTarget, ITrackControl
     default void aimPadsAtGroupChild (final String groupChannelId, final String childChannelId)
     {
         // A target without group children always addresses itself.
+    }
+
+
+    /**
+     * The launcher clip Bitwig shows for the selected track, with its playback position.
+     *
+     * @return The clip, or empty while there is none
+     */
+    default LauncherClipSnapshot launcherClip ()
+    {
+        return LauncherClipSnapshot.empty ();
+    }
+
+
+    /**
+     * Make that clip loop and play exactly one range, unless another clip is shown by now.
+     *
+     * @param channelId The channel UUID of the track holding the clip
+     * @param sceneIndex The launcher slot of the clip
+     * @param start The start of the range in quarter notes
+     * @param length The length of the range in quarter notes
+     */
+    default void setLauncherClipRange (final String channelId, final int sceneIndex, final double start, final double length)
+    {
+        // A target without a clip has nothing to change.
     }
 }

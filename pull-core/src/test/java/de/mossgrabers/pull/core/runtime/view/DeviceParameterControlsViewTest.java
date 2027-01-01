@@ -470,7 +470,7 @@ class DeviceParameterControlsViewTest
             final var bridge = new ControllerBridgeSnapshot (e.transport (), e.selectedTrack (), e.sessionBank (), e.layout (), e.noteView (), e.noteRepeat (), e.drum (),
                 new ParameterBridgeSnapshot (parameters, Map.of (), this.leases), e.controllerMappingFeedback (), e.master (), e.project (),
                 new AutomationSnapshot ("project", this.writingAutomation, true), CONFIG, e.currentTrackBank (), e.transportSettings (), e.controllerSettings (), e.applicationUi (),
-                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (this.observedMode, this.layerBank == ParameterBankId.GROOVE ? new EditingPageState.Groove (true, List.of ()) : page), selected, layers);
+                this.requests, e.browser (), e.controllerHardware (), new ControllerPageDisplaySnapshot (this.observedMode, this.layerBank == ParameterBankId.GROOVE ? new EditingPageState.Groove (true, List.of ()) : page), selected, layers, e.launcherClip ());
             return new ControllerSnapshot (this.revision, this.revision, new PullCoreProvider ().descriptor ().requiredCapabilities (), bridge,
                 ClipCatalogSnapshot.empty (), Map.of (), Map.of (), Optional.empty (), this.pressed, this.touched);
         }

@@ -210,6 +210,7 @@ class CoreApiValueTest
         assertEquals ("effect.session-bank", CoreCapabilities.EFFECT_SESSION_BANK);
         assertEquals ("effect.controller-button-consumption", CoreCapabilities.EFFECT_CONTROLLER_BUTTON_CONSUMPTION);
         assertEquals ("effect.drum-pad", CoreCapabilities.EFFECT_DRUM_PAD);
+        assertEquals ("effect.launcher-clip", CoreCapabilities.EFFECT_LAUNCHER_CLIP);
         assertEquals ("effect.note-input-midi", CoreCapabilities.EFFECT_NOTE_INPUT_MIDI);
         assertEquals ("snapshot.controller-mapping-feedback", CoreCapabilities.SNAPSHOT_CONTROLLER_MAPPING_FEEDBACK);
         assertEquals ("output.pad-grid-overlay", CoreCapabilities.OUTPUT_PAD_GRID_OVERLAY);
