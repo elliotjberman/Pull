@@ -5,7 +5,8 @@ set -euo pipefail
 usage ()
 {
     cat >&2 <<'USAGE'
-Usage: tools/with-pull-live [--owner LABEL] [--wait] [--push] [--elliot-asked] [-- COMMAND [ARG ...]]
+Usage: tools/with-pull-live [--owner LABEL] [--wait] [--push] [--realtime-assistant]
+                            [-- COMMAND [ARG ...]]
 
 Holds the one shared lease on Bitwig, Ableton Live and the Push while COMMAND
 (or a shell) runs.
@@ -15,8 +16,9 @@ Holds the one shared lease on Bitwig, Ableton Live and the Push while COMMAND
                   status 75 when any of those is not so.
   --push          This turn needs the Push, so it also waits until no app other
                   than Bitwig has it. Turns that don't need it can go first.
-  --elliot-asked  Run while Elliot is in the studio. Only when Elliot
-                  asked you, in this session, to use Bitwig now.
+  --realtime-assistant
+                  Run while Elliot is in the studio, ahead of the line. Only when
+                  Elliot asked you, in this session, to work in Bitwig with them now.
 Agent sessions can use the shorter tools/studio use and done.
 See who has the lease, who is waiting and whether Elliot is in: tools/studio
 USAGE
@@ -31,7 +33,7 @@ studio_file="${lock_dir}/studio"
 requests_dir="${lock_dir}/requests"
 wait_for_turn=false
 needs_push=false
-elliot_asked=false
+realtime_assistant=false
 
 while (( $# > 0 ))
 do
@@ -49,8 +51,8 @@ do
             needs_push=true
             shift
             ;;
-        --elliot-asked)
-            elliot_asked=true
+        --realtime-assistant)
+            realtime_assistant=true
             shift
             ;;
         --)
@@ -117,20 +119,21 @@ describe_session ()
     printf 'app=%s\n' "$app"
     printf 'session=%s\n' "$session"
     printf 'pid=%s\n' "$$"
-    printf 'elliot_asked=%s\n' "$elliot_asked"
+    # Older checkouts read this record too, so the field keeps its first name.
+    printf 'elliot_asked=%s\n' "$realtime_assistant"
     printf 'needs_push=%s\n' "$needs_push"
     printf 'started=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 }
 
 kept_out_by_elliot ()
 {
-    [[ "$elliot_asked" != true ]] && grep -qx 'mode=in' "$studio_file" 2>/dev/null
+    [[ "$realtime_assistant" != true ]] && grep -qx 'mode=in' "$studio_file" 2>/dev/null
 }
 
 # Bitwig stalls behind the macOS lock screen, so a turn there would be wasted. The line pauses instead.
 screen_is_locked ()
 {
-    [[ "$elliot_asked" != true ]] &&
+    [[ "$realtime_assistant" != true ]] &&
         [[ "$(ioreg -n Root -d1 -a 2>/dev/null | grep -A1 '<key>IOConsoleLocked</key>')" == *'<true/>'* ]]
 }
 
@@ -148,7 +151,7 @@ lacks_push ()
 
 is_my_turn ()
 {
-    [[ "$wait_for_turn" == true && "$elliot_asked" != true ]] || return 0
+    [[ "$wait_for_turn" == true && "$realtime_assistant" != true ]] || return 0
     local file pid
     for file in "$requests_dir"/*.waiting
     do
@@ -212,9 +215,9 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 
-# --elliot-asked always queues briefly: the studio switch holds the lock and has to step aside.
+# A realtime assistant always queues briefly: the studio switch holds the lock and has to step aside.
 give_up_after=0
-[[ "$elliot_asked" != true ]] || give_up_after=$(( SECONDS + 5 ))
+[[ "$realtime_assistant" != true ]] || give_up_after=$(( SECONDS + 5 ))
 announced=false
 until ! kept_out_by_elliot && is_my_turn && ! screen_is_locked && ! lacks_push && take_lock
 do
