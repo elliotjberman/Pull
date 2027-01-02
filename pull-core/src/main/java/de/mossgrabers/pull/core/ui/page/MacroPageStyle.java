@@ -9,6 +9,8 @@ import de.mossgrabers.pull.core.api.output.DisplayTextFit;
 import de.mossgrabers.pull.core.ui.component.ParameterValue;
 import de.mossgrabers.pull.core.ui.component.RingMeter;
 
+import java.util.Optional;
+
 /** Shared visual language of macro and fixed-velocity ring controls. */
 public final class MacroPageStyle
 {
@@ -28,7 +30,27 @@ public final class MacroPageStyle
     public static final RgbColor METER_ON = new RgbColor (132, 214, 255);
     public static final RgbColor METER_TEXT = new RgbColor (190, 235, 247);
 
+    /** The unlit part of a ring, its lit part, and the text beside it. */
+    public record Palette (RgbColor off, RgbColor on, RgbColor text) { }
+
     private MacroPageStyle () { }
+
+    /** A known track color is shown in full, as text would be hard to read at half, and gets lighter on touch. */
+    public static Palette palette (final Optional<RgbColor> trackColor, final boolean touched)
+    {
+        if (trackColor.isEmpty ())
+            return new Palette (brightness (METER_OFF, touched), brightness (METER_ON, touched), brightness (METER_TEXT, touched));
+        final RgbColor color = trackColor.get ();
+        final RgbColor shown = touched ? mix (color, PageStyle.WHITE, 0.5) : color;
+        return new Palette (mix (color, PageStyle.BLACK, 0.75), shown, shown);
+    }
+
+    private static RgbColor mix (final RgbColor from, final RgbColor to, final double amount)
+    {
+        return new RgbColor (mix (from.red (), to.red (), amount), mix (from.green (), to.green (), amount), mix (from.blue (), to.blue (), amount));
+    }
+
+    private static int mix (final int from, final int to, final double amount) { return (int) Math.round (from + (to - from) * amount); }
 
     public static RgbColor brightness (final RgbColor color, final boolean touched)
     {

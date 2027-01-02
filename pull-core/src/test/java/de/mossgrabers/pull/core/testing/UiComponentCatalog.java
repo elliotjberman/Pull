@@ -260,10 +260,13 @@ public final class UiComponentCatalog
             macro (4, "Enabled", "On", 1, MacroPagePresentation.Widget.TOGGLE_ON, true),
             macro (5, "Disabled", "Off", 0, MacroPagePresentation.Widget.TOGGLE_OFF, false),
             macro (6, "Unicode ♯ / ∞", "−∞ dB", 0, MacroPagePresentation.Widget.RING, false))))));
+        final List<Optional<RgbColor>> trackColors = List.of (Optional.of (new RgbColor (201, 201, 201)), Optional.of (new RgbColor (217, 46, 35)), Optional.of (new RgbColor (87, 97, 198)), Optional.empty ());
+        result.add (new Example ("macros-track-colors", "Macros", "Project macros · track colors", "Light, strong and dark track colors, then a macro whose track is unknown; the right half is touched.", MacroPageRenderer.render (new MacroPagePresentation (java.util.stream.IntStream.range (0, 8).mapToObj (index ->
+            new MacroPagePresentation.Control (index, "Cutoff", "1.25 kHz", 0.45, MacroPagePresentation.Widget.RING, index > 3, ParameterAutomation.NONE, trackColors.get (index % 4))).toList ()))));
         final ParameterAutomation[] automation = ParameterAutomation.values ();
         final List<String> states = List.of ("Not automated", "Automated", "Overridden", "Recording");
         result.add (new Example ("macros-automation", "Macros", "Project macros · automation states", "Knobs, then toggles: not automated, automated, taken over from the Push, and recording while touched.", MacroPageRenderer.render (new MacroPagePresentation (java.util.stream.IntStream.range (0, 8).mapToObj (index ->
-            new MacroPagePresentation.Control (index, states.get (index % 4), index < 4 ? "1.25 kHz" : "On", 0.45, index < 4 ? MacroPagePresentation.Widget.RING : MacroPagePresentation.Widget.TOGGLE_ON, index % 4 > 1, automation[index % 4])).toList ()))));
+            new MacroPagePresentation.Control (index, states.get (index % 4), index < 4 ? "1.25 kHz" : "On", 0.45, index < 4 ? MacroPagePresentation.Widget.RING : MacroPagePresentation.Widget.TOGGLE_ON, index % 4 > 1, automation[index % 4], Optional.empty ())).toList ()))));
         result.add (new Example ("track-mixer-automation", "Track mix", "Track mixer · automation states", "The same dots on volume, pan, sends and device parameters.", TrackMixerPageRenderer.render (new TrackMixerPagePresentation (false, false, false, Optional.of (BLUE), List.of (), java.util.stream.IntStream.range (0, 8).mapToObj (index ->
             new MixerControl (index, index == 0 ? MixerControl.Kind.VOLUME : index == 1 ? MixerControl.Kind.PAN : MixerControl.Kind.KNOB, index < 4 ? "Send " + (index - 1) : states.get (index % 4), index == 1 ? 1 : 0.75, -1, index == 1 ? "100 R" : "−6.00 dB", true, index < 4 ? ParameterAutomation.ACTIVE : automation[index % 4], BLUE, METER)).toList ()))));
         result.add (new Example ("global-mixer-automation", "Global mixer", "Global mixer · automation dots", "Volume, pan, send meter and send ring, automated and then overridden.", GlobalMixerPageRenderer.render (new GlobalMixerPagePresentation (java.util.Collections.nCopies (8, new GlobalMixerPagePresentation.MenuItem ("", false, false)), java.util.stream.IntStream.range (0, 8).mapToObj (index ->
@@ -403,7 +406,7 @@ public final class UiComponentCatalog
     { return new ArrayList<> (List.of (new DisplayCommand.Rectangle (0, 0, width, height, new RgbColor (0, 0, 0)))); }
 
     private static MacroPagePresentation.Control macro (final int column, final String label, final String value, final double position, final MacroPagePresentation.Widget widget, final boolean touched)
-    { return new MacroPagePresentation.Control (column, label, value, position, widget, touched, ParameterAutomation.NONE); }
+    { return new MacroPagePresentation.Control (column, label, value, position, widget, touched, ParameterAutomation.NONE, Optional.empty ()); }
 
     private static MixerControl control (final int column, final MixerControl.Kind kind, final String label, final String value, final double position, final boolean enabled, final RgbColor color)
     { return new MixerControl (column, kind, label, position, -1, value, enabled, ParameterAutomation.NONE, color, METER); }

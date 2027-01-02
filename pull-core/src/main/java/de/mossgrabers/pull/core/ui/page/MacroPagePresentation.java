@@ -3,10 +3,12 @@
 package de.mossgrabers.pull.core.ui.page;
 
 import de.mossgrabers.pull.core.api.ParameterAutomation;
+import de.mossgrabers.pull.core.api.output.RgbColor;
 import de.mossgrabers.pull.core.ui.PageStyle;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Available macro labels and normalized read-back values, with no live parameter identities. */
 public record MacroPagePresentation (List<Control> controls)
@@ -20,7 +22,8 @@ public record MacroPagePresentation (List<Control> controls)
 
     public enum Widget { RING, TOGGLE_ON, TOGGLE_OFF }
 
-    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, ParameterAutomation automation)
+    /** @param trackColor The color of the track this macro controls, when it is known */
+    public record Control (int column, String label, String displayedValue, double value, Widget widget, boolean touched, ParameterAutomation automation, Optional<RgbColor> trackColor)
     {
         public Control
         {
@@ -29,6 +32,7 @@ public record MacroPagePresentation (List<Control> controls)
             Objects.requireNonNull (displayedValue, "displayedValue");
             Objects.requireNonNull (widget, "widget");
             Objects.requireNonNull (automation, "automation");
+            Objects.requireNonNull (trackColor, "trackColor");
             if (!Double.isFinite (value) || value < 0 || value > 1) throw new IllegalArgumentException ("Macro value must be normalized");
         }
     }

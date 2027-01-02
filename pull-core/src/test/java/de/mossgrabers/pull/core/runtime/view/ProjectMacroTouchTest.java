@@ -26,6 +26,7 @@ import de.mossgrabers.pull.core.api.event.InputKind;
 import de.mossgrabers.pull.core.api.event.InputPhase;
 import de.mossgrabers.pull.core.api.output.DisplayCommand;
 import de.mossgrabers.pull.core.api.output.DisplayTextFit;
+import de.mossgrabers.pull.core.runtime.project.SavedMacroColors;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
 import de.mossgrabers.pull.core.view.RoutedWorkspace;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,7 @@ class ProjectMacroTouchTest
     @Test
     void touchEmphasisAndParameterValueFollowTheSnapshotInsteadOfTheRequestedEffect ()
     {
-        final ProjectMacroControlsView view = new ProjectMacroControlsView (new AutomationOverrides ());
+        final ProjectMacroControlsView view = new ProjectMacroControlsView (new AutomationOverrides (), SavedMacroColors.ofOpenProjects ());
         final ControllerSnapshot untouched = snapshot (TARGET, WRITING, false, false, Set.of ());
         view.start (untouched);
         final var before = view.render (untouched).display ();
@@ -81,7 +82,7 @@ class ProjectMacroTouchTest
         final String label = "A long parameter name beside the next encoder";
         final String number = "+123456789.123456";
         final var snapshot = snapshot (TARGET, WRITING, false, false, label, number + " ms");
-        final var view = new ProjectMacroControlsView (new AutomationOverrides ());
+        final var view = new ProjectMacroControlsView (new AutomationOverrides (), SavedMacroColors.ofOpenProjects ());
         view.start (snapshot);
         final var commands = view.render (snapshot).display ().commands ();
         final var fields = commands.stream ().filter (DisplayCommand.TextBox.class::isInstance).map (DisplayCommand.TextBox.class::cast).toList ();
@@ -147,6 +148,6 @@ class ProjectMacroTouchTest
     private static final class Fixture
     {
 
-        private final RoutedWorkspace project = new RoutedWorkspace (CompiledWorkspace.compile ("project", List.of (new ProjectMacroControlsView (new AutomationOverrides ()), new CurrentTrackFooterView (PageNavigation.defaults (), new TrackToggles ()))));
+        private final RoutedWorkspace project = new RoutedWorkspace (CompiledWorkspace.compile ("project", List.of (new ProjectMacroControlsView (new AutomationOverrides (), SavedMacroColors.ofOpenProjects ()), new CurrentTrackFooterView (PageNavigation.defaults (), new TrackToggles ()))));
     }
 }

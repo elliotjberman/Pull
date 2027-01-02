@@ -8,6 +8,7 @@ import de.mossgrabers.pull.core.api.ControllerPageRef;
 import de.mossgrabers.pull.core.api.DesiredControllerWorkspace;
 import de.mossgrabers.pull.core.api.ParameterSlot;
 import de.mossgrabers.pull.core.api.SessionBankShape;
+import de.mossgrabers.pull.core.runtime.project.SavedMacroColors;
 import de.mossgrabers.pull.core.view.CompiledWorkspace;
 import de.mossgrabers.pull.core.view.ControllerView;
 import de.mossgrabers.pull.core.view.Page;
@@ -57,7 +58,7 @@ public final class ControllerPages
         final MeterPeaks peaks = controls.meterPeaks ();
         final Page normalTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, true, overrides, peaks), footer), mixerNavigation);
         final Page vsTrack = new Page (PageId.TRACK, List.of (new TrackMixerControlsView (trackState, false, overrides, peaks), footer), mixerNavigation);
-        final ControllerView macroControls = new ProjectMacroControlsView (overrides);
+        final ControllerView macroControls = new ProjectMacroControlsView (overrides, SavedMacroColors.ofOpenProjects ());
         final List<Page> shared = new ArrayList<> ();
         shared.add (new Page (PageId.PROJECT_MACROS, List.of (macroControls, footer), otherNavigation));
         shared.add (new Page (PageId.MASTER, List.of (new MasterControlView (overrides, peaks)), Optional.of (otherNavigation), Set.of (ParameterSlot.MASTER_MIX_VOLUME, ParameterSlot.MASTER_MIX_PAN)));

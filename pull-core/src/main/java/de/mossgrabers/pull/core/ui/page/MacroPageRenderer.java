@@ -50,18 +50,16 @@ public final class MacroPageRenderer
     private static void append (final ArrayList<DisplayCommand> commands, final MacroPagePresentation.Control control)
     {
         final double left = control.column () * PageStyle.COLUMN_WIDTH;
-        final RgbColor meterOff = brightness (METER_OFF, control.touched ());
-        final RgbColor meterOn = brightness (METER_ON, control.touched ());
-        final RgbColor meterText = brightness (METER_TEXT, control.touched ());
-        commands.add (new DisplayCommand.TextBox (control.label (), left + CONTENT_LEFT, LABEL_TOP, CONTENT_WIDTH, LABEL_HEIGHT, DisplayTextAlignment.LEFT, meterText, LABEL_FONT, LABEL_MIN_FONT, DisplayTextFit.SHRINK_ELLIPSIS));
-        drawValue (commands, left, control.displayedValue (), meterText);
+        final MacroPageStyle.Palette colors = palette (control.trackColor (), control.touched ());
+        commands.add (new DisplayCommand.TextBox (control.label (), left + CONTENT_LEFT, LABEL_TOP, CONTENT_WIDTH, LABEL_HEIGHT, DisplayTextAlignment.LEFT, colors.text (), LABEL_FONT, LABEL_MIN_FONT, DisplayTextFit.SHRINK_ELLIPSIS));
+        drawValue (commands, left, control.displayedValue (), colors.text ());
         if (control.widget () != MacroPagePresentation.Widget.RING)
         {
-            Toggle.append (commands, left + CONTENT_LEFT, RING_CENTER_Y, control.widget () == MacroPagePresentation.Widget.TOGGLE_ON, meterOn);
+            Toggle.append (commands, left + CONTENT_LEFT, RING_CENTER_Y, control.widget () == MacroPagePresentation.Widget.TOGGLE_ON, colors.on ());
             AutomationDot.onCurve (commands, left + CONTENT_LEFT + PageStyle.TOGGLE_WIDTH - PageStyle.TOGGLE_HEIGHT / 2, RING_CENTER_Y, PageStyle.TOGGLE_HEIGHT / 2, control.automation ());
             return;
         }
-        RingMeter.append (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, control.value (), meterOff, meterOn, RING);
+        RingMeter.append (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, control.value (), colors.off (), colors.on (), RING);
         AutomationDot.onCurve (commands, left + CONTENT_LEFT + RING.radius (), RING_CENTER_Y, RING.radius () + RING.dotRadius (), control.automation ());
     }
 

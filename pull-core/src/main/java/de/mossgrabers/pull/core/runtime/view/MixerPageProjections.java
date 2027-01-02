@@ -13,6 +13,7 @@ import de.mossgrabers.pull.core.api.ParameterTargetSnapshot;
 import de.mossgrabers.pull.core.api.TrackSnapshot;
 import de.mossgrabers.pull.core.api.output.DisplayIcon;
 import de.mossgrabers.pull.core.api.output.RgbColor;
+import de.mossgrabers.pull.core.runtime.project.SavedMacroColors;
 import de.mossgrabers.pull.core.ui.PageStyle;
 import de.mossgrabers.pull.core.ui.component.TextContent;
 import de.mossgrabers.pull.core.ui.component.VerticalMeter;
@@ -34,7 +35,7 @@ final class MixerPageProjections
 
     private MixerPageProjections () { }
 
-    static MacroPagePresentation macros (final ControllerSnapshot snapshot, final AutomationOverrides overrides)
+    static MacroPagePresentation macros (final ControllerSnapshot snapshot, final AutomationOverrides overrides, final SavedMacroColors colors)
     {
         final Map<ParameterSlot, ParameterTargetSnapshot> parameters = ParameterAlignment.targets (snapshot);
         final List<MacroPagePresentation.Control> controls = new ArrayList<> (8);
@@ -45,7 +46,7 @@ final class MixerPageProjections
             final String displayed = target.displayedValue ();
             final MacroPagePresentation.Widget widget = "On".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_ON : "Off".equalsIgnoreCase (displayed.trim ()) ? MacroPagePresentation.Widget.TOGGLE_OFF : MacroPagePresentation.Widget.RING;
             controls.add (new MacroPagePresentation.Control (index, target.name (), displayed,
-                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_MAXIMUM), widget, touched (snapshot, target), overrides.of (target, snapshot)));
+                ratio ((target.modulatedValue () == -1 ? target.value () : target.modulatedValue ()) / PARAMETER_MAXIMUM), widget, touched (snapshot, target), overrides.of (target, snapshot), colors.of (snapshot.bridge ().master ().projectName (), target)));
         }
         return new MacroPagePresentation (controls);
     }
